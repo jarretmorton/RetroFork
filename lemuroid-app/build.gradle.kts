@@ -96,7 +96,10 @@ android {
     // KEYSTORE_B64 secret and points RETROFORK_KEYSTORE_FILE at it. Until that secret
     // exists (before [HUMAN GATE 1]) every build falls back to the checked-in debug
     // keystore so the pipeline still produces installable APKs.
-    val retroForkKeystore = System.getenv("RETROFORK_KEYSTORE_FILE")?.let { file(it) }
+    val retroForkKeystore =
+        System.getenv("RETROFORK_KEYSTORE_FILE")
+            ?.takeIf { it.isNotBlank() }
+            ?.let { file(it) }
     val retroForkHasKeystore = retroForkKeystore?.exists() == true
 
     signingConfigs {
