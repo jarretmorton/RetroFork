@@ -47,17 +47,33 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
-      # No device profile and no RAM override: this is a private repo, so the runner
-      # is a 2-core/7 GB machine and a heavyweight AVD simply never finishes booting
-      # (first attempt died on "Timeout waiting for emulator to boot" at 10 min).
+      # Decisive diagnostic: without /dev/kvm the emulator falls back to pure
+      # software emulation and will never finish booting, no matter the timeout.
+      # If this step reports no KVM, that is the answer — stop tuning the AVD.
+      - name: Check hardware acceleration
+        run: |
+          echo "nproc: $(nproc), mem: $(free -g | awk '/^Mem:/{print $2}') GB"
+          if [ -e /dev/kvm ]; then
+            ls -l /dev/kvm
+            echo "KVM present."
+          else
+            echo "NO /dev/kvm — this runner has no hardware acceleration."
+          fi
+
+      # ATD ("automated test device") images are the stripped-down, CI-targeted
+      # system images — no Play services, no wallpaper, far lighter to boot than the
+      # google_apis image. A full API 34 google_apis AVD never booted here: 10 min,
+      # then 31 min with a lighter config, both dead on "Timeout waiting for emulator
+      # to boot". API 30 is well above this app's minSdk 23 and is plenty to catch
+      # crash-on-launch, which is the only thing this workflow is for.
       - name: Launch on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
-          target: google_apis
+          api-level: 30
+          target: aosp_atd
           arch: x86_64
           cores: 2
-          emulator-boot-timeout: 1800
+          emulator-boot-timeout: 1200
           emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: .github/scripts/smoke-test.sh
