@@ -47,15 +47,18 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
 
+      # No device profile and no RAM override: this is a private repo, so the runner
+      # is a 2-core/7 GB machine and a heavyweight AVD simply never finishes booting
+      # (first attempt died on "Timeout waiting for emulator to boot" at 10 min).
       - name: Launch on emulator
         uses: reactivecircus/android-emulator-runner@v2
         with:
           api-level: 34
           target: google_apis
           arch: x86_64
-          profile: pixel_6
-          ram-size: 4096M
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          cores: 2
+          emulator-boot-timeout: 1800
+          emulator-options: -no-snapshot-save -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
           script: .github/scripts/smoke-test.sh
 
