@@ -9,58 +9,135 @@
 
 ## Current phase
 
-**Phase 0 — Import, rebrand, CI foundation** — in progress.
+**Phase 0 — Import, rebrand, CI foundation — COMPLETE.**
+Blocked on **[HUMAN GATE 1]** (secrets bootstrap) and **[HUMAN GATE 2]** (baseline on device).
+
+## Where the human picks up
+
+1. **[GATE 1]** Actions tab → **Bootstrap keystore** → *Run workflow* (pick this branch) →
+   download the `retrofork-keystore-bootstrap` artifact → follow `README-FIRST.txt` inside it:
+   add the four secrets, save the folder in a password manager, delete the artifact.
+   Report **"secrets set"**.
+2. **[GATE 2]** *After* Gate 1 (see the signature note below), Releases → `latest` →
+   `RetroFork-debug.apk` → install → point at a ROM folder → play one game.
+   Report pass/fail.
+
+**Do Gate 1 before installing anything.** Until `KEYSTORE_B64` exists, builds are signed with
+the checked-in debug keystore. Once the secret lands, the signature changes, and Android will
+refuse to install the new APK over the old one (uninstall + data loss). Installing after Gate 1
+avoids that transition entirely.
 
 ## Repo / branch conventions
 
-- Working branch: **`claude/plan-status-setup-4zwven`** (the cloud-session harness pins
-  pushes to this branch; `PLAN.md` says "work on `main`" — the branch name is the only
-  deviation, everything else follows the plan). All CI workflows trigger on this branch
-  as well as `main`, so promoting later is a no-op.
-- `upstream` remote = `https://github.com/Swordfish90/Lemuroid` (full history fetched, so
-  future rebases work). Branch is based on upstream `master` @ `53752bf2`.
+- Working branch: **`claude/plan-status-setup-4zwven`** (the cloud-session harness pins pushes
+  to this branch; `PLAN.md` says "work on `main`" — the branch name is the only deviation).
+  All workflows also trigger on `main`/`master`, so promoting later is a no-op.
+- `upstream` remote = `https://github.com/Swordfish90/Lemuroid`, full history fetched, so
+  future rebases work. Branch is based on upstream `master` @ `53752bf2` (release 1.17.0).
 - Commit prefix: `[phase-N]`.
-- `lemuroid-cores` stays a submodule pointing at upstream `LemuroidCores`
-  (`fee2e824`) — prebuilt cores, never modified, never vendored into this repo.
+- `lemuroid-cores` stays a submodule pointing at upstream `LemuroidCores` (`fee2e824`) —
+  prebuilt cores, never modified, never vendored here.
+
+## Session environment constraints (learned the hard way — don't re-discover)
+
+- **No in-session Android builds.** `dl.google.com` is blocked by this session's egress
+  policy (403 on CONNECT), so the Android SDK cannot be installed in the sandbox. Maven
+  Central, `maven.google.com` and `services.gradle.org` *are* reachable, but without the SDK
+  platform there is no local compile. This is the fallback `PLAN.md` anticipates: **push and
+  read the Actions logs**. Do not burn time retrying the SDK install.
+- **Tag pushes are rejected (HTTP 403).** The git proxy only allows the designated branch, so
+  `git tag phase-N && git push` does not work. Trigger `smoke.yml` with **workflow_dispatch**
+  instead (it accepts both). The `phase-*` tag trigger stays in the workflow for when a human
+  tags from the browser.
+- CI timings, so nobody thinks a run has hung: `assembleFreeDynamic` (debug + R8 release)
+  takes **~14 min**; ktlint ~1 min; the checkout with submodules ~40 s.
 
 ## Done
 
-- [x] **Gate 0** — private repo created, session connected, phone ready (reported by human).
-- [x] Upstream Lemuroid imported with full history + `upstream` remote.
-- [x] `PLAN.md` at repo root, `docs/status.md` (this file).
-
-## In flight
-
-- Phase 0 rebrand + CI workflows.
+- [x] **Gate 0** — private repo, session connected, phone ready (reported by human).
+- [x] Upstream Lemuroid imported with full history; `upstream` remote added.
+- [x] `PLAN.md` at repo root; this file.
+- [x] Rebrand: `applicationId` `com.jarret.retrofork`, app label "RetroFork".
+- [x] Version stamping: `versionName 0.<run_number>` from CI, shown on the Home screen.
+- [x] `build.yml`, `bootstrap-keystore.yml`, `smoke.yml` + `.github/scripts/smoke-test.sh`.
+- [x] **Pipeline proven end to end**: run #2 green, `latest` pre-release carries
+      `RetroFork-debug.apk` (32 MB) and `RetroFork-release.apk` (11 MB), versionName `0.2`.
+- [x] ktlint + unit-test job green (upstream ships no tests yet; Phase 1 adds the first ones).
 
 ## Next
 
-- [ ] **[HUMAN GATE 1]** Secrets bootstrap (see `PLAN.md`).
-- [ ] **[HUMAN GATE 2]** Baseline build on device.
+- [ ] **[HUMAN GATE 1]** secrets bootstrap → then Claude re-runs `build.yml` and confirms a
+      release-keystore-signed APK on `latest`.
+- [ ] **[HUMAN GATE 2]** baseline on device.
+- [ ] Phase 1 — storage tree + on-device diagnostics.
+
+## Phase 0 decisions worth remembering
+
+- **Variant: `freeDynamic`, not `freeBundle`.** Both exist (`opensource` × `cores`
+  dimensions). `bundle` embeds ~628 MB of cores for 4 ABIs; `dynamic` downloads the one core
+  a game needs from `github.com/Swordfish90/LemuroidCores` at tag `1.17.0` (see the free
+  flavor's `CoreUpdaterImpl` — plain GitHub, **no Play services**, so the free-flavor
+  constraint holds). That keeps each install cycle at ~32 MB instead of hundreds, which
+  matters when every test costs a phone download. Cores land in internal storage and survive
+  same-signature upgrades, so they download once.
+- **ABI filter `arm64-v8a` + `x86_64`.** The phone needs arm64; x86_64 keeps the APK
+  installable on the CI emulator that `smoke.yml` uses.
+- **Debug and release share one `applicationId` and one signing config.** Upstream's
+  `.debug` suffix was removed. Consequence: the two APKs install over each other without
+  wiping data, and **one MSAL registration covers both** (Phase 2). `bootstrap-keystore.yml`
+  therefore prints the signature hash for the release keystore *and* the checked-in debug
+  keystore — register both in Azure at Gate 4.
+- **Release signing degrades gracefully.** `RETROFORK_KEYSTORE_FILE` empty/absent → fall back
+  to `debug.keystore`, so the pipeline produces installable APKs before Gate 1. (Run #1 died
+  here: an empty env var reached `file("")`, which Gradle rejects. Blank is now treated as
+  absent.)
+- **`latest` is deleted and recreated each build** rather than having assets appended, so the
+  asset URLs stay stable and always match the newest run.
+- Kotlin namespaces stay `com.swordfish.lemuroid` — only `applicationId` changed. Renaming
+  ~1000 files' packages would buy nothing and would wreck upstream rebases.
 
 ## Verified repo facts (session 1, 2026-07-31)
 
-Re-verified against the checked-out source, not assumed:
+Checked against the source, not assumed:
 
-- **Flavor dimensions:** `opensource` (`free`, `play`) × `cores` (`bundle`, `dynamic`).
-  Build types: `debug`, `release`.
-- **Target variant for RetroFork: `freeBundle`** → tasks `assembleFreeBundleDebug` /
-  `assembleFreeBundleRelease`. `bundle` embeds the cores in the APK, so no Play dynamic
-  delivery and no runtime core download — the right choice for a sideloaded, Play-free fork.
-- Upstream `applicationId` = `com.swordfish.lemuroid`, `versionName` `1.17.0`,
-  `versionCode` 252; debug build type appends `.debug` / `-DEBUG`.
-- App label comes from `resValue("string", "lemuroid_name", …)` declared **per build type**
-  in `lemuroid-app/build.gradle.kts` (not from a `strings.xml`), consumed by
-  `AndroidManifest.xml` (`android:label`) and `tv/channel/ChannelHandler.kt`.
-- Upstream `release` signing config points at `$rootDir/release.jks` with hardcoded
-  credentials and **fails the build when the file is absent** — replaced with an
-  env-driven config that falls back to the debug keystore (see Phase 0 notes).
-- Modules present as the Appendix describes: `lemuroid-app`, `lemuroid-app-ext-free` /
-  `-ext-play`, `lemuroid-touchinput`, `retrograde-app-shared`, `retrograde-util`,
-  `lemuroid-metadata-libretro-db`, `baselineprofile`, `bundled-cores` (from submodule).
-- Free flavor `SaveSyncManagerImpl` is the no-op stub (Phase 2 replaces it).
-- JDK 17 target; Gradle Kotlin DSL; configuration cache on.
+- Flavor dimensions `opensource` (`free`/`play`) × `cores` (`bundle`/`dynamic`); build types
+  `debug`/`release`. Tasks: `assembleFreeDynamicDebug`, `assembleFreeDynamicRelease`,
+  `assembleFreeDynamic` (both).
+- APK output paths: `lemuroid-app/build/outputs/apk/freeDynamic/{debug,release}/*.apk`.
+- Upstream `versionCode` 252 / `versionName` 1.17.0; RetroFork uses `1000 + run_number`.
+- The app label comes from `resValue("string", "lemuroid_name", …)` **per build type** in
+  `lemuroid-app/build.gradle.kts` — not from `strings.xml`. Consumed by `AndroidManifest.xml`
+  (`android:label`) and `app/tv/channel/ChannelHandler.kt`.
+- Main activity for smoke/launch: `com.swordfish.lemuroid.app.mobile.feature.main.MainActivity`.
+- `MANAGE_EXTERNAL_STORAGE` is **not** yet in the manifest (Phase 1 adds it); the manifest has
+  `READ_EXTERNAL_STORAGE` + `requestLegacyExternalStorage="true"`.
+- Free flavor `SaveSyncManagerImpl` is the no-op stub; the play flavor's is the port template.
+- No test source sets exist anywhere upstream (`src/test` absent in every module), and no
+  junit dependency is declared. Phase 1 must add both.
+- ktlint config lives in `.editorconfig` (indent 4, continuation 8, max line 120,
+  `ktlint_function_naming_ignore_when_annotated_with=Composable`).
+
+## Phase 1 map (surveyed, not yet touched)
+
+`retrograde-app-shared/.../lib/storage/DirectoriesManager.kt` is the single source of paths:
+`getStatesDirectory()`, `getStatesPreviewDirectory()`, `getSavesDirectory()`,
+`getInternalRomsDirectory()` all resolve under `appContext.getExternalFilesDir(null)`;
+`getCoresDirectory()` and `getSystemDirectory()` under `filesDir` (leave those alone).
+
+Current on-disk layout differs from `PLAN.md`'s target in a way that matters:
+
+- **Saves are flat**: `saves/<GameFileName>.srm` (`SavesManager.getSaveRAMFileName`), with a
+  RetroArch-compatibility comment — no per-system subdirectory today.
+- **States are per-core, not per-system**: `states/<coreName>/…` (`StatesManager` passes
+  `coreID.coreName`). `PLAN.md` asks for `states/<system>/`, so the migration has to map
+  core → system, not just move files.
+
+Consumers to audit when the paths move: `GameLoader` (hands `savesDirectory` **and**
+`systemDirectory` to LibretroDroid via `GameData`), `SavesManager`, `StatesManager`,
+`StatesPreviewManager`, `BiosManager`, `CoreID` asset managers, both `SaveSyncManagerImpl`s,
+`SettingsInteractor`, `StorageFrameworkPickerLauncher`, `MainActivity`, `TVSettingsActivity`,
+and the DI wiring in `LemuroidApplicationModule` (lines ~223–330).
 
 ## Open questions
 
-- None blocking.
+- None blocking. Gate 1 is the only thing in the way.
