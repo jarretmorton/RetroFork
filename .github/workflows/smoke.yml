@@ -1,13 +1,24 @@
 name: Smoke
 
 # Catches crash-on-launch before a human burns a five-minute install cycle.
-# Deliberately not on every push (it is slow) — tag `phase-N` before every
-# [HUMAN GATE] and let this run first.
+#
+# STATUS 2026-07-31: NOT WORKING ON THIS REPO'S RUNNERS. Three attempts, three
+# "Timeout waiting for emulator to boot" — the APK never gets installed, so the
+# workflow proves nothing:
+#   1. API 34 google_apis, pixel_6 profile, 4 GB   → timed out at 10 min
+#   2. API 34 google_apis, no profile, 2 cores     → timed out at 31 min
+#   3. API 30 aosp_atd (CI-targeted image)         → timed out at 20 min
+# Read the "Check hardware acceleration" step of the newest run: if it reports
+# no /dev/kvm, this runner class has no nested virtualisation and no AVD config
+# will ever boot here. See docs/status.md for the options.
+#
+# The `phase-*` tag trigger is intentionally disabled meanwhile, so a gate tag
+# does not paint a misleading red X. Re-enable it once a run goes green.
 
 on:
-  push:
-    tags:
-      - 'phase-*'
+  # push:
+  #   tags:
+  #     - 'phase-*'
   workflow_dispatch:
 
 permissions:

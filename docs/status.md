@@ -9,8 +9,9 @@
 
 ## Current phase
 
-**Phase 0 — Import, rebrand, CI foundation — COMPLETE.**
-Blocked on **[HUMAN GATE 1]** (secrets bootstrap) and **[HUMAN GATE 2]** (baseline on device).
+**Phase 0 — Import, rebrand, CI foundation — COMPLETE except the emulator smoke test**
+(see the BLOCKED section). Now waiting on **[HUMAN GATE 1]** (secrets bootstrap) and
+**[HUMAN GATE 2]** (baseline on device).
 
 ## Where the human picks up
 
@@ -51,6 +52,7 @@ avoids that transition entirely.
   tags from the browser.
 - CI timings, so nobody thinks a run has hung: `assembleFreeDynamic` (debug + R8 release)
   takes **~14 min**; ktlint ~1 min; the checkout with submodules ~40 s.
+- **The emulator smoke test does not work here** — see the section below.
 
 ## Done
 
@@ -59,7 +61,8 @@ avoids that transition entirely.
 - [x] `PLAN.md` at repo root; this file.
 - [x] Rebrand: `applicationId` `com.jarret.retrofork`, app label "RetroFork".
 - [x] Version stamping: `versionName 0.<run_number>` from CI, shown on the Home screen.
-- [x] `build.yml`, `bootstrap-keystore.yml`, `smoke.yml` + `.github/scripts/smoke-test.sh`.
+- [x] `build.yml` and `bootstrap-keystore.yml`. (`smoke.yml` exists but does not work here —
+      see the BLOCKED section below. It is the only Phase 0 item not delivered.)
 - [x] **Pipeline proven end to end**: run #2 green, `latest` pre-release carries
       `RetroFork-debug.apk` (32 MB) and `RetroFork-release.apk` (11 MB), versionName `0.2`.
 - [x] ktlint + unit-test job green (upstream ships no tests yet; Phase 1 adds the first ones).
@@ -138,6 +141,43 @@ Consumers to audit when the paths move: `GameLoader` (hands `savesDirectory` **a
 `SettingsInteractor`, `StorageFrameworkPickerLauncher`, `MainActivity`, `TVSettingsActivity`,
 and the DI wiring in `LemuroidApplicationModule` (lines ~223–330).
 
+## BLOCKED: emulator smoke test (`smoke.yml`)
+
+The one Phase 0 item that is **not** delivered. Three attempts, three identical failures —
+`Timeout waiting for emulator to boot`. The APK is built fine each time but is never
+installed, so the workflow proves nothing:
+
+| # | Config | Result |
+|---|---|---|
+| 1 | API 34 `google_apis`, `pixel_6` profile, 4 GB RAM | timed out at 10 min |
+| 2 | API 34 `google_apis`, no profile, 2 cores, 30 min ceiling | timed out at 31 min |
+| 3 | API 30 `aosp_atd` (the CI-targeted image), 20 min ceiling | timed out at 20 min |
+
+Per `PLAN.md`'s autonomy contract (two failed fix attempts → stop and report), I stopped here.
+The `phase-*` tag trigger is **commented out** so gate tags do not paint a misleading red X;
+`workflow_dispatch` still works.
+
+**Leading hypothesis:** this private repo's standard 2-core runners have **no `/dev/kvm`**, so
+the x86_64 emulator falls back to pure software emulation and will never boot in any
+reasonable time — no AVD tuning can fix that. Run #3 added a **"Check hardware acceleration"**
+step that prints exactly this; its output settles the question. Expand that step on the newest
+Smoke run in the Actions UI (it is two lines, easy to read on a phone).
+
+**Options, if the KVM check confirms no acceleration:**
+1. **Accept it.** Phases 1+ still self-verify through JVM unit tests, which run fine in CI.
+   Crash-on-launch then gets caught by the human at each gate — one wasted 5-minute cycle,
+   occasionally. This is the cheapest option and does not block anything.
+2. Make the repo **public**, which gets 4-core runners with KVM (this is a GPL fork of a
+   public project, so there is nothing secret in the code — but note the secrets stay secret
+   either way, and a public repo means public release APKs).
+3. Pay for a **larger runner** with nested virtualisation.
+4. Replace the emulator check with a **Robolectric** JVM test that instantiates the main
+   activity. Catches a subset of launch crashes, needs no emulator, runs in seconds.
+
+Nothing here blocks Gate 1 or Gate 2 — the build pipeline itself is green and proven.
+
 ## Open questions
 
-- None blocking. Gate 1 is the only thing in the way.
+- **Smoke test:** which of the four options above (default: option 1, accept it)? Needs the
+  human's call, or at least a look at the KVM check output.
+- Nothing else blocking. Gate 1 is the only thing in the way of Phase 1.
