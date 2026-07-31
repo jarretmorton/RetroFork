@@ -69,11 +69,32 @@ jobs:
           cp lemuroid-app/build/outputs/apk/freeDynamic/debug/*.apk dist/RetroFork-debug.apk
           cp lemuroid-app/build/outputs/apk/freeDynamic/release/*.apk dist/RetroFork-release.apk
           ls -lh dist
+
+          # Recompute the MSAL signature hash from the APK that actually shipped, rather
+          # than trusting the bootstrap artifact. This is what [HUMAN GATE 4] pastes into
+          # the Azure app registration, and it proves which keystore really signed this build.
+          apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
+          msal_hash="(could not compute)"
+          if [ -n "$apksigner" ]; then
+            for variant in release debug; do
+              sha1="$("$apksigner" verify --print-certs "dist/RetroFork-$variant.apk" 2>/dev/null \
+                | grep -m1 'SHA-1 digest' | awk '{print $NF}')"
+              if [ -n "$sha1" ]; then
+                hash="$(printf '%s' "$sha1" | xxd -r -p | base64)"
+                echo "msal_hash_$variant=$hash" >> "$GITHUB_OUTPUT"
+                [ "$variant" = release ] && msal_hash="$hash"
+              fi
+            done
+          fi
+          echo "msal_hash=$msal_hash" >> "$GITHUB_OUTPUT"
+
           {
             echo "### RetroFork build ${RETROFORK_BUILD_NUMBER}"
             echo ""
             echo "- versionName: \`0.${RETROFORK_BUILD_NUMBER}\`"
             echo "- signed with release keystore: \`${{ steps.keystore.outputs.signed }}\`"
+            echo "- package name: \`com.jarret.retrofork\`"
+            echo "- MSAL signature hash (release APK): \`$msal_hash\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifacts
@@ -97,6 +118,7 @@ jobs:
               "" \
               "Commit \`${GITHUB_SHA}\`." \
               "Release-keystore signed: \`${{ steps.keystore.outputs.signed }}\`." \
+              "MSAL signature hash: \`${{ steps.collect.outputs.msal_hash }}\` (package \`com.jarret.retrofork\`)." \
               "" \
               "Tap **RetroFork-debug.apk** to install. Check the build number on the app's Home screen matches this one before reporting anything.")" \
             dist/RetroFork-debug.apk \
