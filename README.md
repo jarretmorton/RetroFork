@@ -1,3 +1,21 @@
+# RetroFork
+
+A personal, sideloaded fork of [Lemuroid](https://github.com/Swordfish90/Lemuroid) (GPL-3.0).
+Not affiliated with upstream, not distributed, not on any store.
+
+**What this fork adds:** OneDrive save sync without Play services, saves/states/configs in a
+user-visible `Emulation/` tree, full GameSir Pocket Taco remapping, and a repositionable
+gameplay viewport.
+
+- **Install a build:** [Releases → `latest`](../../releases/tag/latest) → tap `RetroFork-debug.apk`.
+  Always check the build number on the app's Home screen against the release before reporting a bug.
+- **How this is built:** [`PLAN.md`](PLAN.md) — the phone-first execution plan.
+- **Where things stand:** [`docs/status.md`](docs/status.md).
+
+Upstream's README follows.
+
+---
+
 # Lemuroid
 
 [<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"

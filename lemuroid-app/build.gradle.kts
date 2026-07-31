@@ -8,11 +8,25 @@ plugins {
     id("org.jetbrains.kotlin.plugin.compose")
 }
 
+// RetroFork: CI injects the GitHub Actions run number so the human can always tell which
+// build is installed. Local builds fall back to 0 and are labelled "-local".
+val retroForkBuildNumber = (System.getenv("RETROFORK_BUILD_NUMBER") ?: "0").toInt()
+val retroForkIsCiBuild = System.getenv("RETROFORK_BUILD_NUMBER") != null
+
 android {
     defaultConfig {
-        versionCode = 252
-        versionName = "1.17.0" // Always remember to update Cores Tag!
-        applicationId = "com.swordfish.lemuroid"
+        // Upstream Lemuroid 1.17.0 was versionCode 252. RetroFork numbers restart from the
+        // CI run number, offset so codes stay monotonic and never collide with upstream.
+        versionCode = 1000 + retroForkBuildNumber
+        versionName = "0.$retroForkBuildNumber" + if (retroForkIsCiBuild) "" else "-local"
+        applicationId = "com.jarret.retrofork"
+
+        // Cores are downloaded per-ABI at runtime (free/dynamic), so the APK only carries
+        // LibretroDroid's own native libs. arm64-v8a is the device; x86_64 keeps the APK
+        // installable on the CI emulator used by smoke.yml.
+        ndk {
+            abiFilters += setOf("arm64-v8a", "x86_64")
+        }
     }
     flavorDimensions += listOf("opensource", "cores")
 
@@ -78,16 +92,31 @@ android {
         }
     }
 
+    // RetroFork: the release keystore never lives in git. CI writes it from the
+    // KEYSTORE_B64 secret and points RETROFORK_KEYSTORE_FILE at it. Until that secret
+    // exists (before [HUMAN GATE 1]) every build falls back to the checked-in debug
+    // keystore so the pipeline still produces installable APKs.
+    val retroForkKeystore = System.getenv("RETROFORK_KEYSTORE_FILE")?.let { file(it) }
+    val retroForkHasKeystore = retroForkKeystore?.exists() == true
+
     signingConfigs {
         maybeCreate("debug").apply {
             storeFile = file("$rootDir/debug.keystore")
         }
 
         maybeCreate("release").apply {
-            storeFile = file("$rootDir/release.jks")
-            keyAlias = "lemuroid"
-            storePassword = "lemuroid"
-            keyPassword = "lemuroid"
+            if (retroForkHasKeystore) {
+                storeFile = retroForkKeystore
+                keyAlias = System.getenv("RETROFORK_KEY_ALIAS")
+                storePassword = System.getenv("RETROFORK_KEYSTORE_PASSWORD")
+                keyPassword = System.getenv("RETROFORK_KEY_PASSWORD")
+            } else {
+                println("RetroFork: no release keystore found, signing with the debug keystore.")
+                storeFile = file("$rootDir/debug.keystore")
+                keyAlias = "androiddebugkey"
+                storePassword = "android"
+                keyPassword = "android"
+            }
         }
     }
 
@@ -96,12 +125,15 @@ android {
             isMinifyEnabled = true
             signingConfig = signingConfigs["release"]
             proguardFiles(getDefaultProguardFile("proguard-android.txt"), "proguard-rules.pro")
-            resValue("string", "lemuroid_name", "Lemuroid")
+            resValue("string", "lemuroid_name", "RetroFork")
         }
         getByName("debug") {
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-DEBUG"
-            resValue("string", "lemuroid_name", "LemuroiDebug")
+            // Deliberately no applicationIdSuffix: debug and release share one
+            // applicationId and one signature, so they install over each other without
+            // wiping data and a single MSAL registration (Phase 2) covers both.
+            signingConfig = signingConfigs["release"]
+            versionNameSuffix = "-debug"
+            resValue("string", "lemuroid_name", "RetroFork")
         }
     }
 

@@ -8,6 +8,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
+import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameCard
 import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
@@ -150,7 +152,22 @@ private fun HomeScreen(
             onGameClicked,
             onGameLongClick,
         )
+        BuildStamp()
     }
+}
+
+/** Shows which build is installed. Bug reports are worthless without it. */
+@Composable
+private fun ColumnScope.BuildStamp() {
+    Text(
+        text = stringResource(id = R.string.home_build_stamp, BuildConfig.VERSION_NAME),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier =
+            Modifier
+                .align(Alignment.CenterHorizontally)
+                .padding(top = 8.dp),
+    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)

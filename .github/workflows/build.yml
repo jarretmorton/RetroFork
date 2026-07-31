@@ -1,0 +1,136 @@
+name: Build
+
+# The phone never compiles anything: every push produces installable APKs and
+# attaches them to a rolling `latest` pre-release, so the phone browser has a
+# stable tap-to-install link (artifact ZIPs are unusable on mobile).
+
+on:
+  push:
+    branches:
+      - main
+      - master
+      - claude/plan-status-setup-4zwven
+  workflow_dispatch:
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  RETROFORK_BUILD_NUMBER: ${{ github.run_number }}
+
+jobs:
+  build:
+    name: Build APKs
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Restore release keystore
+        id: keystore
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then
+            echo "No KEYSTORE_B64 secret yet (pre-GATE-1) — builds fall back to the debug keystore."
+            echo "signed=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/retrofork.jks"
+          echo "signed=true" >> "$GITHUB_OUTPUT"
+
+      - name: Assemble free/dynamic debug + release
+        env:
+          RETROFORK_KEYSTORE_FILE: ${{ steps.keystore.outputs.signed == 'true' && format('{0}/retrofork.jks', runner.temp) || '' }}
+          RETROFORK_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          RETROFORK_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          RETROFORK_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: ./gradlew --no-daemon assembleFreeDynamic
+
+      - name: Collect APKs
+        id: collect
+        run: |
+          mkdir -p dist
+          cp lemuroid-app/build/outputs/apk/freeDynamic/debug/*.apk dist/RetroFork-debug.apk
+          cp lemuroid-app/build/outputs/apk/freeDynamic/release/*.apk dist/RetroFork-release.apk
+          ls -lh dist
+          {
+            echo "### RetroFork build ${RETROFORK_BUILD_NUMBER}"
+            echo ""
+            echo "- versionName: \`0.${RETROFORK_BUILD_NUMBER}\`"
+            echo "- signed with release keystore: \`${{ steps.keystore.outputs.signed }}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload APK artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: retrofork-apks-${{ github.run_number }}
+          path: dist/*.apk
+          if-no-files-found: error
+
+      - name: Publish rolling `latest` pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          gh release create latest \
+            --prerelease \
+            --target "$GITHUB_SHA" \
+            --title "RetroFork build ${RETROFORK_BUILD_NUMBER}" \
+            --notes "$(printf '%s\n' \
+              "Build **${RETROFORK_BUILD_NUMBER}** — versionName \`0.${RETROFORK_BUILD_NUMBER}\`." \
+              "" \
+              "Commit \`${GITHUB_SHA}\`." \
+              "Release-keystore signed: \`${{ steps.keystore.outputs.signed }}\`." \
+              "" \
+              "Tap **RetroFork-debug.apk** to install. Check the build number on the app's Home screen matches this one before reporting anything.")" \
+            dist/RetroFork-debug.apk \
+            dist/RetroFork-release.apk
+
+  checks:
+    name: Lint + unit tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: ktlint
+        run: ./gradlew --no-daemon ktlintCheck
+
+      # Library modules expose testDebugUnitTest, the app module is per-variant.
+      - name: Unit tests
+        run: ./gradlew --no-daemon testDebugUnitTest testFreeDynamicDebugUnitTest
+
+      - name: Upload test reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: test-reports-${{ github.run_number }}
+          path: '**/build/reports/tests/**'
+          if-no-files-found: ignore
