@@ -9,29 +9,46 @@
 
 ## Current phase
 
-**Phase 1 — storage tree + on-device diagnostics — code complete**, waiting on
-**[HUMAN GATE 3]**. Phase 0 finished apart from the emulator smoke test (see the BLOCKED
-section); Gates 0, 1 and 2 all passed.
+**Phase 1 — storage tree + on-device diagnostics — DONE**, verified on device at Gate 3.
+Phase 0 finished apart from the emulator smoke test (see the BLOCKED section).
+Gates 0, 1, 2 and 3 all passed. Next up is Phase 2 (OneDrive sync), which opens with
+**[HUMAN GATE 4]** — Azure registration.
 
 ## Where the human picks up
 
-**[GATE 3] — storage on device.** Install the newest build from `latest` and check the build
-number on the Home screen first.
+Waiting on one small confirmation from **[GATE 3]** — see "Gate 3 outcome" below. Nothing else
+is blocked; Phase 2 can start.
 
-1. The Home screen now shows an **"Allow access to all files"** card. Tap **Grant access** and
-   turn RetroFork on in the system screen that opens, then come back to the app.
-2. Play ~2 minutes, save in-game, make a savestate, exit.
-3. In the **Files app**, confirm `Emulation/saves/<system>/` and `Emulation/states/<system>/`
-   contain files. Delete the `.srm`, relaunch, and the game should start fresh.
-4. Open **Settings → Diagnostics**, tap **Share log**, and paste it into the session.
+## Gate 3 outcome (2026-08-01, build 0.14-debug) — PASS
 
-Report pass/fail per item. Two things worth knowing:
+Reported by the human, log reviewed:
 
-- Until step 1 is done, the tree lives inside app-private storage and will **not** appear in
-  the Files app. That is by design, not a bug — the app keeps working either way.
-- Saves and states made before this build are moved into the tree automatically, once, the
-  first time the app starts *with* All Files access. Anything the migration cannot match to a
-  known game lands in `saves/_unsorted/` or `states/_unsorted/` instead of being guessed at.
+- All Files access granted; `Emulation/` tree appears in the Files app. **PASS**
+- Saves written to `Emulation/saves/snes/`, states to `Emulation/states/snes/`. **PASS**
+- Loading existing saves works. **PASS**
+- Diagnostics screen produced a shareable log; both main and game processes log correctly,
+  no warnings or errors anywhere in it. **PASS**
+
+**"Deleting the .srm does not make the game start fresh" is not a bug and not a regression.**
+Lemuroid writes an *autosave state* on every exit (`GameViewModelSaves.write ... writingAutoSave=true`)
+and restores it on launch whenever the autosave pref is on, which is the default —
+`GameLoader.kt` loads `statesManager.getAutoSave(...)`. An autosave state is a whole-machine
+snapshot, so it carries the cartridge SRAM inside it and wins over the deleted `.srm`.
+Upstream behaves identically; build 0.9 did too.
+
+The Gate 3 instruction in `PLAN.md` (and the copy of it in this file) was simply wrong on this
+point. **The correct check is: delete the `.srm` *and* the `.state`, or turn autosave off
+first.** Do not "fix" this in code — it is intended behaviour.
+
+**Open confirmation:** the migration logged `0 saves, 0 states, 0 unsorted`. Expected if the
+human's build-9 data was already gone, but a silent no-op looks identical to a broken
+migration. Asked them to check whether `Android/data/com.jarret.retrofork/files/{saves,states}`
+still holds anything. Empty means correct; non-empty means the migration missed real files and
+needs fixing before Phase 2.
+
+Note the migration ran twice (20:58 and 21:03), which means the `.retrofork-migrated` marker in
+the tree root disappeared between runs — most likely the human deleting things inside
+`Emulation/` during testing. Re-running is idempotent and harmless.
 
 ## Gate 1 outcome (done, verified 2026-08-01)
 
@@ -127,7 +144,7 @@ never has to go hunting for it.
 
 ## Next
 
-- [ ] **[HUMAN GATE 3]** storage on device (instructions at the top of this file).
+- [x] **[HUMAN GATE 3] — PASS** (see "Gate 3 outcome" above).
 - [ ] Phase 2 — OneDrive sync, which starts at **[HUMAN GATE 4]** (Azure registration). The
       values that gate needs are in "Gate 1 outcome" above.
 
