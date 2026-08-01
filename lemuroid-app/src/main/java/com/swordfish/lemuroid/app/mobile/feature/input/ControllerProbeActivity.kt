@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -94,8 +94,10 @@ class ControllerProbeActivity : ComponentActivity() {
      * `InputDevice`s is visible even if some of them never emit during the run.
      */
     private fun noteConnectedDevices() {
+        // getDeviceIds() is an IntArray, which has map but not mapNotNull.
         InputDevice.getDeviceIds()
-            .mapNotNull { InputDevice.getDevice(it) }
+            .map { InputDevice.getDevice(it) }
+            .filterNotNull()
             .forEach { recorder.noteDevice(it.toProbeDevice()) }
     }
 
@@ -304,7 +306,7 @@ private fun ProbeScreen(
             }
         }
 
-        HorizontalDivider()
+        Divider()
 
         if (rows.isEmpty()) {
             Text(
@@ -317,7 +319,7 @@ private fun ProbeScreen(
 
         // revision is read so a capture on the (non-observable) recorder recomposes the list.
         Text(
-            text = stringResource(id = R.string.probe_count, revision, rows.size),
+            text = stringResource(R.string.probe_count, revision, rows.size),
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(vertical = 8.dp),
         )
@@ -325,7 +327,7 @@ private fun ProbeScreen(
         LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             items(rows, key = { it.order }) { row ->
                 ProbeRowText(row)
-                HorizontalDivider()
+                Divider()
             }
         }
     }
