@@ -34,9 +34,33 @@ the probe screen is being built now. Nothing else is blocked.
 The log also vindicated the stale-redirect diagnosis rather than leaving it a guess: four
 `Discarding OneDrive redirect with unexpected state` lines at 12:17, one per Continue tap.
 
-Note `Syncing states` does not appear in that log because the "Sync states" toggle is off, so
-`cores` is empty — expected, not a bug. Turn it on to exercise the states path (and the
-chunked-upload path, which N64/PSP states are large enough to hit).
+### States sync — verified separately (2026-08-01, build 0.23)
+
+The 13:36/13:39 log had no `Syncing states` line because the "Sync states" multi-select was
+empty, so `cores` was empty and `performSync` skipped the branch — expected, not a bug.
+
+Re-run with **SNES9X** and **Mupen64Plus-Next** selected:
+
+```
+14:26:21.748  Syncing states: 4 remote, 4 local, 4 to consider
+              n64/Mario Kart 64.n64.state               -> NOTHING
+              n64/Mario Kart 64.n64.state.metadata      -> NOTHING
+              snes/Super Mario World.smc.state          -> NOTHING
+              snes/Super Mario World.smc.state.metadata -> NOTHING
+```
+
+`4 remote` means the uploads landed on an earlier run; the 14:13 run already showed them
+converged. **This confirms the core→systemId widening** (`systemIdsForCore`): two cores selected,
+files under *both* `n64/` and `snes/` passed `SyncPlanner.filterKeys`. A broken widening would
+show `0 to consider` against 4 local files.
+
+Saves converged in the same run (`2 remote, 2 local, 2 to consider`, both `NOTHING`).
+
+Still unexercised: the **chunked upload** path (`createUploadSession` + 3.2 MiB chunks), which
+only engages above 4 MB. The largest state in the test library is the N64 one at 1.2 MB, so
+every real upload so far took the simple `PUT`. Covered by `GraphClientTest` against
+MockWebServer, never against real Graph. It becomes reachable with a PSP/Dreamcast title, or can
+be forced with a throwaway >4 MB file dropped into `Emulation/saves/`.
 
 ### What it took to get sign-in working
 
@@ -383,4 +407,6 @@ Nothing here blocks Gate 1 or Gate 2 — the build pipeline itself is green and 
 
 - **Smoke test:** which of the four options above (default: option 1, accept it)? Needs the
   human's call, or at least a look at the KVM check output.
-- Nothing else blocking. Gate 1 is the only thing in the way of Phase 1.
+- **Chunked upload** (>4 MB) has never run against real Graph — see the states-sync section.
+  Not blocking; revisit when a PSP-class system is added.
+- Nothing else blocking. Phase 3 opens with [HUMAN GATE 6], the Pocket Taco probe.
