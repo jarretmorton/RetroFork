@@ -10,8 +10,8 @@
 ## Current phase
 
 **Phase 0 — Import, rebrand, CI foundation — COMPLETE except the emulator smoke test**
-(see the BLOCKED section). Now waiting on **[HUMAN GATE 1]** (secrets bootstrap) and
-**[HUMAN GATE 2]** (baseline on device).
+(see the BLOCKED section). Gate 1 is done. Waiting on **[HUMAN GATE 2]** (baseline on device),
+which is the last thing before Phase 1 starts.
 
 ## Where the human picks up
 
@@ -55,9 +55,9 @@ never has to go hunting for it.
   platform there is no local compile. This is the fallback `PLAN.md` anticipates: **push and
   read the Actions logs**. Do not burn time retrying the SDK install.
 - **Tag pushes are rejected (HTTP 403).** The git proxy only allows the designated branch, so
-  `git tag phase-N && git push` does not work. Trigger `smoke.yml` with **workflow_dispatch**
-  instead (it accepts both). The `phase-*` tag trigger stays in the workflow for when a human
-  tags from the browser.
+  `git tag phase-N && git push` does not work — a session cannot tag `phase-N` at all. Use
+  **workflow_dispatch** to run a workflow by hand. (`smoke.yml`'s tag trigger is commented out
+  anyway; see the BLOCKED section.)
 - CI timings, so nobody thinks a run has hung: `assembleFreeDynamic` (debug + R8 release)
   takes **~14 min**; ktlint ~1 min; the checkout with submodules ~40 s.
 - **The emulator smoke test does not work here** — see the section below.
@@ -95,9 +95,9 @@ never has to go hunting for it.
   installable on the CI emulator that `smoke.yml` uses.
 - **Debug and release share one `applicationId` and one signing config.** Upstream's
   `.debug` suffix was removed. Consequence: the two APKs install over each other without
-  wiping data, and **one MSAL registration covers both** (Phase 2). `bootstrap-keystore.yml`
-  therefore prints the signature hash for the release keystore *and* the checked-in debug
-  keystore — register both in Azure at Gate 4.
+  wiping data, and **one MSAL registration with a single hash covers both** (Phase 2) — see
+  "Gate 1 outcome" for that hash. (`bootstrap-keystore.yml` also prints a debug-keystore hash;
+  it is vestigial now that debug builds use the release signing config. Ignore it.)
 - **Release signing degrades gracefully.** `RETROFORK_KEYSTORE_FILE` empty/absent → fall back
   to `debug.keystore`, so the pipeline produces installable APKs before Gate 1. (Run #1 died
   here: an empty env var reached `file("")`, which Gradle rejects. Blank is now treated as
