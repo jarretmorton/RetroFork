@@ -13,4 +13,13 @@
     <external-files-path
         name="fallback-logs"
         path="Emulation/logs/" />
+
+    <!-- Emulation/configs, so a controller probe capture can be shared into a session. -->
+    <external-path
+        name="emulation-configs"
+        path="Emulation/configs/" />
+
+    <external-files-path
+        name="fallback-configs"
+        path="Emulation/configs/" />
 </paths>
