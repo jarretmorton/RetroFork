@@ -49,6 +49,8 @@ jobs:
         uses: gradle/actions/setup-gradle@v4
 
       - name: Assemble debug APK
+        env:
+          RETROFORK_ONEDRIVE_CLIENT_ID: ${{ secrets.MSAL_CLIENT_ID }}
         run: ./gradlew --no-daemon assembleFreeDynamicDebug
 
       - name: Enable KVM

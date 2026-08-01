@@ -60,6 +60,9 @@ jobs:
           RETROFORK_KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           RETROFORK_KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           RETROFORK_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+          # OneDrive sign-in. Absent means the build still works, with sync reporting itself
+          # as unavailable rather than failing.
+          RETROFORK_ONEDRIVE_CLIENT_ID: ${{ secrets.MSAL_CLIENT_ID }}
         run: ./gradlew --no-daemon assembleFreeDynamic
 
       - name: Collect APKs

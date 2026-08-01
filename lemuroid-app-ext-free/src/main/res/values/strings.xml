@@ -6,4 +6,13 @@
     <string name="installing_core_notification_message">This can take up to a few minutes</string>
 
     <string name="game_loader_error_load_core">The Libretro core was not loaded. Make sure your device is connected to internet and try to rescan your library. If the issue persist this core might not be supported on your device.</string>
+
+    <string name="onedrive_last_sync_completed">Last sync completed: %1$s</string>
+    <string name="onedrive_connected_summary">Connected as %1$s</string>
+    <string name="onedrive_connected_none_summary">Tap to connect your OneDrive account</string>
+    <string name="onedrive_not_available">OneDrive sync is not available in this build</string>
+    <string name="onedrive_no_browser">No browser available to sign in</string>
+    <string name="onedrive_sign_in_succeeded">Connected to OneDrive</string>
+    <string name="onedrive_sign_in_failed">OneDrive sign-in failed</string>
+    <string name="onedrive_signed_out">Disconnected from OneDrive</string>
 </resources>
