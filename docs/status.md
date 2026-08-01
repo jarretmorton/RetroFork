@@ -15,9 +15,7 @@ which is the last thing before Phase 1 starts.
 
 ## Where the human picks up
 
-**[GATE 2]** Releases → `latest` → `RetroFork-debug.apk` → install → point RetroFork at a ROM
-folder → play one game (check audio, video, touch controls). Confirm the build number on the
-Home screen matches the release. Report pass/fail.
+Nothing right now — Phase 1 is in progress. The next stop is **[GATE 3]** (storage on device).
 
 ## Gate 1 outcome (done, verified 2026-08-01)
 
@@ -67,6 +65,9 @@ never has to go hunting for it.
 - [x] **Gate 0** — private repo, session connected, phone ready (reported by human).
 - [x] **Gate 1** — keystore bootstrapped, four secrets set, release signing verified from the
       shipped APK (build 7). See "Gate 1 outcome" above for the MSAL hash.
+- [x] **Gate 2 — PASS** (build 0.9-debug, 2026-08-01). Human installed from `latest`, pointed
+      RetroFork at a ROM folder and played a game: audio, video and touch controls all good.
+      The whole phone-first pipeline — CI builds, tap-to-install, run on device — is proven.
 - [x] Upstream Lemuroid imported with full history; `upstream` remote added.
 - [x] `PLAN.md` at repo root; this file.
 - [x] Rebrand: `applicationId` `com.jarret.retrofork`, app label "RetroFork".
