@@ -9,26 +9,44 @@
 
 ## Current phase
 
-**Phase 2 — OneDrive sync — code complete**, waiting on **[HUMAN GATE 5]**.
+**Phase 2 — OneDrive sync — working on device.** Gate 5 passed on 4 of 5 checks; only
+convergence is unconfirmed.
 Phases 0 and 1 are done (Phase 0 minus the emulator smoke test, see the BLOCKED section).
 Gates 0, 1, 2, 3 and 4 all passed.
 
 ## Where the human picks up
 
-**[HUMAN GATE 5] — sync on device.** Install the newest build and check the number on the Home
-screen first.
+**One confirmation for [GATE 5]:** run **Manual Sync twice in a row**, then share the log. The
+second run must show `snes/….srm -> NOTHING`. Anything else means the timestamp PATCH is not
+sticking on real Graph and the two sides will re-transfer forever. Everything else in Gate 5
+already passed.
 
-1. Settings → **Cloud saves** → it should read "Tap to connect your OneDrive account". Tap it,
-   sign in with your Microsoft account, approve the consent prompt.
-2. Back in Cloud saves, run **Manual Sync**.
-3. On office.com (or the OneDrive app), confirm an **`Emulation/`** folder appeared containing
-   `saves/snes/…`. It mirrors the local tree, so it should look familiar.
-4. Change a save in-game, sync again, and confirm the OneDrive copy's **modified time matches
-   the local file** rather than the moment of upload.
-5. Delete a local `.srm`, sync, confirm it comes back.
-6. Settings → Diagnostics → **Share log** and paste it in.
+## Gate 5 outcome (2026-08-01, build 0.23) — PASS on 4 of 5
 
-Step 4 is the one that matters most — see the note under "Phase 2" below for why.
+- OneDrive sign-in completes against real Microsoft servers. **PASS**
+- `Emulation/` appears in OneDrive with the mirrored tree. **PASS**
+- A new local save uploads. **PASS**
+- Deleting a local `.srm` and syncing restores it. **PASS**
+- Convergence (second sync is a no-op) — **not yet confirmed**, see above.
+
+### What it took to get sign-in working
+
+Three real bugs, none of which unit tests could have caught:
+
+1. **`redirect_uri` mismatch** → `invalid_request`. Azure stores the Android redirect with the
+   signature hash **percent-encoded** (`…/abc123%3D`) and compares against that literal; we sent
+   the decoded form. Encoding it makes `%` reach the wire as `%25`, which Azure decodes back to
+   `%3D` — which is exactly what MSAL does. The manifest intent filter keeps the **decoded** hash,
+   because Android matches `android:path` against `Uri.getPath()`. Both forms are correct in their
+   own place; that asymmetry is the whole trap.
+2. **Activity lifecycle.** `onCreate` ignored `intent.data`, so a redirect landing on a fresh
+   instance started a *second* authorization and invalidated the code it was handed. `onResume`
+   finished the activity immediately after launching the browser, because it runs right after
+   `onCreate`. A stale redirect (each attempt regenerates the PKCE state) reported FAILED over
+   the attempt the user was watching — now reported as STALE and silent.
+3. **Settings screen never refreshed.** `flow { emit(buildState()) }` emits once, which was fine
+   upstream where sign-in recreated the screen. Sign-in succeeded while the screen went on saying
+   "tap to connect" with everything greyed out. Now rebuilt on `ON_RESUME`.
 
 ## Gate 3 outcome (2026-08-01, build 0.14-debug) — PASS
 
