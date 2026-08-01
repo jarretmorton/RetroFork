@@ -32,6 +32,7 @@ import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.startup.RetroForkDiagnostics
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGroup
+import com.swordfish.lemuroid.lib.diagnostics.StorageDiagnostics
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -46,17 +47,21 @@ import java.io.File
 fun DiagnosticsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var logTail by remember { mutableStateOf("Loading…") }
-
-    LaunchedEffect(Unit) {
-        logTail =
-            withContext(Dispatchers.IO) {
-                val logger = RetroForkDiagnostics.logger
-                logger?.flush()
-                logger?.readTail() ?: "The file logger did not start; there is nothing to show."
-            }
-    }
+    var storageReport by remember { mutableStateOf("Loading…") }
 
     val directoriesManager = remember { DirectoriesManager(context.applicationContext) }
+
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.IO) {
+            storageReport =
+                runCatching { StorageDiagnostics.describe(directoriesManager) }
+                    .getOrElse { "Could not read storage: ${it.message}" }
+
+            val logger = RetroForkDiagnostics.logger
+            logger?.flush()
+            logTail = logger?.readTail() ?: "The file logger did not start; there is nothing to show."
+        }
+    }
 
     Column(
         modifier = modifier.verticalScroll(rememberScrollState()),
@@ -85,10 +90,29 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
                     Button(onClick = { shareLog(context, directoriesManager) }) {
                         Text(text = stringResource(id = R.string.diagnostics_share))
                     }
-                    OutlinedButton(onClick = { copyLog(context, logTail) }) {
+                    OutlinedButton(onClick = { copyLog(context, "$storageReport\n\n$logTail") }) {
                         Text(text = stringResource(id = R.string.diagnostics_copy))
                     }
                 }
+
+                // Where the data actually is. The legacy directories live under
+                // Android/data/, which the Files app cannot browse, so this is the only way
+                // to see them without plugging the phone into a computer.
+                Text(
+                    text = stringResource(id = R.string.diagnostics_storage_heading),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = storageReport,
+                    style = MaterialTheme.typography.bodySmall,
+                    overflow = TextOverflow.Clip,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                )
+
+                Text(
+                    text = stringResource(id = R.string.diagnostics_log_heading),
+                    style = MaterialTheme.typography.titleSmall,
+                )
 
                 // Monospaced-ish dump. Horizontal scroll keeps long stack traces readable
                 // instead of wrapping them into soup.

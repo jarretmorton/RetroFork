@@ -120,6 +120,8 @@
     <string name="diagnostics_summary">Build %1$s.\nLogs and crash reports are written to %2$s, and can also be opened from the Files app.</string>
     <string name="diagnostics_share">Share log</string>
     <string name="diagnostics_copy">Copy</string>
+    <string name="diagnostics_storage_heading">Storage</string>
+    <string name="diagnostics_log_heading">Recent log</string>
 
     <string name="home_notification_desmume_deprecated_title">DeSmuME is being retired</string>
     <string name="home_notification_desmume_deprecated_message">Save in-game, then switch to melonDS to keep your progress. Save states won\’t transfer and will remain usable only in DeSmuME.</string>

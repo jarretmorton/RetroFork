@@ -6,6 +6,7 @@ import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.app.utils.android.isMainProcess
 import com.swordfish.lemuroid.lib.diagnostics.RetroForkCrashHandler
 import com.swordfish.lemuroid.lib.diagnostics.RetroForkLogger
+import com.swordfish.lemuroid.lib.diagnostics.StorageDiagnostics
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import timber.log.Timber
 
@@ -35,11 +36,21 @@ class DiagnosticsInitializer : Initializer<Unit> {
             RetroForkCrashHandler.install(directoriesManager, BuildConfig.VERSION_NAME, logger)
         }
 
+        val isMainProcess = appContext.isMainProcess()
+
         Timber.i(
             "RetroFork build %s starting (%s process)",
             BuildConfig.VERSION_NAME,
-            if (appContext.isMainProcess()) "main" else "game",
+            if (isMainProcess) "main" else "game",
         )
+
+        // Only from the main process: the game process starts for every launch and this would
+        // just repeat itself through the log.
+        if (isMainProcess) {
+            runCatching {
+                Timber.i("Storage report:\n%s", StorageDiagnostics.describe(directoriesManager))
+            }
+        }
     }
 
     override fun dependencies(): List<Class<out Initializer<*>>> {
