@@ -208,6 +208,13 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
   `git tag phase-N && git push` does not work — a session cannot tag `phase-N` at all. Use
   **workflow_dispatch** to run a workflow by hand. (`smoke.yml`'s tag trigger is commented out
   anyway; see the BLOCKED section.)
+- **`api.github.com` returns 403 to plain `curl`** from this sandbox — the repo is private and
+  the session has no token to hand it. CI status and logs must go through the GitHub MCP tools
+  (`actions_list`, `get_job_logs`), not a shell poll. A `curl`-based watcher will simply never
+  fire, which reads exactly like "CI is still running".
+- `get_job_logs` with `failed_only` returns the *tail* of the job, which for a Gradle failure is
+  the cleanup epilogue, not the error. Ask for the specific `job_id` with a larger `tail_lines`
+  to reach the `e: file://…` lines.
 - CI timings, so nobody thinks a run has hung: `assembleFreeDynamic` (debug + R8 release)
   takes **~14 min**; ktlint ~1 min; the checkout with submodules ~40 s.
 - **The emulator smoke test does not work here** — see the section below.
