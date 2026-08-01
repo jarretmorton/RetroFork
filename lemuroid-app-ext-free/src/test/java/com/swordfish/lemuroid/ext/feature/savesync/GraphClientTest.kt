@@ -230,8 +230,7 @@ class GraphClientTest {
         assertEquals("save-data", destination.readText())
     }
 
-    private fun chunkCountFor(size: Int): Int =
-        (size + GraphClient.CHUNK_SIZE - 1) / GraphClient.CHUNK_SIZE
+    private fun chunkCountFor(size: Int): Int = (size + GraphClient.CHUNK_SIZE - 1) / GraphClient.CHUNK_SIZE
 
     private fun fileItem(
         name: String,
