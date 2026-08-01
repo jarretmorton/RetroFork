@@ -3,7 +3,7 @@
 > Living state file. Read this and `PLAN.md` at the start of every session.
 > Update and commit before every session ends.
 
-**Last updated:** 2026-07-31 (session 1)
+**Last updated:** 2026-08-01 (session 1)
 
 ---
 
@@ -15,18 +15,26 @@
 
 ## Where the human picks up
 
-1. **[GATE 1]** Actions tab → **Bootstrap keystore** → *Run workflow* (pick this branch) →
-   download the `retrofork-keystore-bootstrap` artifact → follow `README-FIRST.txt` inside it:
-   add the four secrets, save the folder in a password manager, delete the artifact.
-   Report **"secrets set"**.
-2. **[GATE 2]** *After* Gate 1 (see the signature note below), Releases → `latest` →
-   `RetroFork-debug.apk` → install → point at a ROM folder → play one game.
-   Report pass/fail.
+**[GATE 2]** Releases → `latest` → `RetroFork-debug.apk` → install → point RetroFork at a ROM
+folder → play one game (check audio, video, touch controls). Confirm the build number on the
+Home screen matches the release. Report pass/fail.
 
-**Do Gate 1 before installing anything.** Until `KEYSTORE_B64` exists, builds are signed with
-the checked-in debug keystore. Once the secret lands, the signature changes, and Android will
-refuse to install the new APK over the old one (uninstall + data loss). Installing after Gate 1
-avoids that transition entirely.
+## Gate 1 outcome (done, verified 2026-08-01)
+
+Secrets are set and **verified from the shipped APK**, not just assumed: build 7 reports
+`Release-keystore signed: true`, and `apksigner` recomputed the certificate hash from the
+release APK itself.
+
+- **Package name:** `com.jarret.retrofork`
+- **MSAL signature hash:** `0DWkpBbC50T6CvH970JwqVYlQpI=`
+
+**Correction to the Gate 1 note, which matters at [GATE 4]:** only **one** hash needs
+registering in Azure, not two. The debug build type uses `signingConfig = signingConfigs["release"]`,
+so once the secrets existed both APKs became signed by `retrofork.jks` and share that single
+hash. The debug-keystore hash printed by `bootstrap-keystore.yml` is now irrelevant — ignore it.
+
+Every build republishes this hash in the `latest` release notes and the job summary, so Gate 4
+never has to go hunting for it.
 
 ## Repo / branch conventions
 
@@ -57,6 +65,8 @@ avoids that transition entirely.
 ## Done
 
 - [x] **Gate 0** — private repo, session connected, phone ready (reported by human).
+- [x] **Gate 1** — keystore bootstrapped, four secrets set, release signing verified from the
+      shipped APK (build 7). See "Gate 1 outcome" above for the MSAL hash.
 - [x] Upstream Lemuroid imported with full history; `upstream` remote added.
 - [x] `PLAN.md` at repo root; this file.
 - [x] Rebrand: `applicationId` `com.jarret.retrofork`, app label "RetroFork".
@@ -69,10 +79,8 @@ avoids that transition entirely.
 
 ## Next
 
-- [ ] **[HUMAN GATE 1]** secrets bootstrap → then Claude re-runs `build.yml` and confirms a
-      release-keystore-signed APK on `latest`.
-- [ ] **[HUMAN GATE 2]** baseline on device.
-- [ ] Phase 1 — storage tree + on-device diagnostics.
+- [ ] **[HUMAN GATE 2]** baseline on device — the last thing before Phase 1 surgery.
+- [ ] Phase 1 — storage tree + on-device diagnostics (map at the bottom of this file).
 
 ## Phase 0 decisions worth remembering
 
