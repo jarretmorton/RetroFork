@@ -9,15 +9,30 @@
 
 ## Current phase
 
-**Phase 2 — OneDrive sync — DONE**, fully verified on device at Gate 5.
-Next is Phase 3 (Pocket Taco input), opening with **[HUMAN GATE 6]** — the button probe.
+**Phase 2 — OneDrive sync — DONE**, fully verified on device at Gate 5 (saves, states and
+configs all converge against real Graph).
+**Phase 3a — controller probe — BUILT**, waiting on **[HUMAN GATE 6]**.
 Phases 0 and 1 are done (Phase 0 minus the emulator smoke test, see the BLOCKED section).
-Gates 0, 1, 2, 3 and 4 all passed.
+Gates 0, 1, 2, 3, 4 and 5 all passed.
 
 ## Where the human picks up
 
-**[HUMAN GATE 6] — Pocket Taco button probe**, which opens Phase 3. Charge and pair the Taco;
-the probe screen is being built now. Nothing else is blocked.
+**[HUMAN GATE 6] — Pocket Taco button probe.** Everything else is unblocked and waiting on it:
+the config schema, the resolver and the remap UI all key off what the probe reports.
+
+1. Install the latest build, pair the Taco.
+2. **Settings → Input → Controller probe.**
+3. Press, ~2s apart: D-pad ↑ ↓ ← →, A, B, X, Y, L1, L2, R1, R2, Select, Start, **Menu**, **Home**.
+4. Note what **Home** does — if it jumps to the launcher, the OS ate it and it is unmappable.
+   That is an expected outcome, not a failure.
+5. **Share capture** → send `taco-buttons.json` into the session.
+
+The screen consumes every key it can reach, so hardware Back will not leave it — use **Close**.
+Triggers and D-pads often arrive as axes rather than key codes; the probe records both, so a
+button that produces an `AXIS_…` row is working, not broken.
+
+What the capture answers: whether the Taco enumerates as one `InputDevice` or several (the
+resolver must merge across every descriptor), and which of Menu/Home are capturable at all.
 
 ## Gate 5 outcome (2026-08-01, build 0.23) — PASS
 
@@ -206,7 +221,11 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
   java -jar ktlint.jar -F $(git diff --name-only upstream/master...HEAD -- '*.kt')  # auto-fix
   ```
 
-  **Use 1.0.1specifically** — it is what ktlint-gradle 12.1.0 pins. Newer ktlint (1.7.x) enables
+  **Verify with `java -jar ktlint.jar --version` before trusting a clean run.** A jar cached in
+  the scratchpad from an earlier session may be a different version, and a `[ -f ]` guard around
+  the download will silently keep it — that produced a round of phantom violations.
+
+  **Use 1.0.1 specifically** — it is what ktlint-gradle 12.1.0 pins. Newer ktlint (1.7.x) enables
   rules like `chain-method-continuation` that this project's CI does not, and "fixing" those
   produces a diff CI never asked for. Three separate CI runs were spent on one-violation-at-a-time
   ktlint failures before this; each costs ~13 minutes.
@@ -263,8 +282,25 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
 ## Next
 
 - [x] **[HUMAN GATE 3] — PASS**, migration verified empty-to-empty (see "Gate 3 outcome").
-- [ ] Phase 2 — OneDrive sync, which starts at **[HUMAN GATE 4]** (Azure registration). The
-      values that gate needs are in "Gate 1 outcome" above.
+- [x] **[HUMAN GATE 4] — PASS**, Azure app registered (see "Phase 2 decision").
+- [x] **[HUMAN GATE 5] — PASS**, sync verified on device (see "Gate 5 outcome").
+- [ ] **[HUMAN GATE 6]** — the Pocket Taco probe run. See "Where the human picks up".
+- [ ] Phase 3b/3c — config schema, per-game override resolver, remap UI. All of it waits on
+      the capture from Gate 6.
+
+## Phase 3 — what shipped so far
+
+- **`ProbeCapture` / `ProbeRecorder`** (`retrograde-app-shared/.../lib/input/`) — the capture
+  model and its accumulation rules, deliberately free of `android.view.KeyEvent` so the whole
+  thing unit-tests on the JVM. Key repeats are dropped; axis excursions record once per
+  direction on the crossing into a 0.5 threshold, with the opposite direction cleared explicitly
+  so a D-pad snapping left-to-right (which never passes through the dead zone) still registers.
+- **`ControllerProbeActivity`** — intercepts at `dispatchKeyEvent` / `dispatchGenericMotionEvent`
+  and consumes everything, which is the only way to observe Back and Menu. Writes
+  `Emulation/configs/taco-buttons.json`; Share sends it out via FileProvider.
+- Reached from **Settings → Input → Controller probe**. A separate activity, not a nav route:
+  swallowing every key would trap the shared navigation host.
+- Not yet flag-gated — PLAN.md 3c asks for that; it stays visible until Phase 3 closes.
 
 ## Phase 2 — what shipped
 
