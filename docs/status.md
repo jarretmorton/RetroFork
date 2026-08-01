@@ -16,8 +16,16 @@ Gates 0, 1, 2 and 3 all passed. Next up is Phase 2 (OneDrive sync), which opens 
 
 ## Where the human picks up
 
-Waiting on one small confirmation from **[GATE 3]** — see "Gate 3 outcome" below. Nothing else
-is blocked; Phase 2 can start.
+**[HUMAN GATE 4] — Azure app registration**, which opens Phase 2. At portal.azure.com →
+Microsoft Entra ID → App registrations:
+
+1. New registration, "RetroFork", **Personal Microsoft accounts**.
+2. Add platform → **Android** → package name `com.jarret.retrofork`, signature hash
+   `0DWkpBbC50T6CvH970JwqVYlQpI=`. Register **one** hash — debug and release share a
+   certificate here (see "Gate 1 outcome"). The portal generates the `msauth://` redirect.
+3. API permissions → Graph → Delegated → `Files.ReadWrite` (+ `offline_access` if listed).
+4. Paste back the **Application (client) ID**. It is stored as an Actions secret and injected
+   at build time — never committed.
 
 ## Gate 3 outcome (2026-08-01, build 0.14-debug) — PASS
 
@@ -40,11 +48,18 @@ The Gate 3 instruction in `PLAN.md` (and the copy of it in this file) was simply
 point. **The correct check is: delete the `.srm` *and* the `.state`, or turn autosave off
 first.** Do not "fix" this in code — it is intended behaviour.
 
-**Open confirmation:** the migration logged `0 saves, 0 states, 0 unsorted`. Expected if the
-human's build-9 data was already gone, but a silent no-op looks identical to a broken
-migration. Asked them to check whether `Android/data/com.jarret.retrofork/files/{saves,states}`
-still holds anything. Empty means correct; non-empty means the migration missed real files and
-needs fixing before Phase 2.
+**Migration verified (build 0.16).** It logged `0 saves, 0 states, 0 unsorted`, and a silent
+no-op looks identical to a broken migration — so the app was taught to report on itself. Both
+legacy directories came back **empty**, confirming there was genuinely nothing to move. Gate 3
+is fully closed.
+
+That check produced a permanent feature rather than a throwaway probe: the pre-RetroFork
+directories live under `Android/data/<package>/`, which modern Android will not let the Files
+app browse, so answering "where did my save actually go?" otherwise requires a cable — the one
+thing this project exists to avoid. **Settings → Diagnostics → Storage** now reports the
+resolved root, whether it is visible in Files, whether the migration marker exists, and a
+listing of both the current tree and the legacy locations. It is also written to the log at
+every startup, so any shared log carries it.
 
 Note the migration ran twice (20:58 and 21:03), which means the `.retrofork-migrated` marker in
 the tree root disappeared between runs — most likely the human deleting things inside
@@ -144,7 +159,7 @@ never has to go hunting for it.
 
 ## Next
 
-- [x] **[HUMAN GATE 3] — PASS** (see "Gate 3 outcome" above).
+- [x] **[HUMAN GATE 3] — PASS**, migration verified empty-to-empty (see "Gate 3 outcome").
 - [ ] Phase 2 — OneDrive sync, which starts at **[HUMAN GATE 4]** (Azure registration). The
       values that gate needs are in "Gate 1 outcome" above.
 
