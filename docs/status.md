@@ -9,13 +9,29 @@
 
 ## Current phase
 
-**Phase 0 — Import, rebrand, CI foundation — COMPLETE except the emulator smoke test**
-(see the BLOCKED section). Gate 1 is done. Waiting on **[HUMAN GATE 2]** (baseline on device),
-which is the last thing before Phase 1 starts.
+**Phase 1 — storage tree + on-device diagnostics — code complete**, waiting on
+**[HUMAN GATE 3]**. Phase 0 finished apart from the emulator smoke test (see the BLOCKED
+section); Gates 0, 1 and 2 all passed.
 
 ## Where the human picks up
 
-Nothing right now — Phase 1 is in progress. The next stop is **[GATE 3]** (storage on device).
+**[GATE 3] — storage on device.** Install the newest build from `latest` and check the build
+number on the Home screen first.
+
+1. The Home screen now shows an **"Allow access to all files"** card. Tap **Grant access** and
+   turn RetroFork on in the system screen that opens, then come back to the app.
+2. Play ~2 minutes, save in-game, make a savestate, exit.
+3. In the **Files app**, confirm `Emulation/saves/<system>/` and `Emulation/states/<system>/`
+   contain files. Delete the `.srm`, relaunch, and the game should start fresh.
+4. Open **Settings → Diagnostics**, tap **Share log**, and paste it into the session.
+
+Report pass/fail per item. Two things worth knowing:
+
+- Until step 1 is done, the tree lives inside app-private storage and will **not** appear in
+  the Files app. That is by design, not a bug — the app keeps working either way.
+- Saves and states made before this build are moved into the tree automatically, once, the
+  first time the app starts *with* All Files access. Anything the migration cannot match to a
+  known game lands in `saves/_unsorted/` or `states/_unsorted/` instead of being guessed at.
 
 ## Gate 1 outcome (done, verified 2026-08-01)
 
@@ -78,10 +94,42 @@ never has to go hunting for it.
       `RetroFork-debug.apk` (32 MB) and `RetroFork-release.apk` (11 MB), versionName `0.2`.
 - [x] ktlint + unit-test job green (upstream ships no tests yet; Phase 1 adds the first ones).
 
+## Phase 1 — what shipped
+
+- **`DirectoriesManager`** resolves an `Emulation/` root on shared storage (default
+  `/storage/emulated/0/Emulation`, overridable via the `retrofork_emulation_root` pref) with
+  `saves/`, `states/`, `configs/` and `logs/` underneath, **keyed by `Game.systemId`**. With no
+  All Files access it builds the same tree inside app-private storage, so the app never breaks
+  — it just goes invisible.
+- **Layout changes from upstream**, both of which the migration handles:
+  saves went from flat `saves/Game.srm` to `saves/<systemId>/Game.srm`; states went from
+  `states/<coreName>/` to `states/<systemId>/`. Core name was the wrong key — mgba serves both
+  GB and GBA.
+- **`EmulationTreeMigration`** — one-shot, marked by `.retrofork-migrated` in the tree root.
+  Deliberately a no-op until All Files access exists, otherwise it would migrate into
+  app-private storage and then mark itself done, so the real migration would never run. Copies
+  and size-verifies before deleting, so an interrupted run loses nothing. Unmatched files go to
+  `_unsorted/`.
+- **`RetroForkLogger`** is a `Timber.Tree`, so every pre-existing `Timber` call in every module
+  lands in `Emulation/logs/retrofork.log` with no call-site changes. 1 MB cap, one previous
+  generation kept, single background writer thread so it never blocks the emulator.
+- **`RetroForkCrashHandler`** writes `crash-<timestamp>.txt` with build number and device, then
+  defers to the previous handler. Installed via `DiagnosticsInitializer` in **both** the main
+  and game processes — an emulator-process crash is the one hardest to diagnose without adb.
+- **Settings → Diagnostics** shows the log tail with Copy and Share. Share sends the file itself
+  through a `FileProvider` (authority `${applicationId}.fileprovider`, paths in
+  `res/xml/file_paths.xml`) and flushes the writer queue first, so the newest lines are included.
+- **First tests in the repo.** Path shapes and state-file naming were extracted into pure
+  helpers (`EmulationTreePaths`, `StateFileNaming`) precisely so they are testable without an
+  Android context. `junit` added to `retrograde-app-shared`. CI now runs unit tests *before*
+  ktlint, so a formatting nit cannot mask a real test failure.
+- `GameDao.selectAll()` added for the migration's game lookup.
+
 ## Next
 
-- [ ] **[HUMAN GATE 2]** baseline on device — the last thing before Phase 1 surgery.
-- [ ] Phase 1 — storage tree + on-device diagnostics (map at the bottom of this file).
+- [ ] **[HUMAN GATE 3]** storage on device (instructions at the top of this file).
+- [ ] Phase 2 — OneDrive sync, which starts at **[HUMAN GATE 4]** (Azure registration). The
+      values that gate needs are in "Gate 1 outcome" above.
 
 ## Phase 0 decisions worth remembering
 
@@ -129,7 +177,9 @@ Checked against the source, not assumed:
 - ktlint config lives in `.editorconfig` (indent 4, continuation 8, max line 120,
   `ktlint_function_naming_ignore_when_annotated_with=Composable`).
 
-## Phase 1 map (surveyed, not yet touched)
+## Phase 1 map (the pre-change survey)
+
+**Done — this section describes the pre-Phase-1 state, kept for reference.**
 
 `retrograde-app-shared/.../lib/storage/DirectoriesManager.kt` is the single source of paths:
 `getStatesDirectory()`, `getStatesPreviewDirectory()`, `getSavesDirectory()`,
