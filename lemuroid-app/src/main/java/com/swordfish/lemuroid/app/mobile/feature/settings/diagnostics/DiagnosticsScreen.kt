@@ -4,6 +4,8 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
+import android.text.format.Formatter
+import android.widget.Toast
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -32,6 +34,7 @@ import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.startup.RetroForkDiagnostics
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGroup
+import com.swordfish.lemuroid.lib.diagnostics.DiagnosticsClipText
 import com.swordfish.lemuroid.lib.diagnostics.StorageDiagnostics
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
@@ -127,12 +130,38 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
     }
 }
 
+/**
+ * Copies as much of the report as the clipboard will reliably carry, and always says what
+ * happened. Silence here is the worst outcome: a dropped clip leaves the *previous* clip in
+ * place, so the paste looks fine while carrying stale text.
+ */
 private fun copyLog(
     context: Context,
     text: String,
 ) {
+    val clip = DiagnosticsClipText.forClipboard(text)
     val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
-    clipboard?.setPrimaryClip(ClipData.newPlainText("RetroFork log", text))
+
+    val copied =
+        runCatching {
+            checkNotNull(clipboard).setPrimaryClip(ClipData.newPlainText("RetroFork log", clip.text))
+            true
+        }.onFailure {
+            Timber.w(it, "Could not put the diagnostics report on the clipboard")
+        }.getOrDefault(false)
+
+    val message =
+        when {
+            !copied -> context.getString(R.string.diagnostics_copy_failed)
+            clip.trimmed -> context.getString(R.string.diagnostics_copy_trimmed)
+            else ->
+                context.getString(
+                    R.string.diagnostics_copied,
+                    Formatter.formatShortFileSize(context, clip.text.length.toLong()),
+                )
+        }
+
+    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
 }
 
 /**

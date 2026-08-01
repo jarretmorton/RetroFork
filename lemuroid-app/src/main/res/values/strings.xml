@@ -120,6 +120,9 @@
     <string name="diagnostics_summary">Build %1$s.\nLogs and crash reports are written to %2$s, and can also be opened from the Files app.</string>
     <string name="diagnostics_share">Share log</string>
     <string name="diagnostics_copy">Copy</string>
+    <string name="diagnostics_copied">Copied %1$s to the clipboard</string>
+    <string name="diagnostics_copy_failed">Copy failed — the log is too big for the clipboard. Use Share log instead.</string>
+    <string name="diagnostics_copy_trimmed">The clipboard holds only the newest part of the log. Use Share log for all of it.</string>
     <string name="diagnostics_storage_heading">Storage</string>
     <string name="diagnostics_log_heading">Recent log</string>
 
