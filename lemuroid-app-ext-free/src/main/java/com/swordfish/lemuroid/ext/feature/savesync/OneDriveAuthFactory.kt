@@ -3,6 +3,7 @@ package com.swordfish.lemuroid.ext.feature.savesync
 import android.content.Context
 import com.swordfish.lemuroid.ext.BuildConfig
 import okhttp3.OkHttpClient
+import java.net.URLEncoder
 import java.util.concurrent.TimeUnit
 
 /**
@@ -42,5 +43,22 @@ object OneDriveAuthFactory {
         }
     }
 
-    fun redirectUri(context: Context): String = "msauth://${context.packageName}/${BuildConfig.ONEDRIVE_SIGNATURE_HASH}"
+    /**
+     * The redirect URI, in exactly the form Azure has it registered.
+     *
+     * Azure stores the Android redirect with the signature hash **percent-encoded**
+     * (`msauth://<package>/abc123%3D`) and treats that literal string as the registered value.
+     * So the `%` has to survive to the wire as `%25`, which happens automatically once the hash
+     * is encoded here — OkHttp and FormBody both escape `%` for us.
+     *
+     * Sending the decoded form instead gets `invalid_request: The provided value for the input
+     * parameter 'redirect_uri' is not valid`, because Azure compares against the stored literal.
+     *
+     * The manifest's intent filter deliberately uses the **decoded** hash: Android matches
+     * `android:path` against `Uri.getPath()`, which is already decoded.
+     */
+    fun redirectUri(context: Context): String {
+        val encodedHash = URLEncoder.encode(BuildConfig.ONEDRIVE_SIGNATURE_HASH, "UTF-8")
+        return "msauth://${context.packageName}/$encodedHash"
+    }
 }

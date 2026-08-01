@@ -53,6 +53,10 @@ class OneDriveAuth(
             .putString(PREF_STATE, state)
             .apply()
 
+        // The exact redirect_uri matters: Azure compares it against the registered literal.
+        // Logging it turns "invalid_request" from a guessing game into a one-line diagnosis.
+        Timber.i("Starting OneDrive sign-in with redirect_uri=%s", redirectUri)
+
         return Uri.parse(
             authorizeEndpoint.toHttpUrl().newBuilder()
                 .addQueryParameter("client_id", clientId)
