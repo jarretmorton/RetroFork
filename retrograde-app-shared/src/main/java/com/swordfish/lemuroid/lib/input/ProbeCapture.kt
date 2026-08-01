@@ -87,8 +87,11 @@ class ProbeRecorder {
     private val keys = mutableListOf<ProbeKeyPress>()
     private val axes = mutableListOf<ProbeAxisMove>()
 
-    /** Axis directions already seen, so a held direction records once rather than every frame. */
-    private val axesAtRest = mutableSetOf<String>()
+    /**
+     * The direction each axis is currently displaced in, so a held direction records once rather
+     * than every frame. Absent means the axis is in the dead zone.
+     */
+    private val axisDirections = mutableMapOf<String, String>()
 
     private var order = 0
 
@@ -146,19 +149,19 @@ class ProbeRecorder {
         val heldKey = "$deviceDescriptor/$axis"
 
         if (direction == null) {
-            // Back in the dead zone: arm the axis so the next excursion registers.
-            axesAtRest -= heldKey
+            // Back in the dead zone: forget the displacement so the next one registers.
+            axisDirections -= heldKey
             return null
         }
 
-        val heldDirection = "$heldKey/$direction"
-        if (!axesAtRest.add(heldDirection)) {
+        // Tracking the current direction rather than a set of directions-seen covers both cases
+        // that matter: releasing and pressing the same way again, and a D-pad snapping to the
+        // opposite extreme without ever reporting a value inside the dead zone.
+        if (axisDirections[heldKey] == direction) {
             return null
         }
 
-        // A pad that goes straight from one extreme to the other never passes through the dead
-        // zone, so clear the opposite direction explicitly.
-        axesAtRest -= "$heldKey/${if (direction == "positive") "negative" else "positive"}"
+        axisDirections[heldKey] = direction
 
         val move =
             ProbeAxisMove(
@@ -178,7 +181,7 @@ class ProbeRecorder {
     fun clear() {
         keys.clear()
         axes.clear()
-        axesAtRest.clear()
+        axisDirections.clear()
         order = 0
     }
 
