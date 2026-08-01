@@ -72,32 +72,44 @@ class OneDriveAuth(
         )
     }
 
-    /**
-     * Completes the flow from the redirect the browser sent back. Returns true when a refresh
-     * token was stored.
-     */
-    fun handleRedirect(redirect: Uri): Boolean {
+    enum class RedirectResult {
+        SIGNED_IN,
+        FAILED,
+
+        /**
+         * The redirect belongs to an authorization this app is no longer waiting on — typically
+         * an older browser tab from a previous tap, since each attempt regenerates the state.
+         * Deliberately distinct from [FAILED]: reporting it would mean telling the user their
+         * *current*, still-in-progress sign-in had failed.
+         */
+        STALE,
+    }
+
+    /** Completes the flow from the redirect the browser sent back. */
+    fun handleRedirect(redirect: Uri): RedirectResult {
         val expectedState = preferences.getString(PREF_STATE, null)
         val actualState = redirect.getQueryParameter("state")
 
-        // Guards against a redirect this app did not initiate.
         if (expectedState == null || expectedState != actualState) {
-            Timber.w("Discarding OneDrive redirect with unexpected state")
-            return false
+            Timber.i("Ignoring a OneDrive redirect from a superseded sign-in attempt")
+            return RedirectResult.STALE
         }
 
         redirect.getQueryParameter("error")?.let { error ->
             val description = redirect.getQueryParameter("error_description")
             Timber.w("OneDrive sign-in failed: %s (%s)", error, description)
-            return false
+            return RedirectResult.FAILED
         }
 
-        val code = redirect.getQueryParameter("code") ?: return false
-        val verifier = preferences.getString(PREF_CODE_VERIFIER, null) ?: return false
+        val code = redirect.getQueryParameter("code") ?: return RedirectResult.FAILED
+        val verifier = preferences.getString(PREF_CODE_VERIFIER, null) ?: return RedirectResult.FAILED
 
-        return runCatching { redeemAuthorizationCode(code, verifier) }
-            .onFailure { Timber.e(it, "Could not redeem the OneDrive authorization code") }
-            .getOrDefault(false)
+        val signedIn =
+            runCatching { redeemAuthorizationCode(code, verifier) }
+                .onFailure { Timber.e(it, "Could not redeem the OneDrive authorization code") }
+                .getOrDefault(false)
+
+        return if (signedIn) RedirectResult.SIGNED_IN else RedirectResult.FAILED
     }
 
     fun signOut() {

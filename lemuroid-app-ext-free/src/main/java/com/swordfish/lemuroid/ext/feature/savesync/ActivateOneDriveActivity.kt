@@ -29,8 +29,19 @@ class ActivateOneDriveActivity : Activity() {
     /** Instance state, not global: a cancelled sign-in must not poison the next attempt. */
     private var authorizationStarted = false
 
+    /** Set once the browser has actually been in front of us, so a bare resume is meaningful. */
+    private var browserWasShown = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+
+        // The redirect can land on a *fresh* instance, not just an existing one. Completing it
+        // has to come first, otherwise this would kick off a second authorization and invalidate
+        // the very code it was handed.
+        intent?.data?.let {
+            completeAuthorization(it)
+            return
+        }
 
         if (!auth.isConfigured()) {
             // No client id was baked in, so sign-in cannot work. Say so rather than opening a
@@ -54,14 +65,26 @@ class ActivateOneDriveActivity : Activity() {
         intent?.data?.let { completeAuthorization(it) }
     }
 
+    override fun onPause() {
+        super.onPause()
+        if (authorizationStarted) {
+            browserWasShown = true
+        }
+    }
+
     override fun onResume() {
         super.onResume()
 
         val redirect = intent?.data
         if (redirect != null) {
             completeAuthorization(redirect)
-        } else if (authorizationStarted) {
-            // Back-navigated out of the Custom Tab without completing sign-in.
+            return
+        }
+
+        // Only a resume *after* the browser has been in front means the user backed out without
+        // finishing. onResume also runs immediately after onCreate, before the Custom Tab is on
+        // screen, and finishing there would tear this activity down mid-flow.
+        if (authorizationStarted && browserWasShown) {
             finish()
         }
     }
@@ -91,15 +114,27 @@ class ActivateOneDriveActivity : Activity() {
         intent?.data = null
 
         CoroutineScope(Dispatchers.IO).launch {
-            val success = auth.handleRedirect(redirect)
+            val result = auth.handleRedirect(redirect)
 
             withContext(Dispatchers.Main) {
-                val message =
-                    if (success) R.string.onedrive_sign_in_succeeded else R.string.onedrive_sign_in_failed
-                Toast.makeText(applicationContext, message, Toast.LENGTH_LONG).show()
-                finish()
+                when (result) {
+                    OneDriveAuth.RedirectResult.SIGNED_IN ->
+                        toastAndFinish(R.string.onedrive_sign_in_succeeded)
+
+                    OneDriveAuth.RedirectResult.FAILED ->
+                        toastAndFinish(R.string.onedrive_sign_in_failed)
+
+                    // Say nothing: a sign-in the user has already superseded is not news, and
+                    // announcing it would look like the attempt they are watching just failed.
+                    OneDriveAuth.RedirectResult.STALE -> finish()
+                }
             }
         }
+    }
+
+    private fun toastAndFinish(messageId: Int) {
+        Toast.makeText(applicationContext, messageId, Toast.LENGTH_LONG).show()
+        finish()
     }
 
     private fun signOutAndFinish() {
