@@ -145,6 +145,20 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
 - CI timings, so nobody thinks a run has hung: `assembleFreeDynamic` (debug + R8 release)
   takes **~14 min**; ktlint ~1 min; the checkout with submodules ~40 s.
 - **The emulator smoke test does not work here** — see the section below.
+- **Check ktlint locally instead of burning CI cycles on it.** No Android SDK is needed — the
+  ktlint CLI is a plain JVM jar and Maven Central is reachable:
+
+  ```
+  curl -sL -o ktlint.jar \
+    https://repo1.maven.org/maven2/com/pinterest/ktlint/ktlint-cli/1.0.1/ktlint-cli-1.0.1-all.jar
+  java -jar ktlint.jar $(git diff --name-only upstream/master...HEAD -- '*.kt')     # check
+  java -jar ktlint.jar -F $(git diff --name-only upstream/master...HEAD -- '*.kt')  # auto-fix
+  ```
+
+  **Use 1.0.1specifically** — it is what ktlint-gradle 12.1.0 pins. Newer ktlint (1.7.x) enables
+  rules like `chain-method-continuation` that this project's CI does not, and "fixing" those
+  produces a diff CI never asked for. Three separate CI runs were spent on one-violation-at-a-time
+  ktlint failures before this; each costs ~13 minutes.
 
 ## Done
 

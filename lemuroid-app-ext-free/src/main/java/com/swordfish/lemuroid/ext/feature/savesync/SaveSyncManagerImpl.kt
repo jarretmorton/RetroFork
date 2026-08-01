@@ -111,7 +111,13 @@ class SaveSyncManagerImpl(
         val localFiles = buildLocalFileMap(localFolder)
 
         val keys = SyncPlanner.filterKeys(remoteFiles.keys + localFiles.keys, systemIds)
-        Timber.i("Syncing %s: %d remote, %d local, %d to consider", folderName, remoteFiles.size, localFiles.size, keys.size)
+        Timber.i(
+            "Syncing %s: %d remote, %d local, %d to consider",
+            folderName,
+            remoteFiles.size,
+            localFiles.size,
+            keys.size,
+        )
 
         keys.forEach { key ->
             runCatching {

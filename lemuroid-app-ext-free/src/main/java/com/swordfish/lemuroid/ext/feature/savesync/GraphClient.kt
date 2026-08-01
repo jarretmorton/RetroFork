@@ -82,9 +82,10 @@ class GraphClient(
                     RemoteFile(
                         relativePath = childRelative,
                         size = item.optLong("size", 0L),
-                        lastModified = parseGraphTimestamp(
-                            item.optJSONObject("fileSystemInfo")?.optString("lastModifiedDateTime"),
-                        ),
+                        lastModified =
+                            parseGraphTimestamp(
+                                item.optJSONObject("fileSystemInfo")?.optString("lastModifiedDateTime"),
+                            ),
                     ),
                 )
             }

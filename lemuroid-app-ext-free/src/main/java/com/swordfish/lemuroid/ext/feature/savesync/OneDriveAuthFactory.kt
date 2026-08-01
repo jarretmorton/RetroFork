@@ -42,6 +42,5 @@ object OneDriveAuthFactory {
         }
     }
 
-    fun redirectUri(context: Context): String =
-        "msauth://${context.packageName}/${BuildConfig.ONEDRIVE_SIGNATURE_HASH}"
+    fun redirectUri(context: Context): String = "msauth://${context.packageName}/${BuildConfig.ONEDRIVE_SIGNATURE_HASH}"
 }
