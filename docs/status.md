@@ -9,23 +9,26 @@
 
 ## Current phase
 
-**Phase 1 — storage tree + on-device diagnostics — DONE**, verified on device at Gate 3.
-Phase 0 finished apart from the emulator smoke test (see the BLOCKED section).
-Gates 0, 1, 2 and 3 all passed. Next up is Phase 2 (OneDrive sync), which opens with
-**[HUMAN GATE 4]** — Azure registration.
+**Phase 2 — OneDrive sync — code complete**, waiting on **[HUMAN GATE 5]**.
+Phases 0 and 1 are done (Phase 0 minus the emulator smoke test, see the BLOCKED section).
+Gates 0, 1, 2, 3 and 4 all passed.
 
 ## Where the human picks up
 
-**[HUMAN GATE 4] — Azure app registration**, which opens Phase 2. At portal.azure.com →
-Microsoft Entra ID → App registrations:
+**[HUMAN GATE 5] — sync on device.** Install the newest build and check the number on the Home
+screen first.
 
-1. New registration, "RetroFork", **Personal Microsoft accounts**.
-2. Add platform → **Android** → package name `com.jarret.retrofork`, signature hash
-   `0DWkpBbC50T6CvH970JwqVYlQpI=`. Register **one** hash — debug and release share a
-   certificate here (see "Gate 1 outcome"). The portal generates the `msauth://` redirect.
-3. API permissions → Graph → Delegated → `Files.ReadWrite` (+ `offline_access` if listed).
-4. Paste back the **Application (client) ID**. It is stored as an Actions secret and injected
-   at build time — never committed.
+1. Settings → **Cloud saves** → it should read "Tap to connect your OneDrive account". Tap it,
+   sign in with your Microsoft account, approve the consent prompt.
+2. Back in Cloud saves, run **Manual Sync**.
+3. On office.com (or the OneDrive app), confirm an **`Emulation/`** folder appeared containing
+   `saves/snes/…`. It mirrors the local tree, so it should look familiar.
+4. Change a save in-game, sync again, and confirm the OneDrive copy's **modified time matches
+   the local file** rather than the moment of upload.
+5. Delete a local `.srm`, sync, confirm it comes back.
+6. Settings → Diagnostics → **Share log** and paste it in.
+
+Step 4 is the one that matters most — see the note under "Phase 2" below for why.
 
 ## Gate 3 outcome (2026-08-01, build 0.14-debug) — PASS
 
@@ -197,6 +200,39 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
 - [x] **[HUMAN GATE 3] — PASS**, migration verified empty-to-empty (see "Gate 3 outcome").
 - [ ] Phase 2 — OneDrive sync, which starts at **[HUMAN GATE 4]** (Azure registration). The
       values that gate needs are in "Gate 1 outcome" above.
+
+## Phase 2 — what shipped
+
+- **`OneDriveAuth`** — OAuth2 authorization code + PKCE against the `consumers` tenant. No client
+  secret (correct for a public client; an embedded one would be readable anyway). Handles
+  Microsoft's **refresh-token rotation** — every token response may carry a replacement and the
+  old one stops working, so failing to persist it means silent sign-out days later. A `400` from
+  the token endpoint clears stored credentials, so a grant revoked from the Microsoft account
+  page shows as "not signed in" instead of retrying forever.
+- **`ActivateOneDriveActivity`** — Custom Tab for sign-in; the same activity receives the
+  `msauth://` redirect via an intent filter, which is why no MSAL library is needed. `singleTask`
+  so the redirect returns to the running instance. Tapping it while signed in signs out.
+- **`GraphClient`** — listing with **paging** (`@odata.nextLink`) and recursion into system
+  subfolders; download; simple `PUT` below 4 MB; `createUploadSession` + 320 KiB-multiple chunks
+  above it (PSP and N64 states exceed the ceiling routinely). A `401` refreshes the token and
+  retries once, because a long sync can outlive the token it started with.
+- **The timestamp stamp is the load-bearing detail.** Every upload follows with a PATCH setting
+  `fileSystemInfo.lastModifiedDateTime` to the local mtime. Without it the remote copy is always
+  newer than local, so the next sync "sees" a remote change, downloads it back, and the two sides
+  ping-pong forever. There is a test asserting exactly this PATCH. Comparison is at **second**
+  precision because Graph stores no sub-second component.
+- **Remote layout mirrors local**: `/Emulation/{saves,states,configs}` on the drive root, so the
+  OneDrive copy is browsable and recognisable rather than hidden in an app-data folder (which is
+  where the play flavour's Drive implementation puts it).
+- **States are selected per system id**, widened from the chosen cores via
+  `GameSystem.findSystemForCore`, matching the Phase 1 layout change.
+- **Bug fixed in passing:** `computeStatesSpace` still summed the old `states/<coreName>/`
+  directories after Phase 1 moved them to `states/<systemId>/`, so the settings screen reported
+  0 B for every core.
+- **Tests:** MockWebServer covers paging, both upload paths, the timestamp PATCH, the 401 retry,
+  download and path escaping; the differ is a pure `SyncPlanner` with its own tests. `GraphClient`
+  takes a `TokenProvider` interface rather than the concrete auth class purely so it is reachable
+  from JVM tests.
 
 ## Phase 0 decisions worth remembering
 
