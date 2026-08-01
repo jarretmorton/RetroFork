@@ -9,8 +9,11 @@ import androidx.lifecycle.viewModelScope
 import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
-import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 
 class SaveSyncSettingsViewModel(
@@ -39,13 +42,27 @@ class SaveSyncSettingsViewModel(
         val settingsActivity: Class<out Activity>? = null,
     )
 
+    /**
+     * Bumped to rebuild the state. Upstream emitted once, which was fine when sign-in recreated
+     * the screen — but RetroFork's OneDrive sign-in returns to a still-composed screen, which
+     * would go on claiming "tap to connect" after a successful connection.
+     */
+    private val refreshTrigger = MutableStateFlow(0)
+
     val uiState =
-        flow { emit(buildState()) }
+        refreshTrigger
+            .map { buildState() }
+            .flowOn(Dispatchers.IO)
             .stateIn(
                 viewModelScope,
                 SharingStarted.Lazily,
                 State(),
             )
+
+    /** Call when the screen becomes visible again, e.g. on returning from sign-in. */
+    fun refresh() {
+        refreshTrigger.value += 1
+    }
 
     private fun buildState(): State {
         return State(

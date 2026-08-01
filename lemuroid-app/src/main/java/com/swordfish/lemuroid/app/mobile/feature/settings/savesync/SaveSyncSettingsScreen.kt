@@ -8,8 +8,10 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.lifecycle.Lifecycle
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
+import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGroup
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsListMultiSelect
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
@@ -24,6 +26,14 @@ fun SaveSyncSettingsScreen(
     viewModel: SaveSyncSettingsViewModel,
 ) {
     val context = LocalContext.current
+
+    // Sign-in happens in a separate activity, so this screen has to re-read its state on the way
+    // back — otherwise a successful connection still reads "tap to connect".
+    ComposableLifecycle { _, event ->
+        if (event == Lifecycle.Event.ON_RESUME) {
+            viewModel.refresh()
+        }
+    }
 
     val saveSyncState =
         viewModel.uiState
