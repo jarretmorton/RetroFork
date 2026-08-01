@@ -20,7 +20,8 @@ Gates 0, 1, 2, 3, 4 and 5 all passed.
 **[HUMAN GATE 6] — Pocket Taco button probe.** Everything else is unblocked and waiting on it:
 the config schema, the resolver and the remap UI all key off what the probe reports.
 
-1. Install the latest build, pair the Taco.
+1. Install **build 32 or later** (run 32, `c058b738` — the first green probe build), pair the Taco.
+   Builds 29–31 either failed to compile or carried the axis-rearm bug; do not probe on those.
 2. **Settings → Input → Controller probe.**
 3. Press, ~2s apart: D-pad ↑ ↓ ← →, A, B, X, Y, L1, L2, R1, R2, Select, Start, **Menu**, **Home**.
 4. Note what **Home** does — if it jumps to the launcher, the OS ate it and it is unmappable.
@@ -308,6 +309,28 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
 - Reached from **Settings → Input → Controller probe**. A separate activity, not a nav route:
   swallowing every key would trap the shared navigation host.
 - Not yet flag-gated — PLAN.md 3c asks for that; it stays visible until Phase 3 closes.
+
+### Two bugs CI caught before the gate ran
+
+1. **`InputDevice.getDeviceIds()` is an `IntArray`**, which has `map` but no `mapNotNull`. Broke
+   `:lemuroid-app` compilation outright. The idiom already in `InputDeviceManager` —
+   `.map { }.filterNotNull()` — is the fix.
+2. **Axis rearm never happened.** `recordAxis` kept held state under
+   `"<descriptor>/<axis>/<direction>"` while the dead-zone branch removed
+   `"<descriptor>/<axis>"`, a key that never existed. Once a direction had been pressed,
+   releasing and pressing it again was silently dropped — a probe run could not repeat a D-pad
+   direction, and it would have looked like a dead button. Now each axis tracks its *current*
+   direction, which also covers a snap to the opposite extreme that never passes through the
+   dead zone.
+
+The second one is the argument for unit tests running before ktlint in `build.yml`: a style
+failure would have masked it, and no amount of on-device probing would have explained it.
+
+**Verifying pure logic without Gradle:** the Android SDK is unavailable here, so `ProbeRecorder`'s
+state machine was ported to a throwaway Python script and run against all eleven test cases. The
+old logic failed exactly one — `dead zone rearms the axis` — and the new logic passed all of them,
+which CI then confirmed. Worth repeating for any pure-Kotlin logic rather than spending a
+~15 minute CI round on a guess.
 
 ## Phase 2 — what shipped
 
