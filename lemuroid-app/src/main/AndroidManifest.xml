@@ -19,6 +19,18 @@
 
     <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" />
+
+    <!--
+      RetroFork is sideloaded and never goes near a store, so the Play policy that makes
+      MANAGE_EXTERNAL_STORAGE hard to justify does not apply. It is what lets saves, states and
+      configs live in a plain Emulation/ tree the user can browse, back up and hand-edit in the
+      Files app, using raw java.io.File paths rather than SAF document URIs.
+    -->
+    <uses-permission
+        android:name="android.permission.MANAGE_EXTERNAL_STORAGE"
+        tools:ignore="ScopedStorage" />
+    <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE"
+        android:maxSdkVersion="29" />
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="com.android.providers.tv.permission.WRITE_EPG_DATA" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />

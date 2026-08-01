@@ -51,6 +51,9 @@ dependencies {
     implementation(deps.libs.flowPreferences)
 
     kapt(deps.libs.androidx.room.compiler)
+
+    // RetroFork: upstream ships no tests at all, so these are the first.
+    testImplementation("junit:junit:4.13.2")
 }
 
 android {

@@ -9,14 +9,18 @@ object MelonDsSavesMigrator : SavesMigrator {
         game: Game,
         directoriesManager: DirectoriesManager,
     ): ByteArray? {
-        val savesDirectory = directoriesManager.getSavesDirectory()
         val previousSaveFileName = "${game.fileName.substringBeforeLast(".")}.sav"
-        val previousSaveFile = File(savesDirectory, previousSaveFileName)
 
-        return if (previousSaveFile.exists() && previousSaveFile.length() > 0) {
-            previousSaveFile.readBytes()
-        } else {
-            null
-        }
+        // Look in this system's directory first, then in the pre-RetroFork flat one, so a
+        // .sav left behind before the storage move is still picked up.
+        val candidates =
+            listOf(
+                File(directoriesManager.getSavesDirectory(game.systemId), previousSaveFileName),
+                File(directoriesManager.getLegacySavesDirectory(), previousSaveFileName),
+            )
+
+        return candidates
+            .firstOrNull { it.exists() && it.length() > 0 }
+            ?.readBytes()
     }
 }

@@ -80,6 +80,7 @@ fun HomeScreen(
         },
         { permissionsLauncher.launch(Manifest.permission.RECORD_AUDIO) },
         { viewModel.changeLocalStorageFolder(context) },
+        { viewModel.requestStorageAccess(context) },
     ) // TODO COMPOSE We need to understand what's going to happen here.
 }
 
@@ -93,6 +94,7 @@ private fun HomeScreen(
     onEnableNotificationsClicked: () -> Unit,
     onEnableMicrophoneClicked: () -> Unit,
     onSetDirectoryClicked: () -> Unit,
+    onGrantStorageAccessClicked: () -> Unit,
 ) {
     Column(
         modifier =
@@ -101,6 +103,14 @@ private fun HomeScreen(
                 .padding(top = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
+        AnimatedVisibility(state.showNoStorageAccessCard) {
+            HomeNotification(
+                titleId = R.string.home_storage_access_title,
+                messageId = R.string.home_storage_access_message,
+                actionId = R.string.home_storage_access_action,
+                onAction = onGrantStorageAccessClicked,
+            )
+        }
         AnimatedVisibility(state.showNoNotificationPermissionCard) {
             HomeNotification(
                 titleId = R.string.home_notification_title,

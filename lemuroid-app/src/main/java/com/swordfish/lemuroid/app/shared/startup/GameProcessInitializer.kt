@@ -12,6 +12,6 @@ class GameProcessInitializer : Initializer<Unit> {
     }
 
     override fun dependencies(): List<Class<out Initializer<*>>> {
-        return listOf(DebugInitializer::class.java)
+        return listOf(DebugInitializer::class.java, DiagnosticsInitializer::class.java)
     }
 }

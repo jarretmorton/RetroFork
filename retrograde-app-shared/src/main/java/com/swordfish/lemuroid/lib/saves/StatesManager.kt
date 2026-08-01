@@ -21,7 +21,7 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
     ): SaveState? =
         withContext(Dispatchers.IO) {
             assert(index in 0 until MAX_STATES)
-            getSaveState(getSlotSaveFileName(game, index), coreID.coreName)
+            getSaveState(getSlotSaveFileName(game, index), game.systemId)
         }
 
     suspend fun setSlotSave(
@@ -31,7 +31,7 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
         index: Int,
     ) = withContext(Dispatchers.IO) {
         assert(index in 0 until MAX_STATES)
-        setSaveState(getSlotSaveFileName(game, index), coreID.coreName, saveState)
+        setSaveState(getSlotSaveFileName(game, index), game.systemId, saveState)
     }
 
     suspend fun getAutoSaveInfo(
@@ -39,7 +39,7 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
         coreID: CoreID,
     ): SaveInfo =
         withContext(Dispatchers.IO) {
-            val autoSaveFile = getStateFile(getAutoSaveFileName(game), coreID.coreName)
+            val autoSaveFile = getStateFile(getAutoSaveFileName(game), game.systemId)
             val autoSaveHasData = autoSaveFile.length() > 0
             SaveInfo(autoSaveFile.exists() && autoSaveHasData, autoSaveFile.lastModified())
         }
@@ -48,7 +48,7 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
         game: Game,
         coreID: CoreID,
     ) = withContext(Dispatchers.IO) {
-        getSaveState(getAutoSaveFileName(game), coreID.coreName)
+        getSaveState(getAutoSaveFileName(game), game.systemId)
     }
 
     suspend fun setAutoSave(
@@ -56,7 +56,7 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
         coreID: CoreID,
         saveState: SaveState,
     ) = withContext(Dispatchers.IO) {
-        setSaveState(getAutoSaveFileName(game), coreID.coreName, saveState)
+        setSaveState(getAutoSaveFileName(game), game.systemId, saveState)
     }
 
     suspend fun getSavedSlotsInfo(
@@ -65,18 +65,18 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
     ): List<SaveInfo> =
         withContext(Dispatchers.IO) {
             (0 until MAX_STATES)
-                .map { getStateFile(getSlotSaveFileName(game, it), coreID.coreName) }
+                .map { getStateFile(getSlotSaveFileName(game, it), game.systemId) }
                 .map { SaveInfo(it.exists(), it.lastModified()) }
                 .toList()
         }
 
     private suspend fun getSaveState(
         fileName: String,
-        coreName: String,
+        systemId: String,
     ): SaveState? {
         return runCatchingWithRetry(FILE_ACCESS_RETRIES) {
-            val saveFile = getStateFile(fileName, coreName)
-            val metadataFile = getMetadataStateFile(fileName, coreName)
+            val saveFile = getStateFile(fileName, systemId)
+            val metadataFile = getMetadataStateFile(fileName, systemId)
             if (saveFile.exists()) {
                 val byteArray = saveFile.readBytesUncompressedAtomic()
                 val stateMetadata =
@@ -95,50 +95,42 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
 
     private suspend fun setSaveState(
         fileName: String,
-        coreName: String,
+        systemId: String,
         saveState: SaveState,
     ) {
         runCatchingWithRetry(FILE_ACCESS_RETRIES) {
-            writeStateToDisk(fileName, coreName, saveState.state)
-            writeMetadataToDisk(fileName, coreName, saveState.metadata)
+            writeStateToDisk(fileName, systemId, saveState.state)
+            writeMetadataToDisk(fileName, systemId, saveState.metadata)
         }
     }
 
     private fun writeMetadataToDisk(
         fileName: String,
-        coreName: String,
+        systemId: String,
         metadata: SaveState.Metadata,
     ) {
-        val metadataFile = getMetadataStateFile(fileName, coreName)
+        val metadataFile = getMetadataStateFile(fileName, systemId)
         metadataFile.writeTextAtomic(Json.encodeToString(SaveState.Metadata.serializer(), metadata))
     }
 
     private fun writeStateToDisk(
         fileName: String,
-        coreName: String,
+        systemId: String,
         stateArray: ByteArray,
     ) {
-        val saveFile = getStateFile(fileName, coreName)
+        val saveFile = getStateFile(fileName, systemId)
         saveFile.writeBytesCompressedAtomic(stateArray)
     }
 
     private fun getStateFile(
         fileName: String,
-        coreName: String,
-    ): File {
-        val statesDirectories = File(directoriesManager.getStatesDirectory(), coreName)
-        statesDirectories.mkdirs()
-        return File(statesDirectories, fileName)
-    }
+        systemId: String,
+    ): File = File(directoriesManager.getStatesDirectory(systemId), fileName)
 
     private fun getMetadataStateFile(
         stateFileName: String,
-        coreName: String,
-    ): File {
-        val statesDirectories = File(directoriesManager.getStatesDirectory(), coreName)
-        statesDirectories.mkdirs()
-        return File(statesDirectories, "$stateFileName.metadata")
-    }
+        systemId: String,
+    ): File = File(directoriesManager.getStatesDirectory(systemId), "$stateFileName.metadata")
 
     private fun getAutoSaveFileName(game: Game) = "${game.fileName}.state"
 

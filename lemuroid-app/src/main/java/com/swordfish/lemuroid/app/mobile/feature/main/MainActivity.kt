@@ -70,6 +70,7 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
+import com.swordfish.lemuroid.lib.storage.EmulationTreeMigration
 import dagger.Provides
 import de.charlex.compose.material3.HtmlText
 import kotlinx.coroutines.DelicateCoroutinesApi
@@ -102,6 +103,9 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
     @Inject
     lateinit var inputDeviceManager: InputDeviceManager
 
+    @Inject
+    lateinit var directoriesManager: DirectoriesManager
+
     private val reviewManager = ReviewManager()
 
     private val mainViewModel: MainViewModel by viewModels {
@@ -117,6 +121,12 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
         GlobalScope.safeLaunch {
             reviewManager.initialize(applicationContext)
+        }
+
+        // One-shot move of saves and states into the visible Emulation tree. Self-marking, and
+        // a no-op until All Files access has been granted, so it is safe to call every launch.
+        GlobalScope.safeLaunch {
+            EmulationTreeMigration(directoriesManager, retrogradeDb).runIfNeeded()
         }
 
         setContent {

@@ -19,7 +19,7 @@ class DesmumeMigrationHandler(
             return SaveDataResult(defaultData, null)
         }
 
-        val savesDirectory = directoriesManager.getSavesDirectory()
+        val savesDirectory = directoriesManager.getSavesDirectory(game.systemId)
         val baseFileName = game.fileName.substringBeforeLast(".", game.fileName)
         val srmFile = File(savesDirectory, "$baseFileName.$SRM_EXTENSION")
         val dsvFile = File(savesDirectory, "$baseFileName.$DSV_EXTENSION")
@@ -36,6 +36,7 @@ class DesmumeMigrationHandler(
     data class SaveDataResult(val data: ByteArray?, val timestampOverride: Long?)
 
     fun hasPendingDesmumeSaves(): Boolean {
+        // Saves are now nested one level deep (saves/<systemId>/), so this has to walk.
         return directoriesManager.getSavesDirectory().hasAnyFileWithExtension(DSV_EXTENSION)
     }
 
@@ -108,8 +109,9 @@ class DesmumeMigrationHandler(
     }
 
     private fun File.hasAnyFileWithExtension(extension: String): Boolean {
-        val files = listFiles { _, name -> name.endsWith(".$extension", ignoreCase = true) }
-        return files?.any { it.length() > 0 } == true
+        return walkTopDown()
+            .filter { it.isFile && it.name.endsWith(".$extension", ignoreCase = true) }
+            .any { it.length() > 0 }
     }
 
     companion object {

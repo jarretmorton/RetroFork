@@ -33,6 +33,10 @@ interface GameDao {
     @Query("SELECT * FROM games WHERE id = :id")
     suspend fun selectById(id: Int): Game?
 
+    /** RetroFork: used by the one-shot storage migration to map save files back to systems. */
+    @Query("SELECT * FROM games")
+    suspend fun selectAll(): List<Game>
+
     @Query("SELECT * FROM games WHERE fileUri = :fileUri")
     fun selectByFileUri(fileUri: String): Game?
 

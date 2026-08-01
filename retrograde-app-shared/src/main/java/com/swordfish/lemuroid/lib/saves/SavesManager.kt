@@ -18,7 +18,7 @@ class SavesManager(private val directoriesManager: DirectoriesManager) {
         return withContext(Dispatchers.IO) {
             val result =
                 runCatchingWithRetry(FILE_ACCESS_RETRIES) {
-                    val saveFile = getSaveFile(getSaveRAMFileName(game))
+                    val saveFile = getSaveFile(game)
                     if (saveFile.exists() && saveFile.length() > 0) {
                         saveFile.readBytes()
                     } else {
@@ -41,7 +41,7 @@ class SavesManager(private val directoriesManager: DirectoriesManager) {
                         return@runCatchingWithRetry
                     }
 
-                    val saveFile = getSaveFile(getSaveRAMFileName(game))
+                    val saveFile = getSaveFile(game)
                     saveFile.writeBytesAtomic(data)
                 }
             result.getOrNull()
@@ -50,16 +50,17 @@ class SavesManager(private val directoriesManager: DirectoriesManager) {
 
     suspend fun getSaveRAMInfo(game: Game): SaveInfo {
         return withContext(Dispatchers.IO) {
-            val saveFile = getSaveFile(getSaveRAMFileName(game))
+            val saveFile = getSaveFile(game)
             val fileExists = saveFile.exists() && saveFile.length() > 0
             SaveInfo(fileExists, saveFile.lastModified())
         }
     }
 
-    private suspend fun getSaveFile(fileName: String): File {
+    /** RetroFork: saves live under `Emulation/saves/<systemId>/`, one directory per system. */
+    private suspend fun getSaveFile(game: Game): File {
         return withContext(Dispatchers.IO) {
-            val savesDirectory = directoriesManager.getSavesDirectory()
-            File(savesDirectory, fileName)
+            val savesDirectory = directoriesManager.getSavesDirectory(game.systemId)
+            File(savesDirectory, getSaveRAMFileName(game))
         }
     }
 

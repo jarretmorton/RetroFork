@@ -9,6 +9,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
+import com.swordfish.lemuroid.app.shared.settings.StorageAccessLauncher
 import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.swordfish.lemuroid.common.coroutines.combine
 import com.swordfish.lemuroid.lib.core.CoresSelection
@@ -16,6 +17,7 @@ import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
@@ -60,10 +62,20 @@ class HomeViewModel(
         val showNoMicrophonePermissionCard: Boolean = false,
         val showNoGamesCard: Boolean = false,
         val showDesmumeDeprecatedCard: Boolean = false,
+        val showNoStorageAccessCard: Boolean = false,
+    )
+
+    /**
+     * Notifications and All Files access travel together so the combine below keeps its arity;
+     * its `combine` overload only goes so wide.
+     */
+    private data class PermissionsState(
+        val notificationsEnabled: Boolean = true,
+        val storageAccessGranted: Boolean = true,
     )
 
     private val microphonePermissionEnabledState = MutableStateFlow(true)
-    private val notificationsPermissionEnabledState = MutableStateFlow(true)
+    private val permissionsState = MutableStateFlow(PermissionsState())
     private val uiStates = MutableStateFlow(UIState())
 
     fun getViewStates(): Flow<UIState> {
@@ -75,8 +87,17 @@ class HomeViewModel(
     }
 
     fun updatePermissions(context: Context) {
-        notificationsPermissionEnabledState.value = isNotificationsPermissionGranted(context)
+        permissionsState.value =
+            PermissionsState(
+                notificationsEnabled = isNotificationsPermissionGranted(context),
+                storageAccessGranted = DirectoriesManager(context).hasVisibleStorageAccess(),
+            )
         microphonePermissionEnabledState.value = isMicrophonePermissionGranted(context)
+    }
+
+    /** Sends the user to the system screen that grants All Files access. */
+    fun requestStorageAccess(context: Context) {
+        StorageAccessLauncher.requestAllFilesAccess(context)
     }
 
     private fun isNotificationsPermissionGranted(context: Context): Boolean {
@@ -108,7 +129,7 @@ class HomeViewModel(
         recentGames: List<Game>,
         discoveryGames: List<Game>,
         indexInProgress: Boolean,
-        notificationsPermissionEnabled: Boolean,
+        permissions: PermissionsState,
         showMicrophoneCard: Boolean,
         showDesmumeWarning: Boolean,
     ): UIState {
@@ -119,10 +140,11 @@ class HomeViewModel(
             recentGames = recentGames,
             discoveryGames = discoveryGames,
             indexInProgress = indexInProgress,
-            showNoNotificationPermissionCard = !notificationsPermissionEnabled,
+            showNoNotificationPermissionCard = !permissions.notificationsEnabled,
             showNoMicrophonePermissionCard = showMicrophoneCard,
             showNoGamesCard = noGames,
             showDesmumeDeprecatedCard = showDesmumeWarning,
+            showNoStorageAccessCard = !permissions.storageAccessGranted,
         )
     }
 
@@ -134,7 +156,7 @@ class HomeViewModel(
                     recentGames(retrogradeDb),
                     discoveryGames(retrogradeDb),
                     indexingInProgress(appContext),
-                    notificationsPermissionEnabledState,
+                    permissionsState,
                     microphoneNotification(retrogradeDb),
                     desmumeWarningNotification(),
                     ::buildViewState,

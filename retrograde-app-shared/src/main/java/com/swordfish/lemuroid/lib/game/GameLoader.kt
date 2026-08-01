@@ -125,7 +125,9 @@ class GameLoader(
                         .toTypedArray()
 
                 val systemDirectory = directoriesManager.getSystemDirectory()
-                val savesDirectory = directoriesManager.getSavesDirectory()
+                // Hand the core the directory for this game's system, so anything the core
+                // writes itself lands in the same place as the saves the app manages.
+                val savesDirectory = directoriesManager.getSavesDirectory(game.systemId)
 
                 emit(
                     LoadingState.Ready(
