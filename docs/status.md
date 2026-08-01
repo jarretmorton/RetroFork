@@ -9,25 +9,34 @@
 
 ## Current phase
 
-**Phase 2 — OneDrive sync — working on device.** Gate 5 passed on 4 of 5 checks; only
-convergence is unconfirmed.
+**Phase 2 — OneDrive sync — DONE**, fully verified on device at Gate 5.
+Next is Phase 3 (Pocket Taco input), opening with **[HUMAN GATE 6]** — the button probe.
 Phases 0 and 1 are done (Phase 0 minus the emulator smoke test, see the BLOCKED section).
 Gates 0, 1, 2, 3 and 4 all passed.
 
 ## Where the human picks up
 
-**One confirmation for [GATE 5]:** run **Manual Sync twice in a row**, then share the log. The
-second run must show `snes/….srm -> NOTHING`. Anything else means the timestamp PATCH is not
-sticking on real Graph and the two sides will re-transfer forever. Everything else in Gate 5
-already passed.
+**[HUMAN GATE 6] — Pocket Taco button probe**, which opens Phase 3. Charge and pair the Taco;
+the probe screen is being built now. Nothing else is blocked.
 
-## Gate 5 outcome (2026-08-01, build 0.23) — PASS on 4 of 5
+## Gate 5 outcome (2026-08-01, build 0.23) — PASS
 
 - OneDrive sign-in completes against real Microsoft servers. **PASS**
 - `Emulation/` appears in OneDrive with the mirrored tree. **PASS**
 - A new local save uploads. **PASS**
 - Deleting a local `.srm` and syncing restores it. **PASS**
-- Convergence (second sync is a no-op) — **not yet confirmed**, see above.
+- **Convergence confirmed.** Two syncs three minutes apart:
+  `13:36:54 snes/Super Mario World.srm -> UPLOAD_NEW` then
+  `13:39:51 snes/Super Mario World.srm -> NOTHING`. The `fileSystemInfo` PATCH sticks on real
+  Graph, so the differ sees both sides as identical and stops. This was the single riskiest
+  assumption in Phase 2 and it holds.
+
+The log also vindicated the stale-redirect diagnosis rather than leaving it a guess: four
+`Discarding OneDrive redirect with unexpected state` lines at 12:17, one per Continue tap.
+
+Note `Syncing states` does not appear in that log because the "Sync states" toggle is off, so
+`cores` is empty — expected, not a bug. Turn it on to exercise the states path (and the
+chunked-upload path, which N64/PSP states are large enough to hit).
 
 ### What it took to get sign-in working
 
