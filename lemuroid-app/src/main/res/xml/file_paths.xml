@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Lets the Diagnostics screen share log and crash files out of the Emulation tree.
+  Read-only sharing of diagnostics only — nothing else in the tree is exposed.
+-->
+<paths>
+    <!-- Emulation/logs on shared storage, where logs live once All Files access is granted. -->
+    <external-path
+        name="emulation-logs"
+        path="Emulation/logs/" />
+
+    <!-- The app-private fallback used before that permission exists. -->
+    <external-files-path
+        name="fallback-logs"
+        path="Emulation/logs/" />
+</paths>

@@ -97,6 +97,12 @@ enum class MainRoute(
         parent = SETTINGS,
         showBottomNavigation = false,
     ),
+    SETTINGS_DIAGNOSTICS(
+        route = "settings/diagnostics",
+        titleId = R.string.settings_title_diagnostics,
+        parent = SETTINGS,
+        showBottomNavigation = false,
+    ),
     ;
 
     val root = root()

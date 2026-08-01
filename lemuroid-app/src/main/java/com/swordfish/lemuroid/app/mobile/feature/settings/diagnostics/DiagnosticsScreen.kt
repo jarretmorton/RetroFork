@@ -1,0 +1,153 @@
+package com.swordfish.lemuroid.app.mobile.feature.settings.diagnostics
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.FileProvider
+import com.swordfish.lemuroid.BuildConfig
+import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.shared.startup.RetroForkDiagnostics
+import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGroup
+import com.swordfish.lemuroid.lib.storage.DirectoriesManager
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import timber.log.Timber
+import java.io.File
+
+/**
+ * The bug-report screen. With no adb, sharing this log into a Claude Code session is how
+ * anything gets diagnosed — so Copy and Share matter more than the on-screen text.
+ */
+@Composable
+fun DiagnosticsScreen(modifier: Modifier = Modifier) {
+    val context = LocalContext.current
+    var logTail by remember { mutableStateOf("Loading…") }
+
+    LaunchedEffect(Unit) {
+        logTail =
+            withContext(Dispatchers.IO) {
+                val logger = RetroForkDiagnostics.logger
+                logger?.flush()
+                logger?.readTail() ?: "The file logger did not start; there is nothing to show."
+            }
+    }
+
+    val directoriesManager = remember { DirectoriesManager(context.applicationContext) }
+
+    Column(
+        modifier = modifier.verticalScroll(rememberScrollState()),
+    ) {
+        LemuroidCardSettingsGroup(
+            title = { Text(text = stringResource(id = R.string.settings_title_diagnostics)) },
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    text =
+                        stringResource(
+                            id = R.string.diagnostics_summary,
+                            BuildConfig.VERSION_NAME,
+                            directoriesManager.getLogsDirectory().absolutePath,
+                        ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Button(onClick = { shareLog(context, directoriesManager) }) {
+                        Text(text = stringResource(id = R.string.diagnostics_share))
+                    }
+                    OutlinedButton(onClick = { copyLog(context, logTail) }) {
+                        Text(text = stringResource(id = R.string.diagnostics_copy))
+                    }
+                }
+
+                // Monospaced-ish dump. Horizontal scroll keeps long stack traces readable
+                // instead of wrapping them into soup.
+                Text(
+                    text = logTail,
+                    style = MaterialTheme.typography.bodySmall,
+                    overflow = TextOverflow.Clip,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                )
+            }
+        }
+    }
+}
+
+private fun copyLog(
+    context: Context,
+    text: String,
+) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager
+    clipboard?.setPrimaryClip(ClipData.newPlainText("RetroFork log", text))
+}
+
+/**
+ * Shares the log file itself rather than its text, so crash files and a full log survive the
+ * trip intact. Falls back to sharing the visible tail as plain text if the file cannot be
+ * exposed — better a partial report than none.
+ */
+private fun shareLog(
+    context: Context,
+    directoriesManager: DirectoriesManager,
+) {
+    val logger = RetroForkDiagnostics.logger
+    logger?.flush()
+
+    val logFile = logger?.logFile() ?: File(directoriesManager.getLogsDirectory(), "retrofork.log")
+
+    val shareIntent =
+        runCatching {
+            val uri =
+                FileProvider.getUriForFile(
+                    context,
+                    "${context.packageName}.fileprovider",
+                    logFile,
+                )
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, "RetroFork log (build ${BuildConfig.VERSION_NAME})")
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+        }.getOrElse {
+            Timber.w(it, "Could not share the log file; falling back to plain text")
+            Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_TEXT, logger?.readTail() ?: "No log available.")
+            }
+        }
+
+    context.startActivity(
+        Intent.createChooser(shareIntent, context.getString(R.string.diagnostics_share)),
+    )
+}

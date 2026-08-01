@@ -115,6 +115,12 @@
     <string name="home_storage_access_message">RetroFork keeps your saves, save states and controller configs in an Emulation folder you can open in the Files app. Without this permission they stay hidden inside the app instead.</string>
     <string name="home_storage_access_action">Grant access</string>
 
+    <string name="settings_title_diagnostics">Diagnostics</string>
+    <string name="settings_description_diagnostics">View and share the RetroFork log for bug reports</string>
+    <string name="diagnostics_summary">Build %1$s.\nLogs and crash reports are written to %2$s, and can also be opened from the Files app.</string>
+    <string name="diagnostics_share">Share log</string>
+    <string name="diagnostics_copy">Copy</string>
+
     <string name="home_notification_desmume_deprecated_title">DeSmuME is being retired</string>
     <string name="home_notification_desmume_deprecated_message">Save in-game, then switch to melonDS to keep your progress. Save states won\’t transfer and will remain usable only in DeSmuME.</string>
     <string name="home_notification_desmume_deprecated_action">Switch to melonDS</string>
