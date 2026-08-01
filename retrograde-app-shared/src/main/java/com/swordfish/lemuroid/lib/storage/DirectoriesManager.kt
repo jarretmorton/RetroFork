@@ -135,8 +135,7 @@ class DirectoriesManager(private val appContext: Context) {
             .getString(PREF_KEY_EMULATION_ROOT, null)
             ?.takeIf { it.isNotBlank() }
 
-    private fun defaultVisibleRoot(): File =
-        File(Environment.getExternalStorageDirectory(), EMULATION_DIRECTORY)
+    private fun defaultVisibleRoot(): File = File(Environment.getExternalStorageDirectory(), EMULATION_DIRECTORY)
 
     companion object {
         const val PREF_KEY_EMULATION_ROOT = "retrofork_emulation_root"

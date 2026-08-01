@@ -142,12 +142,15 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v4
 
-      - name: ktlint
-        run: ./gradlew --no-daemon ktlintCheck
-
+      # Tests first: a formatting nit must not mask a real test failure by failing the job
+      # before the tests ever run.
       # Library modules expose testDebugUnitTest, the app module is per-variant.
       - name: Unit tests
         run: ./gradlew --no-daemon testDebugUnitTest testFreeDynamicDebugUnitTest
+
+      - name: ktlint
+        if: always()
+        run: ./gradlew --no-daemon ktlintCheck
 
       - name: Upload test reports
         if: always()
