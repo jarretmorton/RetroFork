@@ -82,6 +82,41 @@ hash. The debug-keystore hash printed by `bootstrap-keystore.yml` is now irrelev
 Every build republishes this hash in the `latest` release notes and the job summary, so Gate 4
 never has to go hunting for it.
 
+## Phase 2 decision: no MSAL — hand-rolled OAuth2 + PKCE
+
+**`PLAN.md`'s appendix is wrong on this point**, and the plan itself says to re-confirm appendix
+facts before relying on them. Verified against Maven Central on 2026-08-01:
+
+MSAL `8.4.1` depends on `com.microsoft.identity:common:24.5.0`, which declares as **non-optional
+runtime** dependencies:
+
+| Dependency | Problem |
+|---|---|
+| `com.google.android.gms:play-services-fido:20.1.0` | Play services |
+| `androidx.credentials:credentials-play-services-auth:1.2.2` | Play services |
+| `com.microsoft.device.display:display-mask:0.3.0` | **Not on Maven Central** (404) — needs Microsoft's Duo SDK feed |
+
+So "MSAL has no Play-services dependency" is false today. Using it would violate mission
+requirement 1 (*free flavor, zero Play services*) — which is the whole reason upstream maintains
+a separate free flavor — and would need an extra Maven repository.
+
+**Decision: implement the OAuth2 authorization-code flow with PKCE directly** (Custom Tab +
+OkHttp), and drop MSAL. Rationale:
+
+- Zero Play-services surface, no extra Maven repo, a fraction of the dependency weight.
+- Fully unit-testable with MockWebServer, which matters more than usual here: the emulator smoke
+  test does not work on this repo's runners, so anything not covered by JVM tests is only ever
+  verified by a human doing a 5-minute install cycle. Excluding MSAL's Play dependencies and
+  hoping nothing loads them at runtime is exactly the kind of failure that would only surface
+  on-device.
+- The Azure registration already done at Gate 4 works unchanged: the `msauth://` redirect it
+  generated is just a custom-scheme URI, and the app owns the intent filter for it.
+
+**No re-registration needed.** Endpoints are the `/consumers` tenant (personal Microsoft
+accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,token}`.
+`offline_access` (granted at Gate 4) supplies the refresh token that replaces
+`acquireTokenSilent` for background syncs.
+
 ## Repo / branch conventions
 
 - Working branch: **`claude/plan-status-setup-4zwven`** (the cloud-session harness pins pushes
