@@ -11,102 +11,105 @@
 
 **Phase 2 — OneDrive sync — DONE**, fully verified on device at Gate 5 (saves, states and
 configs all converge against real Graph).
-**Phase 3a — controller probe — DONE**, Gate 6 run captured. The capture was taken with two
-non-default GameSir app toggles set, so a native-defaults re-run is pending before 3b/3c is
-built on it — see "Gate 6 outcome" and "Vendor-app toggles".
+**Phase 3a — controller probe — DONE**, Gate 6 passed with a native-defaults capture in
+`docs/taco-buttons.json`. Phase 3b/3c (config schema, resolver, remap UI) is next and unblocked.
 Phases 0 and 1 are done (Phase 0 minus the emulator smoke test, see the BLOCKED section).
 Gates 0, 1, 2, 3, 4, 5 and 6 all passed.
 
-## Gate 6 outcome (2026-08-01, build 0.33) — PASS, with a correction
+## Gate 6 outcome (2026-08-01, build 0.33) — PASS
 
-> **Read this first.** The capture below was taken with two non-default toggles set in the
-> GameSir app's Button Settings: **Swap D-Pad with Left Joystick = ON** and **Swap L1 and L2 =
-> ON**. That was not known when the findings were written, and it invalidates finding 2 and
-> muddies finding 3. The file is kept as `docs/taco-buttons-swapped.json` because it is a useful
-> record of what those toggles do. A native-defaults re-run is pending; see "Vendor-app toggles"
-> below.
->
-> Findings 1 and 4 are unaffected — no toggle touches device enumeration or Menu/Home.
+Canonical capture: **`docs/taco-buttons.json`**, taken with the GameSir app at defaults.
+`docs/taco-buttons-swapped.json` is an earlier run of the same sequence with
+`Swap D-Pad with Left Joystick` and `Swap L1 and L2` on — kept because the diff is the clearest
+evidence of what those toggles do. Read the native one for anything load-bearing.
 
-Four findings, two of which change the plan.
+### The Taco is a plain, standard Android gamepad
 
-### 1. One InputDevice, not several
+| Button | Key code | scanCode | Also emits |
+|---|---|---|---|
+| D-pad ↑↓ | — | — | `AXIS_HAT_Y` ∓1.0 |
+| D-pad ←→ | — | — | `AXIS_HAT_X` ∓1.0 |
+| A / B / X / Y | 96 / 97 / 99 / 100 | 304 / 305 / 307 / 308 | — |
+| L1 | `BUTTON_L1` 102 | 310 | — (digital bumper) |
+| L2 | `BUTTON_L2` 104 | 312 | `AXIS_LTRIGGER` + `AXIS_BRAKE` |
+| R1 | `BUTTON_R1` 103 | 311 | — (digital bumper) |
+| R2 | `BUTTON_R2` 105 | 313 | `AXIS_RTRIGGER` + `AXIS_GAS` |
+| Select / Start | 109 / 108 | 314 / 315 | — |
+| Home | `BUTTON_MODE` 110 | 316 | — |
+| Menu | nothing | nothing | nothing |
 
-`GameSir-Pocket 1`, descriptor `6d1abd6f295aa0f51168ff5c50da54a50563eaca`, vendor `13623`
-(0x3537), product `4402`, sources `gamepad|joystick|keyboard`. Every key and axis in the run came
-from that single descriptor. **The resolver does not need to merge across descriptors** — the
-other nine devices in the capture are the phone's own (touchscreen, e-pen, power key, and so on).
-Keep keying config off `descriptor`: it is stable across reconnects in a way `deviceId` is not.
+Every scanCode is the standard Linux `BTN_*` value. Nothing here needs a device quirk:
+`InputClassGamePad` already lists all ten key codes and already folds
+`AXIS_LTRIGGER`/`AXIS_BRAKE`→L2 and `AXIS_RTRIGGER`→R2.
 
-### 2. The D-pad reported as the left stick — CAUSE FOUND: a vendor toggle, not the hardware
+### 1. One InputDevice, and `descriptor` is the right key
 
-Presses produced `AXIS_X` / `AXIS_Y` at exactly ±1.0. **No `AXIS_HAT_X/Y` rows and no
-`KEYCODE_DPAD_*`**, even though the device advertises both HAT axes.
+`GameSir-Pocket 1`, vendor `13623` (0x3537), product `4402`, sources `gamepad|joystick|keyboard`.
+Every event came from one descriptor — **no cross-descriptor merge is needed**. The other nine
+devices in the capture are the phone's own.
 
-**This was `Swap D-Pad with Left Joystick = ON` in the GameSir app**, not the pad's native
-wiring. The analysis below is still correct about what *happens* in that configuration — and the
-N64 prediction still stands while the toggle is on — but the fix is a toggle, not the
-`DPAD_FROM_LEFT_STICK` synthesis proposed at the end. Do not build that synthesis until the
-native-defaults capture says it is needed.
+The two runs make the keying choice concrete: `deviceId` changed **74 → 75** across the
+reconnect while `descriptor` stayed `6d1abd6f295aa0f51168ff5c50da54a50563eaca`. Config keys off
+`descriptor`.
 
-`GameViewModelInput` branches on `ControllerConfig.mergeDPADAndLeftStickEvents`:
+### 2. The D-pad is a normal HAT — RESOLVED, no synthesis needed
 
-- **merge = true** (21 configs: NES, SNES, GB, GBA, Genesis, PSX_STANDARD, MAME, …) —
-  `sendMergedMotionEvents` takes `max(|HAT|, |X|)` and sends it to *both* `MOTION_SOURCE_DPAD`
-  and `MOTION_SOURCE_ANALOG_LEFT`. The Taco's D-pad works.
-- **merge = false** (6 configs: **N64**, PSX_DUALSHOCK, PSP, DESMUME, DOS_AUTO, NINTENDO_3DS) —
-  `sendSeparateMotionEvents` routes HAT→DPAD and X/Y→ANALOG_LEFT only. The Taco never emits HAT,
-  so **its D-pad drives the analog stick and the digital D-pad reads as dead** on those systems.
+Native presses produce `AXIS_HAT_X` / `AXIS_HAT_Y` at ±1.0. The earlier `AXIS_X`/`AXIS_Y`
+reading was entirely `Swap D-Pad with Left Joystick`.
 
-With the swap on, PLAN.md 3b's premise reads backwards: the plan assumed a stick-less pad needs
-*synthetic analog* targets, but in that configuration analog is what it already has and the
-digital D-pad is what is missing — on exactly the systems the plan cared about.
+This closes the N64 worry. `sendSeparateMotionEvents` routes HAT→`MOTION_SOURCE_DPAD`, so the
+D-pad works on the six `mergeDPADAndLeftStickEvents = false` configs (N64, PSX_DUALSHOCK, PSP,
+DESMUME, DOS_AUTO, NINTENDO_3DS) as well as the 21 merged ones. **The `DPAD_FROM_LEFT_STICK`
+synthesis floated earlier is not needed and must not be built.**
 
-Whether any of that survives with the toggle off is the open question. **Do not write code
-against this finding yet.**
+### 3. L1/R1 are digital, L2/R2 are analog triggers
 
-Note the toggle is also a genuine capability, not just a mistake: on a pad with no physical
-stick it is the only way to get analog control for N64. The real design question for 3b/3c is
-whether RetroFork should synthesise both directions itself (D-pad→stick *and* stick→D-pad,
-per game) so the vendor toggle can stay at its default and every remap lives in the
-`Emulation/` tree.
+Resolved by the native run. L1 and R1 emit a key code only. L2 and R2 emit a key code *plus*
+two axes each — so one trigger pull produces three signals. Upstream already collapses those,
+but **the per-game resolver must not bind `AXIS_LTRIGGER`, `AXIS_BRAKE` and `BUTTON_L2`
+independently** or a single pull fires L2 three times.
 
-### 3. Triggers report three times each
+Minor upstream gap, harmless today: `InputClassGamePad.AXES_MAP` maps `AXIS_THROTTLE` (19) but
+the Taco sends `AXIS_GAS` (22). `AXIS_RTRIGGER` already covers R2, so nothing is lost.
 
-> Affected by `Swap L1 and L2 = ON`: the *logical* L2 in this capture is the physical L1 button.
-> The three-signals-per-trigger behaviour is real, but which physical button produces it needs
-> the native re-run to confirm. This also explains an ordering anomaly in the capture —
-> `BUTTON_L2` at order 8 and `BUTTON_L1` at order 11, backwards from the order pressed, which is
-> exactly what the swap produces.
+The shoulder ordering is also the proof that the swap explanation was right — press order was
+L1, L2, R1, R2 and the native capture records exactly that, where the swapped run recorded
+L2 before L1.
 
-Left trigger emits `KEYCODE_BUTTON_L2` **and** `AXIS_LTRIGGER` **and** `AXIS_BRAKE`; the right
-emits `KEYCODE_BUTTON_R2`, `AXIS_RTRIGGER`, `AXIS_GAS`. Upstream `InputClassGamePad.AXES_MAP`
-already folds `AXIS_LTRIGGER`/`AXIS_BRAKE`→L2 and `AXIS_RTRIGGER`/`AXIS_THROTTLE`→R2, so the
-duplication is handled — but note it maps `AXIS_THROTTLE` (19) and the Taco sends `AXIS_GAS` (22),
-which is unmapped. Harmless today because `AXIS_RTRIGGER` covers it. The per-game resolver must
-not bind these axes independently or one pull will fire L2 three times.
+### 4. Home is mappable, Menu is not
 
-### 4. Menu and Home are the opposite of what the plan expected
+Unchanged under defaults, so no toggle was involved. Exactly one key after START:
+`KEYCODE_BUTTON_MODE` (110), scanCode 316 — the standard guide button. It is **not**
+`KEYCODE_HOME`, so the OS does not intercept it and it does not jump to the launcher.
 
-Exactly one key arrived after START: `KEYCODE_BUTTON_MODE` (110), scanCode **316**. 316 is Linux
-`BTN_MODE`, the standard guide/home button. Combined with the observation that Menu appeared to
-do nothing while Home "registered like any other button":
+- **Home → `ACTION_OPEN_MENU`.** The natural binding, and the one PLAN.md wanted for Menu.
+- **Menu → nothing capturable.** No key, no axis, at the HID level. Exclude it from the remap UI
+  with a note. No accessibility-service workaround, per the plan's scope guard.
 
-- **Home → `KEYCODE_BUTTON_MODE`, fully mappable.** It is *not* `KEYCODE_HOME`, so the OS does
-  not intercept it and it does not jump to the launcher. This is the natural home for
-  `ACTION_OPEN_MENU`.
-- **Menu → nothing capturable.** No key event, no axis. Most likely a device-local function
-  (mode switch / pairing) that never reaches HID. Exclude it from the remap UI with a note.
+### Open: does the pad have physical analog sticks?
 
-PLAN.md predicted the reverse. No accessibility-service workaround is needed or wanted; there is
-simply nothing to bind for Menu.
+`AXIS_X`, `AXIS_Y`, `AXIS_Z` and `AXIS_RZ` are advertised but **were never exercised** — the
+gate sequence is buttons only, so this capture neither confirms nor rules out sticks. It matters
+because it decides whether N64/PSP analog control needs synthesising:
 
-### Probe UI fixes from the same run
+- **Sticks present** → nothing to do; analog already works.
+- **No sticks** (what PLAN.md assumes) → 3b's `ANALOG_LEFT_*` targets are required, so a game can
+  put analog on the D-pad or face buttons per-game, in the `Emulation/` tree, instead of relying
+  on the global vendor toggle.
 
-- The title rendered under the status-bar clock — Android 15+ draws activities edge-to-edge and
-  the activity applied no insets. Fixed with `safeDrawingPadding()`.
-- Four buttons did not fit one line, wrapping "Close" mid-word, and used three different button
+Cheap to settle: open the probe and wiggle whatever sticks exist, or confirm the pad has none.
+Until then 3b ships the `ANALOG_*` targets regardless — they are needed in the stick-less case
+and harmless otherwise.
+
+### Probe UI fixes from these runs
+
+- Title rendered under the status-bar clock: Android 15+ draws activities edge-to-edge and this
+  one applied no insets. Fixed with `safeDrawingPadding()`.
+- Four buttons did not fit one line, wrapping "Close" mid-word, across three different button
   styles. Now a `FlowRow` with one filled primary and three matching outlined secondaries.
+- The instructions now tell the user to reset their controller's companion app first, since the
+  capture cannot detect vendor-level remapping.
+
 
 ## Vendor-app toggles — a standing rule
 
@@ -126,16 +129,15 @@ them.
 
 ## Where the human picks up
 
-**Re-run the probe with the GameSir app back at defaults** — specifically `Swap D-Pad with Left
-Joystick` and `Swap L1 and L2` turned **off**. Hit **Clear** first, then the same sequence:
-D-pad ↑ ↓ ← →, A, B, X, Y, L1, L2, R1, R2, Select, Start, Menu, Home. Share the capture.
+Nothing is blocking — 3b/3c is being built against the native capture.
 
-That gives the native baseline 3b/3c must be built against. What it settles:
+**One small question when convenient:** does the Pocket Taco have physical analog sticks? The
+gate sequence is buttons only, so the capture cannot say. See "Open: does the pad have physical
+analog sticks?" above. Either answer is fine; it only decides whether the `ANALOG_*` targets are
+load-bearing or belt-and-braces.
 
-- whether the D-pad natively emits `AXIS_HAT_X/Y` (expected) or something else;
-- whether the pad has usable analog axes at all with the swap off — which decides whether
-  RetroFork needs to synthesise a stick for N64;
-- which physical shoulder button is the analog trigger.
+After that the next gate is **[HUMAN GATE 7] — remaps on device**, once the resolver and the
+remap UI exist.
 
 ## Gate 5 outcome (2026-08-01, build 0.23) — PASS
 
@@ -394,8 +396,7 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
 - [x] **[HUMAN GATE 3] — PASS**, migration verified empty-to-empty (see "Gate 3 outcome").
 - [x] **[HUMAN GATE 4] — PASS**, Azure app registered (see "Phase 2 decision").
 - [x] **[HUMAN GATE 5] — PASS**, sync verified on device (see "Gate 5 outcome").
-- [x] **[HUMAN GATE 6] — PASS**, probe run captured (see "Gate 6 outcome"). Re-run pending with
-      the GameSir app at defaults; findings 2 and 3 depend on it.
+- [x] **[HUMAN GATE 6] — PASS**, native-defaults capture in `docs/taco-buttons.json`.
 - [ ] Phase 3b/3c — config schema, per-game override resolver, remap UI. All of it waits on
       the capture from Gate 6.
 
