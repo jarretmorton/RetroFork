@@ -86,20 +86,33 @@ Unchanged under defaults, so no toggle was involved. Exactly one key after START
 - **Menu → nothing capturable.** No key, no axis, at the HID level. Exclude it from the remap UI
   with a note. No accessibility-service workaround, per the plan's scope guard.
 
-### Open: does the pad have physical analog sticks?
+### No analog sticks — CONFIRMED (photo, 2026-08-01)
 
-`AXIS_X`, `AXIS_Y`, `AXIS_Z` and `AXIS_RZ` are advertised but **were never exercised** — the
-gate sequence is buttons only, so this capture neither confirms nor rules out sticks. It matters
-because it decides whether N64/PSP analog control needs synthesising:
+Physical layout: D-pad, four face buttons, Start, Select, **M** and **H**, and L1/L2/R1/R2 along
+the top edge. No sticks of any kind. `AXIS_X`, `AXIS_Y`, `AXIS_Z` and `AXIS_RZ` are advertised in
+the HID descriptor but nothing on the pad can move them — which is also why the vendor app offers
+`Swap D-Pad with Left/Right Joystick` at all.
 
-- **Sticks present** → nothing to do; analog already works.
-- **No sticks** (what PLAN.md assumes) → 3b's `ANALOG_LEFT_*` targets are required, so a game can
-  put analog on the D-pad or face buttons per-game, in the `Emulation/` tree, instead of relying
-  on the global vendor toggle.
+So **the `ANALOG_LEFT_*` targets in PLAN.md 3b are load-bearing**, not belt-and-braces: without
+them the six `mergeDPADAndLeftStickEvents = false` systems (N64, PSX_DUALSHOCK, PSP, DESMUME,
+DOS_AUTO, NINTENDO_3DS) have no analog input at all.
 
-Cheap to settle: open the probe and wiggle whatever sticks exist, or confirm the pad has none.
-Until then 3b ships the `ANALOG_*` targets regardless — they are needed in the stick-less case
-and harmless otherwise.
+**The cheap fix is a flag, not new synthesis.** `GameViewModelInput.sendStickMotions` already
+branches on `ControllerConfig.mergeDPADAndLeftStickEvents`, and the merged path
+(`sendMergedMotionEvents`) sends one input to *both* `MOTION_SOURCE_DPAD` and
+`MOTION_SOURCE_ANALOG_LEFT`. Forcing merge = true per game on N64 therefore gives a stick-less
+pad both a D-pad and a full-deflection analog stick from the same HAT, using code that already
+exists and is already exercised by 21 other systems.
+
+Trade-off to verify at Gate 7: merged means D-pad and stick always move together, and the stick
+is digital — full deflection or nothing. Fine for Mario Kart-style steering, wrong for anything
+needing fine analog control. That is exactly why it belongs per-game in `remap.json`
+(`dpadDrivesLeftStick`) rather than as a global setting.
+
+Also worth noting for Gate 7: the pad is physically SNES-style, and the probe shows the button
+*labelled* A emits `KEYCODE_BUTTON_A`, B emits `BUTTON_B`, and so on — labels and key codes
+agree, so no relabeling layer is needed. Whether each maps to the *retro* button a given system
+expects is a per-game question, which is the point of the remap UI.
 
 ### Probe UI fixes from these runs
 
@@ -131,12 +144,7 @@ them.
 
 Nothing is blocking — 3b/3c is being built against the native capture.
 
-**One small question when convenient:** does the Pocket Taco have physical analog sticks? The
-gate sequence is buttons only, so the capture cannot say. See "Open: does the pad have physical
-analog sticks?" above. Either answer is fine; it only decides whether the `ANALOG_*` targets are
-load-bearing or belt-and-braces.
-
-After that the next gate is **[HUMAN GATE 7] — remaps on device**, once the resolver and the
+The next gate is **[HUMAN GATE 7] — remaps on device**, once the resolver and the
 remap UI exist.
 
 ## Gate 5 outcome (2026-08-01, build 0.23) — PASS
