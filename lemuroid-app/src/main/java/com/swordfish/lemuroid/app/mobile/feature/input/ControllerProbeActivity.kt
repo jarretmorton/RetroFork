@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -24,11 +25,13 @@ import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
@@ -66,6 +69,19 @@ class ControllerProbeActivity : ComponentActivity() {
     /** Bumped on every capture so Compose re-reads the recorder, which is not itself observable. */
     private var revision by mutableStateOf(0)
 
+    /**
+     * When on, motion events are recorded but *not* consumed.
+     *
+     * This exists to answer one question: does Android synthesise `KEYCODE_DPAD_*` from this
+     * pad's hat axes? The framework's `SyntheticInputStage` does that conversion — but only for
+     * events the app leaves unhandled, and it runs *after* the stage that calls this activity.
+     * So while the probe consumes motion (its normal, correct behaviour) the synthesis can never
+     * fire, and a test for it would always come back negative regardless of the truth.
+     *
+     * Key events stay consumed either way, so Back still cannot leave the screen mid-run.
+     */
+    private var passMotionToSystem by mutableStateOf(false)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -77,6 +93,8 @@ class ControllerProbeActivity : ComponentActivity() {
                     ProbeScreen(
                         revision = revision,
                         rows = recorder.rowsNewestFirst(),
+                        passMotionToSystem = passMotionToSystem,
+                        onTogglePassMotion = { passMotionToSystem = it },
                         onSave = { saveCapture(share = false) },
                         onShare = { saveCapture(share = true) },
                         onClear = {
@@ -170,7 +188,7 @@ class ControllerProbeActivity : ComponentActivity() {
             revision++
         }
 
-        return true
+        return !passMotionToSystem
     }
 
     private fun saveCapture(share: Boolean) {
@@ -274,6 +292,8 @@ class ControllerProbeActivity : ComponentActivity() {
 private fun ProbeScreen(
     revision: Int,
     rows: List<ProbeRow>,
+    passMotionToSystem: Boolean,
+    onTogglePassMotion: (Boolean) -> Unit,
     onSave: () -> Unit,
     onShare: () -> Unit,
     onClear: () -> Unit,
@@ -318,6 +338,18 @@ private fun ProbeScreen(
             OutlinedButton(onClick = onClose) {
                 Text(text = stringResource(id = R.string.probe_close))
             }
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Switch(checked = passMotionToSystem, onCheckedChange = onTogglePassMotion)
+            Text(
+                text = stringResource(id = R.string.probe_pass_motion),
+                style = MaterialTheme.typography.bodySmall,
+                modifier = Modifier.padding(start = 8.dp),
+            )
         }
 
         Divider()
