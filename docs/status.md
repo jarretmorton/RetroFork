@@ -442,6 +442,13 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
   otherwise a typo in a hand-edited config is invisible. A config from a newer version loads with
   a note instead of being rejected, so a file synced from a later build is not stranded.
 
+- **`RemapStore`** — the `Emulation/configs/` I/O. Writes atomically (temp then rename) because
+  these files are a sync target: a truncated config is one the resolver silently ignores, which
+  from the user's side is indistinguishable from a remap that never saved. Takes a `File` root
+  rather than a `DirectoriesManager` so it tests against a `TemporaryFolder`. Deleting a config
+  *is* reset-to-defaults, and `copy` backs "copy from another game" (across systems too).
+
+Verified green in CI run 40 (`40af530e`): 35 tests across the three classes, ktlint clean.
 Not yet wired into the input stack; that is 3c.
 
 ### Two bugs CI caught before the gate ran
