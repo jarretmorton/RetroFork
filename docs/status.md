@@ -706,23 +706,48 @@ Implementation note: `MainActivity` needs the same `dispatchKeyEvent` treatment 
 `MainRoute.SETTINGS`, and swallow the release. Consider making it a toggle for symmetry with the
 in-game behaviour: pressing it again from Settings goes back.
 
-### B2. Shift the whole UI up when the Pocket Taco is attached
+### B2. Make the whole app navigable by the Pocket Taco
 
-**Reported 2026-08-02.** The pad physically covers the bottom of the screen, so the lower part of
-every screen — not just gameplay — is behind it.
+**Reported 2026-08-02, clarified by the human: the goal is that when the Taco is connected, the
+entire app can be driven from the pad — not just gameplay.** Today the pad only works inside a
+game; the library, settings and dialogs are touch-only.
 
-This widens PLAN.md Phase 4. The plan scopes the repositionable viewport to *gameplay*; this asks
-for a global inset applied whenever the pad is connected. Worth designing the two together rather
-than building the gameplay viewport first and retrofitting: both are "reserve N pixels at the
-bottom", one scoped to the emulator surface and one to the whole app.
+Two separable problems, both needed:
 
-Open sub-questions for whoever picks this up:
-- Detect via `InputDeviceManager.getGamePadsObservable()` (already exists and is reactive) rather
-  than a setting, so it follows connect/disconnect.
-- How much to shift is device-specific — it should be a stored, adjustable value, not a constant.
-- Does it belong in `remap.json`'s `viewport` block (per game) or in global preferences? A global
-  inset for the library plus a per-game one for gameplay is probably the honest answer, since the
-  library is not per-game.
+**B2a — controller navigation.** Focus traversal, activation, and back, across every screen.
+
+> **The landmine, straight from the Gate 6 capture:** this pad's D-pad emits `AXIS_HAT_X/Y`, not
+> `KEYCODE_DPAD_*` (see "The Taco is a plain, standard Android gamepad" above). Compose focus
+> traversal listens for `KEYCODE_DPAD_*`. Android's `ViewRootImpl.SyntheticJoystickHandler` is
+> supposed to synthesise those from hat axes for `SOURCE_JOYSTICK` devices — **verify that first,
+> on device, before designing anything.** Whether it fires determines whether this is "add focus
+> targets" or "add focus targets *and* synthesise D-pad keys ourselves", which are very different
+> jobs. The probe screen is the cheap way to check: it shows exactly what arrives.
+
+Also needed regardless:
+- **Activation.** Compose treats Enter / `DPAD_CENTER` as a click. The Taco sends
+  `KEYCODE_BUTTON_A` (96), which is not one of those, so A must be mapped explicitly.
+- **Back.** `KEYCODE_BUTTON_B` conventionally; the framework does not do this for us either.
+- **Visible focus.** The mobile Compose UI has no focus indicators at all — it was designed for
+  touch. Every navigable surface needs a focus visual, or the pad moves an invisible cursor.
+- **Initial focus** per screen, or the first D-pad press does nothing.
+- Upstream's **leanback/TV variant is already controller-navigable** and is worth reading as a
+  reference, but it is a separate UI tree — not reusable directly.
+
+**B2b — the physical occlusion.** The pad covers the bottom of the screen, so content needs
+shifting up app-wide, not only in gameplay. This widens PLAN.md Phase 4, which scopes the
+repositionable viewport to gameplay only. Both are "reserve N pixels at the bottom" — one for the
+emulator surface, one for the whole app — so design them together rather than retrofitting.
+
+- Detect connection via `InputDeviceManager.getGamePadsObservable()`, which already exists and is
+  reactive, rather than a manual setting.
+- The offset is device-specific: store it adjustable, not as a constant.
+- Likely split: a global preference for the app UI, `remap.json`'s `viewport` block for per-game
+  gameplay. The library is not per-game, so one value cannot serve both.
+
+Sequencing note: B2a is the larger piece and the one that makes the pad genuinely useful away
+from a game. B2b is cosmetic until B2a exists — you cannot appreciate an unobstructed library you
+still have to reach past the pad to touch.
 
 ## Open questions
 
