@@ -5,6 +5,7 @@ package com.swordfish.lemuroid.app.mobile.feature.gamemenu
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.KeyEvent
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -255,6 +256,24 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                 }
             }
         }
+    }
+
+    /**
+     * The pad button that opened this menu closes it again.
+     *
+     * Without this the menu consumes nothing, so a second press falls through to the framework —
+     * which on the Pocket Taco tears the whole app down rather than dismissing the menu. Handled
+     * on ACTION_DOWN and both halves swallowed: the ACTION_UP of the press that *opened* the menu
+     * can land here, and closing on UP would make the menu shut the instant it appeared.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_MODE) {
+            if (event.action == KeyEvent.ACTION_DOWN) {
+                onResult { }
+            }
+            return true
+        }
+        return super.dispatchKeyEvent(event)
     }
 
     private fun onResult(block: Intent.() -> Unit) {

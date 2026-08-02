@@ -114,6 +114,19 @@ Also worth noting for Gate 7: the pad is physically SNES-style, and the probe sh
 agree, so no relabeling layer is needed. Whether each maps to the *retro* button a given system
 expects is a per-game question, which is the point of the remap UI.
 
+### Home opens the menu — confirmed on device, plus one fix
+
+`GameViewModelInput` already routes `KEYCODE_BUTTON_MODE` to `sideEffects.showMenu`, so the
+Taco's Home button opened the RetroFork menu with no new code. Confirmed on device.
+
+**A second press closed the whole app instead of the menu.** `GameMenuActivity` had no key
+handling at all, so the event fell through to the framework. It now consumes `BUTTON_MODE` and
+dismisses via the same `onResult { }` path as the Close icon.
+
+Handled on `ACTION_DOWN`, with both DOWN and UP swallowed: the `ACTION_UP` belonging to the press
+that *opened* the menu can be delivered to the menu activity, so closing on UP would make the
+menu vanish the instant it appeared.
+
 ### Probe UI fixes from these runs
 
 - Title rendered under the status-bar clock: Android 15+ draws activities edge-to-edge and this
