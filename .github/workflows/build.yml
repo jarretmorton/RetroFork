@@ -174,11 +174,27 @@ jobs:
     steps:
       - name: Report virtualisation support
         run: |
+          usable() { { [ -r /dev/kvm ] && [ -w /dev/kvm ]; } && echo yes || echo no; }
+
           echo "cpus:   $(nproc)"
           echo "memory: $(free -h | awk '/^Mem:/ {print $2}')"
-          if [ -e /dev/kvm ]; then
-            echo "kvm:    PRESENT"
-            echo "usable: $( { [ -r /dev/kvm ] && [ -w /dev/kvm ]; } && echo yes || echo 'no - present but not accessible' )"
-          else
+
+          if [ ! -e /dev/kvm ]; then
             echo "kvm:    ABSENT - no hardware acceleration on this runner class"
+            exit 0
           fi
+
+          echo "kvm:            PRESENT"
+          echo "usable-before:  $(usable)"
+          ls -l /dev/kvm
+
+          # The fix smoke.yml already applies. Attempt 3 of the emulator smoke test ran with
+          # this in place and still timed out, so the open question is whether it actually
+          # takes effect on this runner or silently does nothing.
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
+            | sudo tee /etc/udev/rules.d/99-kvm4all.rules > /dev/null
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+          echo "usable-after:   $(usable)"
+          ls -l /dev/kvm
