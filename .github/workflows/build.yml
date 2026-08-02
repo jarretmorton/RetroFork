@@ -162,3 +162,20 @@ jobs:
           name: test-reports-${{ github.run_number }}
           path: '**/build/reports/tests/**'
           if-no-files-found: ignore
+
+      # Deliberately the last step: a session reading these logs can only fetch the tail, so a
+      # diagnostic placed early is unreadable. This settles whether the emulator smoke test can
+      # ever work here — without /dev/kvm the x86_64 emulator runs fully interpreted and will
+      # not boot in any usable time, whatever the AVD config.
+      - name: Runner hardware acceleration
+        if: always()
+        run: |
+          echo "cpus:      $(nproc)"
+          echo "memory:    $(free -h | awk '/^Mem:/ {print $2}')"
+          if [ -e /dev/kvm ]; then
+            echo "kvm:       present"
+            ls -l /dev/kvm
+            echo "kvm-usable: $( [ -r /dev/kvm ] && [ -w /dev/kvm ] && echo yes || echo 'no (present but not accessible)' )"
+          else
+            echo "kvm:       ABSENT — hardware acceleration unavailable on this runner"
+          fi
