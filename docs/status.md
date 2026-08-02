@@ -11,14 +11,24 @@
 
 **Phase 2 — OneDrive sync — DONE**, fully verified on device at Gate 5 (saves, states and
 configs all converge against real Graph).
-**Phase 3a — controller probe — DONE**, Gate 6 passed; capture in `docs/taco-buttons.json`.
-Phase 3b/3c (config schema, resolver, remap UI) is next and is unblocked.
+**Phase 3a — controller probe — DONE**, Gate 6 run captured. The capture was taken with two
+non-default GameSir app toggles set, so a native-defaults re-run is pending before 3b/3c is
+built on it — see "Gate 6 outcome" and "Vendor-app toggles".
 Phases 0 and 1 are done (Phase 0 minus the emulator smoke test, see the BLOCKED section).
 Gates 0, 1, 2, 3, 4, 5 and 6 all passed.
 
-## Gate 6 outcome (2026-08-01, build 0.33) — PASS
+## Gate 6 outcome (2026-08-01, build 0.33) — PASS, with a correction
 
-Capture committed as `docs/taco-buttons.json`. Four findings, two of which change the plan.
+> **Read this first.** The capture below was taken with two non-default toggles set in the
+> GameSir app's Button Settings: **Swap D-Pad with Left Joystick = ON** and **Swap L1 and L2 =
+> ON**. That was not known when the findings were written, and it invalidates finding 2 and
+> muddies finding 3. The file is kept as `docs/taco-buttons-swapped.json` because it is a useful
+> record of what those toggles do. A native-defaults re-run is pending; see "Vendor-app toggles"
+> below.
+>
+> Findings 1 and 4 are unaffected — no toggle touches device enumeration or Menu/Home.
+
+Four findings, two of which change the plan.
 
 ### 1. One InputDevice, not several
 
@@ -28,11 +38,16 @@ from that single descriptor. **The resolver does not need to merge across descri
 other nine devices in the capture are the phone's own (touchscreen, e-pen, power key, and so on).
 Keep keying config off `descriptor`: it is stable across reconnects in a way `deviceId` is not.
 
-### 2. The D-pad is the left stick — and that breaks N64
+### 2. The D-pad reported as the left stick — CAUSE FOUND: a vendor toggle, not the hardware
 
 Presses produced `AXIS_X` / `AXIS_Y` at exactly ±1.0. **No `AXIS_HAT_X/Y` rows and no
-`KEYCODE_DPAD_*`**, even though the device advertises both HAT axes. So the D-pad is a digital
-switch wired onto the analog stick axes.
+`KEYCODE_DPAD_*`**, even though the device advertises both HAT axes.
+
+**This was `Swap D-Pad with Left Joystick = ON` in the GameSir app**, not the pad's native
+wiring. The analysis below is still correct about what *happens* in that configuration — and the
+N64 prediction still stands while the toggle is on — but the fix is a toggle, not the
+`DPAD_FROM_LEFT_STICK` synthesis proposed at the end. Do not build that synthesis until the
+native-defaults capture says it is needed.
 
 `GameViewModelInput` branches on `ControllerConfig.mergeDPADAndLeftStickEvents`:
 
@@ -43,14 +58,26 @@ switch wired onto the analog stick axes.
   `sendSeparateMotionEvents` routes HAT→DPAD and X/Y→ANALOG_LEFT only. The Taco never emits HAT,
   so **its D-pad drives the analog stick and the digital D-pad reads as dead** on those systems.
 
-This inverts PLAN.md 3b's premise. The plan assumed a stick-less pad needs *synthetic analog*
-targets; in fact the analog stick is what it already has, and what is missing is a digital D-pad
-on exactly the systems the plan cared about. Phase 3c needs a `DPAD_FROM_LEFT_STICK` synthesis
-(threshold the X/Y axes into the four D-pad directions) rather than — or as well as — the
-`ANALOG_*` targets. **Predicted, not yet observed:** the D-pad should already fail on Mario Kart
-64 with the current build. Cheap to confirm, and worth confirming before building the fix.
+With the swap on, PLAN.md 3b's premise reads backwards: the plan assumed a stick-less pad needs
+*synthetic analog* targets, but in that configuration analog is what it already has and the
+digital D-pad is what is missing — on exactly the systems the plan cared about.
+
+Whether any of that survives with the toggle off is the open question. **Do not write code
+against this finding yet.**
+
+Note the toggle is also a genuine capability, not just a mistake: on a pad with no physical
+stick it is the only way to get analog control for N64. The real design question for 3b/3c is
+whether RetroFork should synthesise both directions itself (D-pad→stick *and* stick→D-pad,
+per game) so the vendor toggle can stay at its default and every remap lives in the
+`Emulation/` tree.
 
 ### 3. Triggers report three times each
+
+> Affected by `Swap L1 and L2 = ON`: the *logical* L2 in this capture is the physical L1 button.
+> The three-signals-per-trigger behaviour is real, but which physical button produces it needs
+> the native re-run to confirm. This also explains an ordering anomaly in the capture —
+> `BUTTON_L2` at order 8 and `BUTTON_L1` at order 11, backwards from the order pressed, which is
+> exactly what the swap produces.
 
 Left trigger emits `KEYCODE_BUTTON_L2` **and** `AXIS_LTRIGGER` **and** `AXIS_BRAKE`; the right
 emits `KEYCODE_BUTTON_R2`, `AXIS_RTRIGGER`, `AXIS_GAS`. Upstream `InputClassGamePad.AXES_MAP`
@@ -81,16 +108,34 @@ simply nothing to bind for Menu.
 - Four buttons did not fit one line, wrapping "Close" mid-word, and used three different button
   styles. Now a `FlowRow` with one filled primary and three matching outlined secondaries.
 
+## Vendor-app toggles — a standing rule
+
+The GameSir app's **Button Settings** can remap the pad at the hardware level, before Android
+sees anything. Observed set during the first probe run: `Swap D-Pad with Left Joystick` and
+`Swap L1 and L2`, both on; `D-Pad Diagonal Lock`, `Swap D-Pad with Right Joystick` and
+`Swap R1 and R2` off.
+
+**Rule: keep the GameSir app at defaults and let RetroFork own all remapping.** Building configs
+on top of vendor toggles couples them to state that is not in the repo, not in the `Emulation/`
+tree, and not synced — reset the pad, pair a second one, or update the GameSir app and every
+per-game config silently means something else. It also defeats mission goal 3, which is that
+remaps live in the visible tree.
+
+Any future probe capture must record which toggles were set, since nothing in the JSON reveals
+them.
+
 ## Where the human picks up
 
-**Gate 6 is passed** — see the outcome above. Nothing is blocking Phase 3b/3c, which is being
-built now against the capture.
+**Re-run the probe with the GameSir app back at defaults** — specifically `Swap D-Pad with Left
+Joystick` and `Swap L1 and L2` turned **off**. Hit **Clear** first, then the same sequence:
+D-pad ↑ ↓ ← →, A, B, X, Y, L1, L2, R1, R2, Select, Start, Menu, Home. Share the capture.
 
-One cheap confirmation worth doing whenever convenient, because it decides how much of 3c is
-needed: **load Mario Kart 64 and try the D-pad.** Finding 2 predicts it is dead (the Taco's
-D-pad drives the analog stick, and N64 is a `merge = false` config). If steering works via the
-D-pad anyway, that prediction is wrong and the `DPAD_FROM_LEFT_STICK` synthesis is unnecessary.
-Either answer is useful; the analog stick should work on N64 either way.
+That gives the native baseline 3b/3c must be built against. What it settles:
+
+- whether the D-pad natively emits `AXIS_HAT_X/Y` (expected) or something else;
+- whether the pad has usable analog axes at all with the swap off — which decides whether
+  RetroFork needs to synthesise a stick for N64;
+- which physical shoulder button is the analog trigger.
 
 ## Gate 5 outcome (2026-08-01, build 0.23) — PASS
 
@@ -349,7 +394,8 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
 - [x] **[HUMAN GATE 3] — PASS**, migration verified empty-to-empty (see "Gate 3 outcome").
 - [x] **[HUMAN GATE 4] — PASS**, Azure app registered (see "Phase 2 decision").
 - [x] **[HUMAN GATE 5] — PASS**, sync verified on device (see "Gate 5 outcome").
-- [x] **[HUMAN GATE 6] — PASS**, probe run captured (see "Gate 6 outcome").
+- [x] **[HUMAN GATE 6] — PASS**, probe run captured (see "Gate 6 outcome"). Re-run pending with
+      the GameSir app at defaults; findings 2 and 3 depend on it.
 - [ ] Phase 3b/3c — config schema, per-game override resolver, remap UI. All of it waits on
       the capture from Gate 6.
 
