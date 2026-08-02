@@ -9,8 +9,6 @@ import com.swordfish.lemuroid.lib.input.remap.RemapResolver
 import com.swordfish.lemuroid.lib.input.remap.RemapStore
 import com.swordfish.lemuroid.lib.input.remap.RemapTarget
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.withContext
 import timber.log.Timber
 
 /**
@@ -28,7 +26,15 @@ class RemapSession(
     private val gameFileName: String,
     private val store: RemapStore,
 ) {
-    private var config: GameRemapConfig? = null
+    /**
+     * Read on first use rather than loaded up front. A background load would race the input
+     * flows, which start immediately — the first press of a game could miss its remap. The file
+     * is a few hundred bytes and is read once, so paying for it inline is cheaper than the race.
+     */
+    private val config: GameRemapConfig? by lazy {
+        store.load(systemId, gameFileName)
+            ?.also { Timber.i("Loaded remap config for %s/%s", systemId, gameFileName) }
+    }
 
     private val resolvedByDescriptor = mutableMapOf<String, RemapResolver.Resolved>()
 
@@ -40,16 +46,6 @@ class RemapSession(
     /** True when there is nothing to apply, so callers can skip the remap path entirely. */
     val isEmpty: Boolean
         get() = config == null
-
-    suspend fun load() =
-        withContext(Dispatchers.IO) {
-            config = store.load(systemId, gameFileName)
-            resolvedByDescriptor.clear()
-
-            if (config != null) {
-                Timber.i("Loaded remap config for %s/%s", systemId, gameFileName)
-            }
-        }
 
     /**
      * @param deviceDefaults the device's existing bindings, which the per-game config overrides

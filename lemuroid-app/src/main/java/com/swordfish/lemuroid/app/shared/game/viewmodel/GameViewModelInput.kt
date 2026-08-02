@@ -12,6 +12,8 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.input.InputKey
 import com.swordfish.lemuroid.app.shared.input.inputclass.getInputClass
+import com.swordfish.lemuroid.app.shared.input.remap.RemapBridge
+import com.swordfish.lemuroid.app.shared.input.remap.RemapSession
 import com.swordfish.lemuroid.app.shared.settings.ControllerConfigsManager
 import com.swordfish.lemuroid.app.shared.settings.GameShortcutType
 import com.swordfish.lemuroid.common.coroutines.launchOnState
@@ -22,6 +24,7 @@ import com.swordfish.lemuroid.common.kotlin.filterNotNullValues
 import com.swordfish.lemuroid.common.kotlin.toIndexedMap
 import com.swordfish.lemuroid.common.kotlin.zipOnKeys
 import com.swordfish.lemuroid.lib.controller.ControllerConfig
+import com.swordfish.lemuroid.lib.input.remap.RemapTarget
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.libretrodroid.Controller
@@ -56,6 +59,7 @@ class GameViewModelInput(
     private val retroGameView: GameViewModelRetroGameView,
     private val tilt: GameViewModelTilt,
     private val sideEffects: GameViewModelSideEffects,
+    private val remapSession: RemapSession,
     private val scope: CoroutineScope,
 ) : DefaultLifecycleObserver {
     private data class SingleAxisEvent(val axis: Int, val action: Int, val keyCode: Int, val port: Int)
@@ -81,13 +85,88 @@ class GameViewModelInput(
         if (port < 0) return
         when (event.source) {
             InputDevice.SOURCE_JOYSTICK -> {
-                if (controllerConfigsState.value[port]?.mergeDPADAndLeftStickEvents == true) {
+                // A per-game override wins over the system's controller config. On a pad with no
+                // sticks this is the only way N64 and friends get analog input at all: the merged
+                // path feeds one HAT to both the D-pad and the left stick.
+                val merge =
+                    remapSession.dpadDrivesLeftStick
+                        ?: (controllerConfigsState.value[port]?.mergeDPADAndLeftStickEvents == true)
+
+                if (merge) {
                     sendMergedMotionEvents(event, port)
                 } else {
                     sendSeparateMotionEvents(event, port)
                 }
             }
         }
+    }
+
+    /**
+     * Handles the targets that are not ordinary button presses.
+     *
+     * @return true when the event is fully dealt with. `RETRO_*` targets return false so the
+     *   caller sends them as key events with the remapped code.
+     */
+    private fun consumeRemapTarget(
+        target: RemapTarget,
+        device: InputDevice?,
+        keyCode: Int,
+        action: Int,
+        port: Int?,
+    ): Boolean {
+        val pressed = action == KeyEvent.ACTION_DOWN
+
+        return when {
+            // Explicitly bound to nothing. Swallowed rather than falling through, otherwise it
+            // would still reach the emulator as its unmapped self.
+            target == RemapTarget.UNBOUND -> true
+
+            target.isAnalog -> {
+                if (pressed) {
+                    remapSession.analogState.press(target, keyCode)
+                } else {
+                    remapSession.analogState.release(target, keyCode)
+                }
+                port?.let { sendSyntheticSticks(device, it) }
+                true
+            }
+
+            // Fired on press only: an action that also ran on release would trigger twice.
+            target.isAction -> {
+                if (pressed) {
+                    runRemapAction(target)
+                }
+                true
+            }
+
+            else -> false
+        }
+    }
+
+    private fun runRemapAction(target: RemapTarget) {
+        when (target) {
+            RemapTarget.ACTION_OPEN_MENU -> sideEffects.showMenu(tilt, this)
+            RemapTarget.ACTION_QUICK_SAVE -> sideEffects.saveQuickSave()
+            RemapTarget.ACTION_QUICK_LOAD -> sideEffects.loadQuickSave()
+            RemapTarget.ACTION_QUIT -> sideEffects.requestSuccessfulFinish()
+            else -> Unit
+        }
+    }
+
+    /**
+     * Pushes the synthetic stick state to the emulator. Only ever called from an `ANALOG_*`
+     * binding, so a pad with real sticks is untouched by this path.
+     */
+    private fun sendSyntheticSticks(
+        device: InputDevice?,
+        port: Int,
+    ) {
+        val magnitude = remapSession.analogMagnitude(device)
+        val left = remapSession.analogState.leftStick(magnitude)
+        val right = remapSession.analogState.rightStick(magnitude)
+
+        retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_ANALOG_LEFT, left.x, left.y, port)
+        retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_ANALOG_RIGHT, right.x, right.y, port)
     }
 
     private fun sendMergedMotionEvents(
@@ -303,7 +382,20 @@ class GameViewModelInput(
             .safeCollect { (shortcuts, ports, bindings, event) ->
                 val (device, action, keyCode) = event
                 val port = ports(device)
-                val bindKeyCode = bindings(device)[InputKey(keyCode)]?.keyCode ?: keyCode
+                val deviceBindings = bindings(device)
+
+                // Per-game remap first: it overrides the device-wide binding, and analog and
+                // action targets never reach the emulator as key events at all.
+                val target = remapSession.targetFor(device, keyCode, deviceBindings)
+
+                if (target != null && consumeRemapTarget(target, device, keyCode, action, port)) {
+                    return@safeCollect
+                }
+
+                val bindKeyCode =
+                    target?.let { RemapBridge.keyCodeFor(it) }
+                        ?: deviceBindings[InputKey(keyCode)]?.keyCode
+                        ?: keyCode
 
                 if (port == 0) {
                     if (bindKeyCode == KeyEvent.KEYCODE_BUTTON_MODE && action == KeyEvent.ACTION_DOWN) {
