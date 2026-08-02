@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -52,6 +53,7 @@ fun GameMenuControlsScreen(
         mutableStateOf(store.load(systemId, gameFileName) ?: GameRemapConfig())
     }
     var awaiting by remember { mutableStateOf<RemapTarget?>(null) }
+    var showCopyPicker by remember { mutableStateOf(false) }
 
     // Whichever pad is attached. Bindings are keyed by descriptor, which survives reconnects
     // where the numeric device id does not.
@@ -100,6 +102,14 @@ fun GameMenuControlsScreen(
                 Text(stringResource(R.string.game_menu_controls_reset))
             }
 
+            TextButton(onClick = {
+                cancelKeyCapture()
+                awaiting = null
+                showCopyPicker = true
+            }) {
+                Text(stringResource(R.string.game_menu_controls_copy))
+            }
+
             if (awaiting != null) {
                 TextButton(onClick = {
                     cancelKeyCapture()
@@ -108,6 +118,26 @@ fun GameMenuControlsScreen(
                     Text(stringResource(R.string.game_menu_controls_cancel))
                 }
             }
+        }
+
+        if (showCopyPicker) {
+            // Excludes this game: copying a config onto itself is a no-op that looks like a bug.
+            val sources =
+                remember {
+                    store.listConfigured()
+                        .filterNot { it.systemId == systemId && it.gameFileName == gameFileName }
+                }
+
+            CopyFromDialog(
+                sources = sources,
+                onDismiss = { showCopyPicker = false },
+                onPick = { source ->
+                    showCopyPicker = false
+                    if (store.copy(source.systemId, source.gameFileName, systemId, gameFileName)) {
+                        config = store.load(systemId, gameFileName) ?: GameRemapConfig()
+                    }
+                },
+            )
         }
 
         Divider()
@@ -139,6 +169,43 @@ fun GameMenuControlsScreen(
             }
         }
     }
+}
+
+@Composable
+private fun CopyFromDialog(
+    sources: List<RemapStore.ConfiguredGame>,
+    onDismiss: () -> Unit,
+    onPick: (RemapStore.ConfiguredGame) -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {},
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(stringResource(R.string.game_menu_controls_cancel))
+            }
+        },
+        title = { Text(stringResource(R.string.game_menu_controls_copy)) },
+        text = {
+            if (sources.isEmpty()) {
+                Text(stringResource(R.string.game_menu_controls_copy_empty))
+            } else {
+                LazyColumn {
+                    items(sources, key = { it.systemId + "/" + it.gameFileName }) { source ->
+                        Text(
+                            text = source.systemId + " · " + source.gameFileName,
+                            style = MaterialTheme.typography.bodyMedium,
+                            modifier =
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onPick(source) }
+                                    .padding(vertical = 12.dp),
+                        )
+                    }
+                }
+            }
+        },
+    )
 }
 
 @Composable

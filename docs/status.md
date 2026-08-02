@@ -462,7 +462,32 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
   *is* reset-to-defaults, and `copy` backs "copy from another game" (across systems too).
 
 Verified green in CI run 40 (`40af530e`): 35 tests across the three classes, ktlint clean.
-Not yet wired into the input stack; that is 3c.
+### 3c — wiring and the remap UI (shipped)
+
+- **`RemapBridge`** (`lemuroid-app/.../shared/input/remap/`) — declarative tables only:
+  `RemapTarget` ↔ Android key code, plus name lookup. Lives here rather than in the shared module
+  purely because `KeyEvent` constants cannot go there. `keyCodeFromName` maps `KEYCODE_UNKNOWN`
+  to null, so a typo in a hand-edited config is reported rather than silently binding key code 0.
+- **`RemapSession`** — one game's remap, read on first use rather than loaded in the background.
+  A background load races the input flows, which start immediately, and the first press of a game
+  could miss its remap. Seeds the resolver's defaults from the device's existing upstream
+  bindings, which is what makes a partial config override rather than replace.
+- **`GameViewModelInput`** — three hook points. The key flow consults the per-game target before
+  the device binding. Analog targets accumulate in `AnalogStickState` and are pushed as motion,
+  never as key events. Actions fire on press only. `UNBOUND` is swallowed rather than falling
+  through as its unmapped self. `dpadDrivesLeftStick` overrides
+  `ControllerConfig.mergeDPADAndLeftStickEvents` in `sendStickMotions`.
+- **`GameMenuControlsScreen`** — press-to-assign, reached from the in-game menu. Assigning a
+  button removes it from whatever it drove before, so one button never fires two targets. Reset
+  deletes the config, because absence *is* defaults. Copy-from lists every config in the tree
+  (`RemapStore.listConfigured`), excluding this game.
+- **Key capture beats close-on-Home** in `GameMenuActivity`, otherwise Home could not be assigned
+  to anything — the button most worth assigning on this pad. The matching release is swallowed so
+  it cannot register as a second assignment.
+
+Known rough edges, deliberate for now: the config is read and written on the main thread (a few
+hundred bytes, once per screen), and the target list shows raw enum names rather than friendly
+labels.
 
 ### Two bugs CI caught before the gate ran
 

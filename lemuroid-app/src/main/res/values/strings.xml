@@ -124,6 +124,8 @@
     <string name="game_menu_controls_summary">Tap a function, then press the button you want it on. Saved to this game\'s config file, which you can also edit by hand.</string>
     <string name="game_menu_controls_reset">Reset to defaults</string>
     <string name="game_menu_controls_cancel">Cancel</string>
+    <string name="game_menu_controls_copy">Copy from another game</string>
+    <string name="game_menu_controls_copy_empty">No other game has a saved control config yet.</string>
     <string name="game_menu_controls_press_a_button">Press a button…</string>
     <string name="game_menu_controls_unassigned">—</string>
     <string name="probe_title">Controller probe</string>
