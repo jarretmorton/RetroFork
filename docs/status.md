@@ -422,6 +422,28 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
   swallowing every key would trap the shared navigation host.
 - Not yet flag-gated — PLAN.md 3c asks for that; it stays visible until Phase 3 closes.
 
+### 3b — config schema and resolver (shipped)
+
+`retrograde-app-shared/.../lib/input/remap/`:
+
+- **`RemapTarget`** — one flat enum of everything a button can be bound to: `RETRO_*` pad
+  buttons, `ANALOG_LEFT/RIGHT_*` synthetic deflection, `ACTION_*` app functions, and `UNBOUND`.
+  `UNBOUND` is not the same as absent: absent inherits the device default, `UNBOUND` means the
+  button deliberately does nothing. **The names are the serialized form and therefore API** —
+  renaming one breaks every config already written into the tree.
+- **`GameRemapConfig`** — `Emulation/configs/<systemId>/<rom file name>.remap.json`. Keeps the
+  ROM extension in the file name, so `Super Mario World.smc` and `.sfc` do not collide.
+  Reading is lenient (`ignoreUnknownKeys`, `isLenient`) and `fromJsonOrNull` returns null rather
+  than throwing, because a config with a stray comma must not stop a game from launching.
+  Configs are partial by design.
+- **`RemapResolver`** — pure, no Android types, key-code names resolved through an injected
+  lookup so merge precedence is unit-testable. Overrides win, defaults fill the rest. Unknown
+  keys and unknown targets are skipped *and reported* via `problems`, which the caller logs —
+  otherwise a typo in a hand-edited config is invisible. A config from a newer version loads with
+  a note instead of being rejected, so a file synced from a later build is not stranded.
+
+Not yet wired into the input stack; that is 3c.
+
 ### Two bugs CI caught before the gate ran
 
 1. **`InputDevice.getDeviceIds()` is an `IntArray`**, which has `map` but no `mapNotNull`. Broke
