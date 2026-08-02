@@ -197,11 +197,23 @@ show `0 to consider` against 4 local files.
 
 Saves converged in the same run (`2 remote, 2 local, 2 to consider`, both `NOTHING`).
 
-Still unexercised: the **chunked upload** path (`createUploadSession` + 3.2 MiB chunks), which
-only engages above 4 MB. The largest state in the test library is the N64 one at 1.2 MB, so
-every real upload so far took the simple `PUT`. Covered by `GraphClientTest` against
-MockWebServer, never against real Graph. It becomes reachable with a PSP/Dreamcast title, or can
-be forced with a throwaway >4 MB file dropped into `Emulation/saves/`.
+**Chunked upload — exercised 2026-08-02, build 50.** A throwaway `snes/Chunk test` file was
+dropped into the saves tree:
+
+```
+09:42:53.725  snes/Chunk test -> UPLOAD_NEW
+09:43:42.225  (next log line — 48.5 s later)
+09:44:15.508  snes/Chunk test -> NOTHING
+```
+
+48.5 seconds against ~2 s for the kilobyte saves, then convergence on the second sync — so the
+`fileSystemInfo` PATCH lands correctly after a resumable upload too, which was the real risk.
+
+**Caveat: this is strong evidence, not proof.** `upload()` chose its branch silently, so nothing
+in the log states the file size or which path ran. Fixed afterwards — `upload()` now logs
+`"Uploading <path> (<n> bytes) via resumable upload session | simple PUT"`. A re-test on build 51
+or later is definitive; until then treat the chunked path as very likely working rather than
+confirmed.
 
 ### What it took to get sign-in working
 
@@ -667,6 +679,42 @@ diagnostic.
    activity. Catches a subset of launch crashes, needs no emulator, runs in seconds.
 
 Nothing here blocks Gate 1 or Gate 2 — the build pipeline itself is green and proven.
+
+## Backlog — raised by the human, not yet scheduled
+
+Neither blocks a phase. Both come from real use of the Pocket Taco.
+
+### B1. Home button outside a game closes the app
+
+**Reported 2026-08-02, build 50.** In game, Home opens and closes the menu correctly — the
+Gate 6 fix works. Outside a game it still tears the app down, because only `GameViewModelInput`
+and `GameMenuActivity` handle `KEYCODE_BUTTON_MODE`; nothing in the library UI does, so it
+reaches the framework.
+
+**Wanted:** Home opens Settings from the library instead.
+
+Implementation note: `MainActivity` needs the same `dispatchKeyEvent` treatment as
+`GameMenuActivity` — consume `BUTTON_MODE` on `ACTION_DOWN`, navigate to
+`MainRoute.SETTINGS`, and swallow the release. Consider making it a toggle for symmetry with the
+in-game behaviour: pressing it again from Settings goes back.
+
+### B2. Shift the whole UI up when the Pocket Taco is attached
+
+**Reported 2026-08-02.** The pad physically covers the bottom of the screen, so the lower part of
+every screen — not just gameplay — is behind it.
+
+This widens PLAN.md Phase 4. The plan scopes the repositionable viewport to *gameplay*; this asks
+for a global inset applied whenever the pad is connected. Worth designing the two together rather
+than building the gameplay viewport first and retrofitting: both are "reserve N pixels at the
+bottom", one scoped to the emulator surface and one to the whole app.
+
+Open sub-questions for whoever picks this up:
+- Detect via `InputDeviceManager.getGamePadsObservable()` (already exists and is reactive) rather
+  than a setting, so it follows connect/disconnect.
+- How much to shift is device-specific — it should be a stored, adjustable value, not a constant.
+- Does it belong in `remap.json`'s `viewport` block (per game) or in global preferences? A global
+  inset for the library plus a per-game one for gameplay is probably the honest answer, since the
+  library is not per-game.
 
 ## Open questions
 

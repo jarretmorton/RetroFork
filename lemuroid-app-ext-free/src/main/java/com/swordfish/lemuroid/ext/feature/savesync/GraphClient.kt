@@ -122,10 +122,21 @@ class GraphClient(
         remotePath: String,
         source: File,
     ) {
-        if (source.length() < SIMPLE_UPLOAD_LIMIT) {
-            simpleUpload(remotePath, source)
-        } else {
+        val chunked = source.length() >= SIMPLE_UPLOAD_LIMIT
+
+        // Which branch ran is otherwise invisible, and the resumable path is the one that cannot
+        // be exercised without a large file — so a test of it has no evidence to point at.
+        Timber.i(
+            "Uploading %s (%d bytes) via %s",
+            remotePath,
+            source.length(),
+            if (chunked) "resumable upload session" else "simple PUT",
+        )
+
+        if (chunked) {
             resumableUpload(remotePath, source)
+        } else {
+            simpleUpload(remotePath, source)
         }
         setLastModified(remotePath, source.lastModified())
     }
