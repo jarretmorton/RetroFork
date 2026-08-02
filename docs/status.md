@@ -3,7 +3,7 @@
 > Living state file. Read this and `PLAN.md` at the start of every session.
 > Update and commit before every session ends.
 
-**Last updated:** 2026-08-01 (session 1)
+**Last updated:** 2026-08-02 (session 1)
 
 ---
 
@@ -604,16 +604,36 @@ Per `PLAN.md`'s autonomy contract (two failed fix attempts → stop and report),
 The `phase-*` tag trigger is **commented out** so gate tags do not paint a misleading red X;
 `workflow_dispatch` still works.
 
-**Leading hypothesis:** this private repo's standard 2-core runners have **no `/dev/kvm`**, so
-the x86_64 emulator falls back to pure software emulation and will never boot in any
-reasonable time — no AVD tuning can fix that. Run #3 added a **"Check hardware acceleration"**
-step that prints exactly this; its output settles the question. Expand that step on the newest
-Smoke run in the Actions UI (it is two lines, easy to read on a phone).
+**The KVM hypothesis was WRONG — measured 2026-08-02.** A dedicated `runner-info` job in
+`build.yml` reports:
 
-**Options, if the KVM check confirms no acceleration:**
-1. **Accept it.** Phases 1+ still self-verify through JVM unit tests, which run fine in CI.
-   Crash-on-launch then gets caught by the human at each gate — one wasted 5-minute cycle,
-   occasionally. This is the cheapest option and does not block anything.
+```
+cpus:   2
+memory: 7.8Gi
+kvm:            PRESENT
+usable-before:  no      crw-rw---- 1 root kvm
+usable-after:   yes     crw-rw-rw- 1 root kvm
+```
+
+`/dev/kvm` exists. It is merely not accessible by default, and the standard udev rule fixes it —
+**and `smoke.yml` has already applied that rule since attempt 3** (`4f5c96aa`, verified in git
+history). So attempt 3 ran with working hardware acceleration, on the lightest CI-targeted image,
+and still timed out at 20 minutes.
+
+**The cause is therefore unknown.** Not "no virtualisation". Anyone picking this up should not
+repeat that reasoning — it is measured false. Diagnosing it properly means capturing the
+emulator's own boot log, which costs a ~20 minute run per iteration, and nothing depends on it.
+
+Why the earlier check was never read: the diagnostic lived early in a long job, and a Claude Code
+session can only fetch the *tail* of an Actions log. Verbose post-job Gradle output buried it. The
+fix was a job of its own whose whole log is ~30 lines — worth remembering for any future CI
+diagnostic.
+
+**Options:**
+1. **Accept it — CHOSEN 2026-08-02.** Phases 1+ self-verify through JVM unit tests, which have
+   caught the bugs that actually mattered (the axis-rearm defect, the resolver merge rules).
+   Crash-on-launch gets caught by the human at each gate — one wasted 5-minute cycle,
+   occasionally. Costs nothing, blocks nothing. Revisit only if launch crashes become a pattern.
 2. Make the repo **public**, which gets 4-core runners with KVM (this is a GPL fork of a
    public project, so there is nothing secret in the code — but note the secrets stay secret
    either way, and a public repo means public release APKs).
@@ -625,8 +645,9 @@ Nothing here blocks Gate 1 or Gate 2 — the build pipeline itself is green and 
 
 ## Open questions
 
-- **Smoke test:** which of the four options above (default: option 1, accept it)? Needs the
-  human's call, or at least a look at the KVM check output.
+- ~~**Smoke test:** which option?~~ **Settled 2026-08-02: option 1, accept it.** The KVM
+  hypothesis behind the blockage turned out to be measurably false, but the real cause is
+  undiagnosed and nothing depends on it. See the BLOCKED section.
 - **Chunked upload** (>4 MB) has never run against real Graph — see the states-sync section.
   Not blocking; revisit when a PSP-class system is added.
 - Nothing else blocking. Gate 6 is passed; Phase 3b/3c is in progress.
