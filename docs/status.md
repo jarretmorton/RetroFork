@@ -11,8 +11,9 @@
 
 **Phase 2 — OneDrive sync — DONE**, fully verified on device at Gate 5 (saves, states and
 configs all converge against real Graph).
-**Phase 3a — controller probe — DONE**, Gate 6 passed with a native-defaults capture in
-`docs/taco-buttons.json`. Phase 3b/3c (config schema, resolver, remap UI) is next and unblocked.
+**Phase 3 — Pocket Taco input — CODE COMPLETE**, awaiting **[HUMAN GATE 7]**. Gate 6 passed
+with a native-defaults capture in `docs/taco-buttons.json`; 3b (schema, resolver, store) and 3c
+(input wiring, remap UI) are built and green in CI. First installable build: **53**.
 Phases 0 and 1 are done (Phase 0 minus the emulator smoke test, see the BLOCKED section).
 Gates 0, 1, 2, 3, 4, 5 and 6 all passed.
 
@@ -155,7 +156,29 @@ them.
 
 ## Where the human picks up
 
-Nothing is blocking — 3b/3c is being built against the native capture.
+**[HUMAN GATE 7] — remaps on device.** Install **build 53 or later**. Everything below is new and
+has never run on hardware; only the unit-tested logic underneath it has.
+
+1. **Two different layouts.** Start a game, press **Home** to open the menu →
+   **Controls for this game**. Tap a function, then press the button you want it on. Do this for
+   two games — e.g. SNES standard, and N64 with something deliberately different.
+2. **Check each holds.** Return to each game and confirm its own layout is in force, and that the
+   other game's is unaffected.
+3. **Menu still works.** Home should still open and close the menu.
+4. **Hand-edit the file.** Open
+   `Emulation/configs/<system>/<rom file name>.remap.json` in a text editor, swap two bindings
+   (e.g. `"KEYCODE_BUTTON_A": "RETRO_B"` and `"KEYCODE_BUTTON_B": "RETRO_A"`), relaunch the game
+   and confirm it applied. **This is the point of the whole design** — the file is the source of
+   truth, not a cache of app state.
+5. **N64 analog**, if you want it: add `"dpadDrivesLeftStick": true` to Mario Kart's config, or
+   bind the D-pad to `ANALOG_LEFT_*`. Expect digital, full-deflection steering — that is the
+   documented trade-off, not a bug.
+6. **Report per item**, plus the Diagnostics log if anything misfires. Unknown keys and targets
+   are logged as `Remap config: …`, which is where a typo shows up.
+
+Things most likely to be wrong, since they have never run on hardware: press-to-assign capture
+timing, whether the analog motion path reaches the emulator at all, and whether
+`dpadDrivesLeftStick` actually overrides the system controller config in a live session.
 
 The next gate is **[HUMAN GATE 7] — remaps on device**, once the resolver and the
 remap UI exist.
