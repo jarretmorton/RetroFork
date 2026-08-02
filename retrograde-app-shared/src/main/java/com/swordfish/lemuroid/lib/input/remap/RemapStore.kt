@@ -1,0 +1,85 @@
+package com.swordfish.lemuroid.lib.input.remap
+
+import java.io.File
+
+/**
+ * Reads and writes per-game remap configs in the `Emulation/configs/` tree.
+ *
+ * Writes are atomic — temp file then rename — because these files are also a sync target. A
+ * half-written config that OneDrive uploaded, or that a crash left truncated, would be a config
+ * the resolver silently ignores, and the user would have no way to tell that from "my remap did
+ * not save".
+ *
+ * Takes a plain [File] for the configs root rather than a `DirectoriesManager`, so the whole
+ * class runs against a `TemporaryFolder` in unit tests.
+ */
+class RemapStore(private val configsRoot: File) {
+    fun configFile(
+        systemId: String,
+        gameFileName: String,
+    ): File = File(File(configsRoot, systemId), GameRemapConfig.fileNameFor(gameFileName))
+
+    /** Null when there is no config, or when there is one and it is unreadable. */
+    fun load(
+        systemId: String,
+        gameFileName: String,
+    ): GameRemapConfig? {
+        val file = configFile(systemId, gameFileName)
+        if (!file.isFile) {
+            return null
+        }
+        return runCatching { GameRemapConfig.fromJsonOrNull(file.readText()) }.getOrNull()
+    }
+
+    /**
+     * @return whether the write succeeded. Callers surface failure: silently losing a remap the
+     *   user just recorded is worse than saying so.
+     */
+    fun save(
+        systemId: String,
+        gameFileName: String,
+        config: GameRemapConfig,
+    ): Boolean {
+        val target = configFile(systemId, gameFileName)
+
+        return runCatching {
+            target.parentFile?.mkdirs()
+
+            // Same directory as the target, so the rename stays within one filesystem.
+            val temp = File(target.parentFile, "${target.name}.tmp")
+            temp.writeText(GameRemapConfig.toJson(config))
+
+            // renameTo will not overwrite on some filesystems, so clear the way first. The window
+            // between delete and rename is why the temp file is written in full beforehand.
+            if (target.exists()) {
+                target.delete()
+            }
+
+            if (!temp.renameTo(target)) {
+                temp.delete()
+                error("Could not rename ${temp.name} into place")
+            }
+            true
+        }.getOrDefault(false)
+    }
+
+    /** Removing a config is how "reset to defaults" is expressed — no config means defaults. */
+    fun delete(
+        systemId: String,
+        gameFileName: String,
+    ): Boolean = runCatching { configFile(systemId, gameFileName).delete() }.getOrDefault(false)
+
+    /**
+     * Copies another game's config, for the "copy from another game" action. Viewport comes along
+     * with it, since a layout that suited one game usually suits the next on the same system.
+     */
+    fun copy(
+        fromSystemId: String,
+        fromGameFileName: String,
+        toSystemId: String,
+        toGameFileName: String,
+    ): Boolean {
+        val source = load(fromSystemId, fromGameFileName) ?: return false
+        return save(toSystemId, toGameFileName, source)
+    }
+}
