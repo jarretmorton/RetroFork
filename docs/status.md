@@ -209,11 +209,19 @@ dropped into the saves tree:
 48.5 seconds against ~2 s for the kilobyte saves, then convergence on the second sync — so the
 `fileSystemInfo` PATCH lands correctly after a resumable upload too, which was the real risk.
 
-**Caveat: this is strong evidence, not proof.** `upload()` chose its branch silently, so nothing
-in the log states the file size or which path ran. Fixed afterwards — `upload()` now logs
-`"Uploading <path> (<n> bytes) via resumable upload session | simple PUT"`. A re-test on build 51
-or later is definitive; until then treat the chunked path as very likely working rather than
-confirmed.
+**Confirmed by the file size: `Chunk test` is 32.43 MB** (Files app screenshot), which is 8x the
+4 MB `SIMPLE_UPLOAD_LIMIT`. So the resumable branch definitely ran: roughly ten 3.2 MiB chunks,
+and 48.5 s for 32 MB is about 670 KB/s — a sane mobile rate.
+
+That closes the last unverified path in Phase 2. Proven end to end:
+`createUploadSession`, the 320 KiB-multiple chunk loop across ~10 chunks, and — via convergence
+to `NOTHING` — the `fileSystemInfo` PATCH applying correctly *after* a resumable upload, which is
+the part the chunked path does separately and could have silently skipped.
+
+The log itself could not show this at the time: `upload()` picked its branch silently, so the
+size had to come from a screenshot. Now fixed — it logs
+`"Uploading <path> (<n> bytes) via resumable upload session | simple PUT"`, so any future check is
+one line rather than an inference from timings.
 
 ### What it took to get sign-in working
 
