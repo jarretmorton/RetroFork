@@ -11,10 +11,12 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.Button
@@ -23,7 +25,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -268,6 +269,7 @@ class ControllerProbeActivity : ComponentActivity() {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun ProbeScreen(
     revision: Int,
@@ -277,7 +279,15 @@ private fun ProbeScreen(
     onClear: () -> Unit,
     onClose: () -> Unit,
 ) {
-    Column(modifier = Modifier.fillMaxSize().padding(16.dp)) {
+    // safeDrawingPadding, not a plain padding: from Android 15 the system draws activities
+    // edge-to-edge, so without this the title sits underneath the status bar clock.
+    Column(
+        modifier =
+            Modifier
+                .fillMaxSize()
+                .safeDrawingPadding()
+                .padding(16.dp),
+    ) {
         Text(
             text = stringResource(id = R.string.probe_title),
             style = MaterialTheme.typography.titleLarge,
@@ -288,9 +298,13 @@ private fun ProbeScreen(
             modifier = Modifier.padding(top = 8.dp),
         )
 
-        Row(
+        // FlowRow, not Row: four buttons do not fit one line on a phone, and a Row squeezes the
+        // last one until its label wraps mid-word. One filled primary and three matching
+        // outlined secondaries, rather than three different button styles.
+        FlowRow(
             modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Button(onClick = onShare) {
                 Text(text = stringResource(id = R.string.probe_share))
@@ -298,10 +312,10 @@ private fun ProbeScreen(
             OutlinedButton(onClick = onSave) {
                 Text(text = stringResource(id = R.string.probe_save))
             }
-            TextButton(onClick = onClear) {
+            OutlinedButton(onClick = onClear) {
                 Text(text = stringResource(id = R.string.probe_clear))
             }
-            TextButton(onClick = onClose) {
+            OutlinedButton(onClick = onClose) {
                 Text(text = stringResource(id = R.string.probe_close))
             }
         }

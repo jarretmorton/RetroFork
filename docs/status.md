@@ -11,29 +11,86 @@
 
 **Phase 2 — OneDrive sync — DONE**, fully verified on device at Gate 5 (saves, states and
 configs all converge against real Graph).
-**Phase 3a — controller probe — BUILT**, waiting on **[HUMAN GATE 6]**.
+**Phase 3a — controller probe — DONE**, Gate 6 passed; capture in `docs/taco-buttons.json`.
+Phase 3b/3c (config schema, resolver, remap UI) is next and is unblocked.
 Phases 0 and 1 are done (Phase 0 minus the emulator smoke test, see the BLOCKED section).
-Gates 0, 1, 2, 3, 4 and 5 all passed.
+Gates 0, 1, 2, 3, 4, 5 and 6 all passed.
+
+## Gate 6 outcome (2026-08-01, build 0.33) — PASS
+
+Capture committed as `docs/taco-buttons.json`. Four findings, two of which change the plan.
+
+### 1. One InputDevice, not several
+
+`GameSir-Pocket 1`, descriptor `6d1abd6f295aa0f51168ff5c50da54a50563eaca`, vendor `13623`
+(0x3537), product `4402`, sources `gamepad|joystick|keyboard`. Every key and axis in the run came
+from that single descriptor. **The resolver does not need to merge across descriptors** — the
+other nine devices in the capture are the phone's own (touchscreen, e-pen, power key, and so on).
+Keep keying config off `descriptor`: it is stable across reconnects in a way `deviceId` is not.
+
+### 2. The D-pad is the left stick — and that breaks N64
+
+Presses produced `AXIS_X` / `AXIS_Y` at exactly ±1.0. **No `AXIS_HAT_X/Y` rows and no
+`KEYCODE_DPAD_*`**, even though the device advertises both HAT axes. So the D-pad is a digital
+switch wired onto the analog stick axes.
+
+`GameViewModelInput` branches on `ControllerConfig.mergeDPADAndLeftStickEvents`:
+
+- **merge = true** (21 configs: NES, SNES, GB, GBA, Genesis, PSX_STANDARD, MAME, …) —
+  `sendMergedMotionEvents` takes `max(|HAT|, |X|)` and sends it to *both* `MOTION_SOURCE_DPAD`
+  and `MOTION_SOURCE_ANALOG_LEFT`. The Taco's D-pad works.
+- **merge = false** (6 configs: **N64**, PSX_DUALSHOCK, PSP, DESMUME, DOS_AUTO, NINTENDO_3DS) —
+  `sendSeparateMotionEvents` routes HAT→DPAD and X/Y→ANALOG_LEFT only. The Taco never emits HAT,
+  so **its D-pad drives the analog stick and the digital D-pad reads as dead** on those systems.
+
+This inverts PLAN.md 3b's premise. The plan assumed a stick-less pad needs *synthetic analog*
+targets; in fact the analog stick is what it already has, and what is missing is a digital D-pad
+on exactly the systems the plan cared about. Phase 3c needs a `DPAD_FROM_LEFT_STICK` synthesis
+(threshold the X/Y axes into the four D-pad directions) rather than — or as well as — the
+`ANALOG_*` targets. **Predicted, not yet observed:** the D-pad should already fail on Mario Kart
+64 with the current build. Cheap to confirm, and worth confirming before building the fix.
+
+### 3. Triggers report three times each
+
+Left trigger emits `KEYCODE_BUTTON_L2` **and** `AXIS_LTRIGGER` **and** `AXIS_BRAKE`; the right
+emits `KEYCODE_BUTTON_R2`, `AXIS_RTRIGGER`, `AXIS_GAS`. Upstream `InputClassGamePad.AXES_MAP`
+already folds `AXIS_LTRIGGER`/`AXIS_BRAKE`→L2 and `AXIS_RTRIGGER`/`AXIS_THROTTLE`→R2, so the
+duplication is handled — but note it maps `AXIS_THROTTLE` (19) and the Taco sends `AXIS_GAS` (22),
+which is unmapped. Harmless today because `AXIS_RTRIGGER` covers it. The per-game resolver must
+not bind these axes independently or one pull will fire L2 three times.
+
+### 4. Menu and Home are the opposite of what the plan expected
+
+Exactly one key arrived after START: `KEYCODE_BUTTON_MODE` (110), scanCode **316**. 316 is Linux
+`BTN_MODE`, the standard guide/home button. Combined with the observation that Menu appeared to
+do nothing while Home "registered like any other button":
+
+- **Home → `KEYCODE_BUTTON_MODE`, fully mappable.** It is *not* `KEYCODE_HOME`, so the OS does
+  not intercept it and it does not jump to the launcher. This is the natural home for
+  `ACTION_OPEN_MENU`.
+- **Menu → nothing capturable.** No key event, no axis. Most likely a device-local function
+  (mode switch / pairing) that never reaches HID. Exclude it from the remap UI with a note.
+
+PLAN.md predicted the reverse. No accessibility-service workaround is needed or wanted; there is
+simply nothing to bind for Menu.
+
+### Probe UI fixes from the same run
+
+- The title rendered under the status-bar clock — Android 15+ draws activities edge-to-edge and
+  the activity applied no insets. Fixed with `safeDrawingPadding()`.
+- Four buttons did not fit one line, wrapping "Close" mid-word, and used three different button
+  styles. Now a `FlowRow` with one filled primary and three matching outlined secondaries.
 
 ## Where the human picks up
 
-**[HUMAN GATE 6] — Pocket Taco button probe.** Everything else is unblocked and waiting on it:
-the config schema, the resolver and the remap UI all key off what the probe reports.
+**Gate 6 is passed** — see the outcome above. Nothing is blocking Phase 3b/3c, which is being
+built now against the capture.
 
-1. Install **build 32 or later** (run 32, `c058b738` — the first green probe build), pair the Taco.
-   Builds 29–31 either failed to compile or carried the axis-rearm bug; do not probe on those.
-2. **Settings → Input → Controller probe.**
-3. Press, ~2s apart: D-pad ↑ ↓ ← →, A, B, X, Y, L1, L2, R1, R2, Select, Start, **Menu**, **Home**.
-4. Note what **Home** does — if it jumps to the launcher, the OS ate it and it is unmappable.
-   That is an expected outcome, not a failure.
-5. **Share capture** → send `taco-buttons.json` into the session.
-
-The screen consumes every key it can reach, so hardware Back will not leave it — use **Close**.
-Triggers and D-pads often arrive as axes rather than key codes; the probe records both, so a
-button that produces an `AXIS_…` row is working, not broken.
-
-What the capture answers: whether the Taco enumerates as one `InputDevice` or several (the
-resolver must merge across every descriptor), and which of Menu/Home are capturable at all.
+One cheap confirmation worth doing whenever convenient, because it decides how much of 3c is
+needed: **load Mario Kart 64 and try the D-pad.** Finding 2 predicts it is dead (the Taco's
+D-pad drives the analog stick, and N64 is a `merge = false` config). If steering works via the
+D-pad anyway, that prediction is wrong and the `DPAD_FROM_LEFT_STICK` synthesis is unnecessary.
+Either answer is useful; the analog stick should work on N64 either way.
 
 ## Gate 5 outcome (2026-08-01, build 0.23) — PASS
 
@@ -292,7 +349,7 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
 - [x] **[HUMAN GATE 3] — PASS**, migration verified empty-to-empty (see "Gate 3 outcome").
 - [x] **[HUMAN GATE 4] — PASS**, Azure app registered (see "Phase 2 decision").
 - [x] **[HUMAN GATE 5] — PASS**, sync verified on device (see "Gate 5 outcome").
-- [ ] **[HUMAN GATE 6]** — the Pocket Taco probe run. See "Where the human picks up".
+- [x] **[HUMAN GATE 6] — PASS**, probe run captured (see "Gate 6 outcome").
 - [ ] Phase 3b/3c — config schema, per-game override resolver, remap UI. All of it waits on
       the capture from Gate 6.
 
@@ -475,4 +532,4 @@ Nothing here blocks Gate 1 or Gate 2 — the build pipeline itself is green and 
   human's call, or at least a look at the KVM check output.
 - **Chunked upload** (>4 MB) has never run against real Graph — see the states-sync section.
   Not blocking; revisit when a PSP-class system is added.
-- Nothing else blocking. Phase 3 opens with [HUMAN GATE 6], the Pocket Taco probe.
+- Nothing else blocking. Gate 6 is passed; Phase 3b/3c is in progress.

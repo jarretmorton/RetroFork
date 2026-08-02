@@ -1,0 +1,326 @@
+{
+    "app": "0.33-debug",
+    "device": "samsung SM-S938U",
+    "androidRelease": "16",
+    "devices": [
+        {
+            "descriptor": "a718a782d34bc767f4689c232d64d527998ea7fd",
+            "name": "Virtual",
+            "deviceId": -1,
+            "vendorId": 0,
+            "productId": 0,
+            "sources": [
+                "dpad",
+                "keyboard"
+            ],
+            "motionAxes": [
+            ]
+        },
+        {
+            "descriptor": "485d69228e24f5e46da1598745890b214130dbc4",
+            "name": "gpio-keys",
+            "deviceId": 2,
+            "vendorId": 1,
+            "productId": 1,
+            "sources": [
+                "keyboard"
+            ],
+            "motionAxes": [
+            ]
+        },
+        {
+            "descriptor": "39f0cc2fda6f8287fd99ffa0db53ae80f4837e18",
+            "name": "pmic_pwrkey",
+            "deviceId": 3,
+            "vendorId": 0,
+            "productId": 0,
+            "sources": [
+                "keyboard"
+            ],
+            "motionAxes": [
+            ]
+        },
+        {
+            "descriptor": "653e1ca6257fe659881d6f71b799cb02b0d69ace",
+            "name": "pmic_resin",
+            "deviceId": 4,
+            "vendorId": 0,
+            "productId": 0,
+            "sources": [
+                "keyboard"
+            ],
+            "motionAxes": [
+            ]
+        },
+        {
+            "descriptor": "5a992b125b028d8005f2be21d193b9e73694f332",
+            "name": "certify_hall",
+            "deviceId": 5,
+            "vendorId": 0,
+            "productId": 0,
+            "sources": [
+            ],
+            "motionAxes": [
+            ]
+        },
+        {
+            "descriptor": "0fa9d3d0d40f7f5b316320876742e00ad5eb1ba9",
+            "name": "sec_touchscreen",
+            "deviceId": 6,
+            "vendorId": 0,
+            "productId": 0,
+            "sources": [
+                "keyboard",
+                "touchscreen"
+            ],
+            "motionAxes": [
+                "AXIS_X",
+                "AXIS_Y",
+                "AXIS_PRESSURE",
+                "AXIS_SIZE",
+                "AXIS_TOUCH_MAJOR",
+                "AXIS_TOUCH_MINOR",
+                "AXIS_TOOL_MAJOR",
+                "AXIS_TOOL_MINOR"
+            ]
+        },
+        {
+            "descriptor": "6bb78087f323d376bc537679f3f2a4c034fb4659",
+            "name": "sec_touchpad",
+            "deviceId": 7,
+            "vendorId": 0,
+            "productId": 0,
+            "sources": [
+                "keyboard",
+                "mouse"
+            ],
+            "motionAxes": [
+                "AXIS_PRESSURE",
+                "AXIS_X",
+                "AXIS_Y",
+                "AXIS_GESTURE_X_OFFSET",
+                "AXIS_GESTURE_Y_OFFSET"
+            ]
+        },
+        {
+            "descriptor": "387b9450cbaf197fbdf68f44b021c3571dec90fd",
+            "name": "akm-digital-hall",
+            "deviceId": 8,
+            "vendorId": 0,
+            "productId": 0,
+            "sources": [
+            ],
+            "motionAxes": [
+                "AXIS_SCROLL"
+            ]
+        },
+        {
+            "descriptor": "8d3a4578bc04c65b36fda3518c1104ce811ed68e",
+            "name": "sec_e-pen",
+            "deviceId": 9,
+            "vendorId": 0,
+            "productId": 0,
+            "sources": [
+                "keyboard",
+                "touchscreen",
+                "stylus"
+            ],
+            "motionAxes": [
+                "AXIS_X",
+                "AXIS_Y",
+                "AXIS_PRESSURE",
+                "AXIS_ORIENTATION",
+                "AXIS_DISTANCE",
+                "AXIS_TILT"
+            ]
+        },
+        {
+            "descriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "name": "GameSir-Pocket 1",
+            "deviceId": 74,
+            "vendorId": 13623,
+            "productId": 4402,
+            "sources": [
+                "gamepad",
+                "joystick",
+                "keyboard"
+            ],
+            "motionAxes": [
+                "AXIS_HAT_Y",
+                "AXIS_LTRIGGER",
+                "AXIS_BRAKE",
+                "AXIS_RTRIGGER",
+                "AXIS_GAS",
+                "AXIS_Z",
+                "AXIS_Y",
+                "AXIS_HAT_X",
+                "AXIS_RZ",
+                "AXIS_X"
+            ]
+        }
+    ],
+    "keys": [
+        {
+            "order": 4,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "keyCode": 96,
+            "keyCodeName": "KEYCODE_BUTTON_A",
+            "scanCode": 304
+        },
+        {
+            "order": 5,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "keyCode": 97,
+            "keyCodeName": "KEYCODE_BUTTON_B",
+            "scanCode": 305
+        },
+        {
+            "order": 6,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "keyCode": 99,
+            "keyCodeName": "KEYCODE_BUTTON_X",
+            "scanCode": 307
+        },
+        {
+            "order": 7,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "keyCode": 100,
+            "keyCodeName": "KEYCODE_BUTTON_Y",
+            "scanCode": 308
+        },
+        {
+            "order": 8,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "keyCode": 104,
+            "keyCodeName": "KEYCODE_BUTTON_L2",
+            "scanCode": 312
+        },
+        {
+            "order": 11,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "keyCode": 102,
+            "keyCodeName": "KEYCODE_BUTTON_L1",
+            "scanCode": 310
+        },
+        {
+            "order": 12,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "keyCode": 103,
+            "keyCodeName": "KEYCODE_BUTTON_R1",
+            "scanCode": 311
+        },
+        {
+            "order": 13,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "keyCode": 105,
+            "keyCodeName": "KEYCODE_BUTTON_R2",
+            "scanCode": 313
+        },
+        {
+            "order": 16,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "keyCode": 109,
+            "keyCodeName": "KEYCODE_BUTTON_SELECT",
+            "scanCode": 314
+        },
+        {
+            "order": 17,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "keyCode": 108,
+            "keyCodeName": "KEYCODE_BUTTON_START",
+            "scanCode": 315
+        },
+        {
+            "order": 18,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "keyCode": 110,
+            "keyCodeName": "KEYCODE_BUTTON_MODE",
+            "scanCode": 316
+        }
+    ],
+    "axes": [
+        {
+            "order": 0,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "axis": 1,
+            "axisName": "AXIS_Y",
+            "direction": "negative",
+            "value": -1.0
+        },
+        {
+            "order": 1,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "axis": 1,
+            "axisName": "AXIS_Y",
+            "direction": "positive",
+            "value": 1.0
+        },
+        {
+            "order": 2,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "axis": 0,
+            "axisName": "AXIS_X",
+            "direction": "negative",
+            "value": -1.0
+        },
+        {
+            "order": 3,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "axis": 0,
+            "axisName": "AXIS_X",
+            "direction": "positive",
+            "value": 1.0
+        },
+        {
+            "order": 9,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "axis": 17,
+            "axisName": "AXIS_LTRIGGER",
+            "direction": "positive",
+            "value": 1.0
+        },
+        {
+            "order": 10,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "axis": 23,
+            "axisName": "AXIS_BRAKE",
+            "direction": "positive",
+            "value": 1.0
+        },
+        {
+            "order": 14,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "axis": 18,
+            "axisName": "AXIS_RTRIGGER",
+            "direction": "positive",
+            "value": 1.0
+        },
+        {
+            "order": 15,
+            "deviceDescriptor": "6d1abd6f295aa0f51168ff5c50da54a50563eaca",
+            "deviceName": "GameSir-Pocket 1",
+            "axis": 22,
+            "axisName": "AXIS_GAS",
+            "direction": "positive",
+            "value": 1.0
+        }
+    ]
+}
