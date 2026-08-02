@@ -121,7 +121,7 @@
     <string name="diagnostics_share">Share log</string>
     <string name="diagnostics_copy">Copy</string>
     <string name="probe_title">Controller probe</string>
-    <string name="probe_instructions">Press each button on the controller, about two seconds apart. Every press is listed below with its key code, scan code and the input device it came from. Buttons the system reserves — Home in particular — will not appear here; note what they do instead. Hardware keys cannot leave this screen, so use Close.</string>
+    <string name="probe_instructions">First set your controller\'s companion app back to defaults — any button-swap options there remap the pad before Android sees it, and the capture cannot tell.\n\nThen press each button, about two seconds apart. Every press is listed below with its key code, scan code and the input device it came from. Buttons the system reserves will not appear here; note what they do instead. Hardware keys cannot leave this screen, so use Close.</string>
     <string name="probe_waiting">Waiting for a button press…</string>
     <string name="probe_count">Revision %1$d · %2$d events captured</string>
     <string name="probe_share">Share capture</string>
