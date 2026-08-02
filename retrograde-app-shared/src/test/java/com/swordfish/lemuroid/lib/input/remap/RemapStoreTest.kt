@@ -135,4 +135,34 @@ class RemapStoreTest {
 
         assertEquals("RETRO_B", loaded?.devices?.get("taco")?.bindings?.get("KEYCODE_BUTTON_A"))
     }
+
+    @Test
+    fun `listConfigured finds every config in the tree, sorted`() {
+        store.save("snes", "Super Mario World.smc", config)
+        store.save("n64", "Mario Kart 64.n64", config)
+        store.save("snes", "Super Metroid.smc", config)
+
+        assertEquals(
+            listOf(
+                RemapStore.ConfiguredGame("n64", "Mario Kart 64.n64"),
+                RemapStore.ConfiguredGame("snes", "Super Mario World.smc"),
+                RemapStore.ConfiguredGame("snes", "Super Metroid.smc"),
+            ),
+            store.listConfigured(),
+        )
+    }
+
+    @Test
+    fun `listConfigured is empty when nothing is configured`() {
+        assertTrue(store.listConfigured().isEmpty())
+    }
+
+    @Test
+    fun `listConfigured ignores unrelated files in the tree`() {
+        store.save("snes", "Super Mario World.smc", config)
+        File(root, "snes").resolve("notes.txt").writeText("hello")
+        File(root, "loose.remap.json").writeText("{}")
+
+        assertEquals(listOf(RemapStore.ConfiguredGame("snes", "Super Mario World.smc")), store.listConfigured())
+    }
 }

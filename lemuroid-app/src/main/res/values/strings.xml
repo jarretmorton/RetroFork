@@ -120,6 +120,12 @@
     <string name="diagnostics_summary">Build %1$s.\nLogs and crash reports are written to %2$s, and can also be opened from the Files app.</string>
     <string name="diagnostics_share">Share log</string>
     <string name="diagnostics_copy">Copy</string>
+    <string name="game_menu_controls">Controls for this game</string>
+    <string name="game_menu_controls_summary">Tap a function, then press the button you want it on. Saved to this game\'s config file, which you can also edit by hand.</string>
+    <string name="game_menu_controls_reset">Reset to defaults</string>
+    <string name="game_menu_controls_cancel">Cancel</string>
+    <string name="game_menu_controls_press_a_button">Press a button…</string>
+    <string name="game_menu_controls_unassigned">—</string>
     <string name="probe_title">Controller probe</string>
     <string name="probe_instructions">First set your controller\'s companion app back to defaults — any button-swap options there remap the pad before Android sees it, and the capture cannot tell.\n\nThen press each button, about two seconds apart. Every press is listed below with its key code, scan code and the input device it came from. Buttons the system reserves will not appear here; note what they do instead. Hardware keys cannot leave this screen, so use Close.</string>
     <string name="probe_waiting">Waiting for a button press…</string>

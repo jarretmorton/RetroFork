@@ -141,6 +141,17 @@ fun GameMenuHomeScreen(
             },
         )
 
+        LemuroidSettingsMenuLink(
+            title = { Text(text = stringResource(id = R.string.game_menu_controls)) },
+            icon = {
+                Icon(
+                    painterResource(R.drawable.ic_menu_settings),
+                    contentDescription = stringResource(id = R.string.game_menu_controls),
+                )
+            },
+            onClick = { navController.navigateToRoute(GameMenuRoute.CONTROLS) },
+        )
+
         if (gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) {
             LemuroidSettingsMenuLink(
                 title = { Text(text = stringResource(id = R.string.game_menu_settings)) },

@@ -63,6 +63,34 @@ class RemapStore(private val configsRoot: File) {
         }.getOrDefault(false)
     }
 
+    /**
+     * Every game that already has a config, for the "copy from another game" picker.
+     *
+     * Reads the tree rather than an index: the whole point of the visible `Emulation/` layout is
+     * that a file dropped in by hand, or arriving over sync, is as real as one the app wrote.
+     */
+    fun listConfigured(): List<ConfiguredGame> =
+        configsRoot.listFiles()
+            .orEmpty()
+            .filter { it.isDirectory }
+            .flatMap { systemDir ->
+                systemDir.listFiles()
+                    .orEmpty()
+                    .filter { it.isFile && it.name.endsWith(GameRemapConfig.FILE_SUFFIX) }
+                    .map {
+                        ConfiguredGame(
+                            systemId = systemDir.name,
+                            gameFileName = it.name.removeSuffix(GameRemapConfig.FILE_SUFFIX),
+                        )
+                    }
+            }
+            .sortedWith(compareBy({ it.systemId }, { it.gameFileName }))
+
+    data class ConfiguredGame(
+        val systemId: String,
+        val gameFileName: String,
+    )
+
     /** Removing a config is how "reset to defaults" is expressed — no config means defaults. */
     fun delete(
         systemId: String,

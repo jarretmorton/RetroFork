@@ -1,0 +1,181 @@
+package com.swordfish.lemuroid.app.mobile.feature.gamemenu.controls
+
+import android.view.InputDevice
+import android.view.KeyEvent
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Divider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.lib.input.remap.DeviceRemap
+import com.swordfish.lemuroid.lib.input.remap.GameRemapConfig
+import com.swordfish.lemuroid.lib.input.remap.RemapStore
+import com.swordfish.lemuroid.lib.input.remap.RemapTarget
+
+/**
+ * Per-game controls, edited from inside the game menu with the pad in hand.
+ *
+ * Press-to-assign rather than pick-from-a-list: the controller is already being held, and asking
+ * which physical button someone means is exactly the question a press answers unambiguously. It
+ * also sidesteps having to name buttons, which is where a pad's printed labels and its key codes
+ * can disagree.
+ *
+ * Writes straight to `Emulation/configs/`, so the file is the source of truth and a hand edit is
+ * equivalent to anything done here.
+ */
+@Composable
+fun GameMenuControlsScreen(
+    systemId: String,
+    gameFileName: String,
+    store: RemapStore,
+    requestKeyCapture: ((KeyEvent) -> Unit) -> Unit,
+    cancelKeyCapture: () -> Unit,
+) {
+    var config by remember {
+        mutableStateOf(store.load(systemId, gameFileName) ?: GameRemapConfig())
+    }
+    var awaiting by remember { mutableStateOf<RemapTarget?>(null) }
+
+    // Whichever pad is attached. Bindings are keyed by descriptor, which survives reconnects
+    // where the numeric device id does not.
+    val descriptor = remember { connectedGamePadDescriptor() }
+
+    fun persist(updated: GameRemapConfig) {
+        config = updated
+        store.save(systemId, gameFileName, updated)
+    }
+
+    fun bind(
+        target: RemapTarget,
+        event: KeyEvent,
+    ) {
+        val key = KeyEvent.keyCodeToString(event.keyCode)
+        val deviceKey = event.device?.descriptor ?: descriptor ?: return
+        val existing = config.devices[deviceKey] ?: DeviceRemap()
+
+        // One physical button drives one target, so assigning it here removes it from wherever
+        // it was. Leaving both would make the button fire two things at once.
+        val bindings =
+            existing.bindings
+                .filterValues { it != target.name }
+                .plus(key to target.name)
+
+        persist(config.copy(devices = config.devices + (deviceKey to existing.copy(bindings = bindings))))
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(R.string.game_menu_controls_summary),
+            style = MaterialTheme.typography.bodySmall,
+            modifier = Modifier.padding(16.dp),
+        )
+
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(4.dp),
+        ) {
+            TextButton(onClick = {
+                cancelKeyCapture()
+                awaiting = null
+                store.delete(systemId, gameFileName)
+                config = GameRemapConfig()
+            }) {
+                Text(stringResource(R.string.game_menu_controls_reset))
+            }
+
+            if (awaiting != null) {
+                TextButton(onClick = {
+                    cancelKeyCapture()
+                    awaiting = null
+                }) {
+                    Text(stringResource(R.string.game_menu_controls_cancel))
+                }
+            }
+        }
+
+        Divider()
+
+        LazyColumn(modifier = Modifier.fillMaxWidth()) {
+            items(ASSIGNABLE_TARGETS, key = { it.name }) { target ->
+                val boundKeys =
+                    descriptor
+                        ?.let { config.devices[it] }
+                        ?.bindings
+                        ?.filterValues { it == target.name }
+                        ?.keys
+                        ?.joinToString { it.removePrefix("KEYCODE_") }
+                        .orEmpty()
+
+                TargetRow(
+                    label = target.name,
+                    bound = boundKeys,
+                    isAwaiting = awaiting == target,
+                    onClick = {
+                        awaiting = target
+                        requestKeyCapture { event ->
+                            bind(target, event)
+                            awaiting = null
+                        }
+                    },
+                )
+                Divider()
+            }
+        }
+    }
+}
+
+@Composable
+private fun TargetRow(
+    label: String,
+    bound: String,
+    isAwaiting: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onClick).padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(text = label, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            text =
+                when {
+                    isAwaiting -> stringResource(R.string.game_menu_controls_press_a_button)
+                    bound.isEmpty() -> stringResource(R.string.game_menu_controls_unassigned)
+                    else -> bound
+                },
+            style = MaterialTheme.typography.labelMedium,
+        )
+    }
+}
+
+/**
+ * `UNBOUND` is excluded: it is what the config stores for a deliberately dead button, not
+ * something a user assigns a key to.
+ */
+private val ASSIGNABLE_TARGETS: List<RemapTarget> =
+    RemapTarget.entries.filter { it != RemapTarget.UNBOUND }
+
+private fun connectedGamePadDescriptor(): String? =
+    InputDevice.getDeviceIds()
+        .map { InputDevice.getDevice(it) }
+        .filterNotNull()
+        .firstOrNull { it.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD }
+        ?.descriptor

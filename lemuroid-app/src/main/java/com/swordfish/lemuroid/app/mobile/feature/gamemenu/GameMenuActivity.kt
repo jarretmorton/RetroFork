@@ -43,6 +43,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.gamemenu.controls.GameMenuControlsScreen
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCoreOptionsScreen
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCoreOptionsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.states.GameMenuStatesScreen
@@ -53,10 +54,12 @@ import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.common.kotlin.serializable
 import com.swordfish.lemuroid.lib.android.RetrogradeComponentActivity
+import com.swordfish.lemuroid.lib.input.remap.RemapStore
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.lemuroid.lib.saves.StatesPreviewManager
+import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import com.swordfish.touchinput.radial.sensors.TiltConfiguration
 import java.security.InvalidParameterException
 import javax.inject.Inject
@@ -219,6 +222,15 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                             },
                         )
                     }
+                    composable(GameMenuRoute.CONTROLS) {
+                        GameMenuControlsScreen(
+                            systemId = gameMenuRequest.game.systemId,
+                            gameFileName = gameMenuRequest.game.fileName,
+                            store = RemapStore(DirectoriesManager(applicationContext).getConfigsDirectory()),
+                            requestKeyCapture = { pendingKeyCapture = it },
+                            cancelKeyCapture = { pendingKeyCapture = null },
+                        )
+                    }
                     composable(GameMenuRoute.OPTIONS) {
                         GameMenuCoreOptionsScreen(
                             viewModel(
@@ -259,6 +271,13 @@ class GameMenuActivity : RetrogradeComponentActivity() {
     }
 
     /**
+     * Set while the controls screen is waiting for the user to press a button to assign. Takes
+     * priority over everything else, including the close-on-Home behaviour — otherwise Home could
+     * not be assigned to anything, and it is the one button most worth assigning.
+     */
+    private var pendingKeyCapture: ((KeyEvent) -> Unit)? = null
+
+    /**
      * The pad button that opened this menu closes it again.
      *
      * Without this the menu consumes nothing, so a second press falls through to the framework —
@@ -267,6 +286,16 @@ class GameMenuActivity : RetrogradeComponentActivity() {
      * can land here, and closing on UP would make the menu shut the instant it appeared.
      */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        pendingKeyCapture?.let { capture ->
+            // Assign on press, and swallow the matching release so it cannot be read as a second
+            // assignment against whatever the user selects next.
+            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+                pendingKeyCapture = null
+                capture(event)
+            }
+            return true
+        }
+
         if (event.keyCode == KeyEvent.KEYCODE_BUTTON_MODE) {
             if (event.action == KeyEvent.ACTION_DOWN) {
                 onResult { }
