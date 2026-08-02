@@ -173,7 +173,18 @@ has never run on hardware; only the unit-tested logic underneath it has.
 5. **N64 analog**, if you want it: add `"dpadDrivesLeftStick": true` to Mario Kart's config, or
    bind the D-pad to `ANALOG_LEFT_*`. Expect digital, full-deflection steering — that is the
    documented trade-off, not a bug.
-6. **Report per item**, plus the Diagnostics log if anything misfires. Unknown keys and targets
+6. **The D-pad synthesis check** (needs build **56 or later**, ~30 seconds). Settings → Input →
+   **Controller probe**, turn on the switch labelled *"Let the system also handle stick and D-pad
+   motion"*, press **Clear**, then press each D-pad direction once.
+   - **`AXIS_HAT_X/Y` rows only** → Android is not converting the hat into D-pad keys, so
+     controller navigation of the app (backlog B2a) has to synthesise them itself. Larger job.
+   - **`KEYCODE_DPAD_*` rows appear too** → the framework does the conversion, and B2a is mostly
+     adding focus targets and focus visuals. Smaller job.
+
+   Why the switch is needed: the probe normally *consumes* motion events, and Android only
+   synthesises D-pad keys from events an app leaves unhandled — so without it the answer is
+   always "no" regardless of the truth. Turn it back off afterwards; it is only for this check.
+7. **Report per item**, plus the Diagnostics log if anything misfires. Unknown keys and targets
    are logged as `Remap config: …`, which is where a typo shows up.
 
 Things most likely to be wrong, since they have never run on hardware: press-to-assign capture
