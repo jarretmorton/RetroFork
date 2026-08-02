@@ -163,19 +163,22 @@ jobs:
           path: '**/build/reports/tests/**'
           if-no-files-found: ignore
 
-      # Deliberately the last step: a session reading these logs can only fetch the tail, so a
-      # diagnostic placed early is unreadable. This settles whether the emulator smoke test can
-      # ever work here — without /dev/kvm the x86_64 emulator runs fully interpreted and will
-      # not boot in any usable time, whatever the AVD config.
-      - name: Runner hardware acceleration
-        if: always()
+  # A job of its own purely so its log is short enough to read in full from a session that can
+  # only fetch log tails — the same check buried in a longer job was drowned by Gradle's
+  # post-action output. Settles whether an emulator smoke test is possible here at all: without
+  # /dev/kvm the x86_64 emulator runs fully interpreted and never finishes booting, whatever the
+  # AVD config. Takes a few seconds and gates nothing.
+  runner-info:
+    name: Runner hardware acceleration
+    runs-on: ubuntu-latest
+    steps:
+      - name: Report virtualisation support
         run: |
-          echo "cpus:      $(nproc)"
-          echo "memory:    $(free -h | awk '/^Mem:/ {print $2}')"
+          echo "cpus:   $(nproc)"
+          echo "memory: $(free -h | awk '/^Mem:/ {print $2}')"
           if [ -e /dev/kvm ]; then
-            echo "kvm:       present"
-            ls -l /dev/kvm
-            echo "kvm-usable: $( [ -r /dev/kvm ] && [ -w /dev/kvm ] && echo yes || echo 'no (present but not accessible)' )"
+            echo "kvm:    PRESENT"
+            echo "usable: $( { [ -r /dev/kvm ] && [ -w /dev/kvm ]; } && echo yes || echo 'no - present but not accessible' )"
           else
-            echo "kvm:       ABSENT — hardware acceleration unavailable on this runner"
+            echo "kvm:    ABSENT - no hardware acceleration on this runner class"
           fi
