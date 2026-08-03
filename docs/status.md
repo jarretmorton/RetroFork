@@ -11,11 +11,13 @@
 
 **Phase 2 — OneDrive sync — DONE**, fully verified on device at Gate 5 (saves, states and
 configs all converge against real Graph).
-**Phase 3 — Pocket Taco input — CODE COMPLETE**, awaiting **[HUMAN GATE 7]**. Gate 6 passed
-with a native-defaults capture in `docs/taco-buttons.json`; 3b (schema, resolver, store) and 3c
-(input wiring, remap UI) are built and green in CI. First installable build: **53**.
-Phases 0 and 1 are done (Phase 0 minus the emulator smoke test, see the BLOCKED section).
-Gates 0, 1, 2, 3, 4, 5 and 6 all passed.
+**Phase 3 — Pocket Taco input — DONE**, verified on device at Gate 7.
+Phases 0, 1 and 2 are done (Phase 0 minus the emulator smoke test, closed as accepted).
+**Gates 0 through 7 have all passed.**
+
+Next: **Phase 4 — configurable viewport**, with backlog B2b (shift the UI up when the pad is
+attached) folded into it rather than treated as follow-on work — both are "reserve N pixels at
+the bottom" and designing them separately would mean building it twice.
 
 ## Gate 6 outcome (2026-08-01, build 0.33) — PASS
 
@@ -763,7 +765,25 @@ and it had no prior hardware coverage at all — it matters most because the Tac
 its D-pad emits HAT axes, so `ANALOG_*` bound to *buttons* is the only route to analog input that
 works in every game.
 
-Still open: item 5b (`dpadDrivesLeftStick`), item 6 (the D-pad synthesis check for backlog B2a).
+**Item 5b — `dpadDrivesLeftStick`. PASS** (2026-08-03). Flag added by hand to
+`n64/Star Fox 64.n64.remap.json`; the D-pad now flies the Arwing, which it does not do otherwise.
+Star Fox 64 was chosen deliberately: Mario Kart 64's D-pad already steers, so it could not have
+distinguished a working flag from a broken one — the same trap as the A/B swap.
+
+That confirms the design decision behind the flag: no new synthesis code, just a per-game override
+of `ControllerConfig.mergeDPADAndLeftStickEvents`, reusing the merged path 21 other systems
+already run through.
+
+### [HUMAN GATE 7] — PASS
+
+All of PLAN.md's Gate 7 requirements are met: two games hold different layouts independently, the
+in-game menu opens from the pad, and a hand-edited `remap.json` takes effect. Items 5a/5b were
+additional coverage of the analog paths and both pass.
+
+**Phase 3 is complete.**
+
+Item 6 (the D-pad synthesis check) is *not* a Phase 3 requirement — it was added to size backlog
+B2a, and remains outstanding as a ~30 second task whenever convenient.
 
 ## Gate 7, first attempt (2026-08-02, build 57) — the A/B no-op
 
