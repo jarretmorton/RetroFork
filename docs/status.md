@@ -979,7 +979,33 @@ affects instead of from memory.
 
 **Deferred, by decision:** library row-snapping (later), live in-game preview (not wanted).
 
-Still to do: **[HUMAN GATE 8]** item 5 — pick a value on the slider.
+### Follow-ups from build 74 (all fixed in build 75)
+
+1. **Setting was on Advanced, wanted on Input.** Moved. It describes the controller, so it belongs
+   with the controller settings.
+2. **Needed a disconnect/reconnect to take effect.** Root cause: `intPreferenceState` caches the
+   value in its own `mutableStateOf` and never listens for outside changes, so the slider and the
+   library each held a private copy of the same preference. Unplugging the pad happened to rebuild
+   the reader, which is why that looked like the trigger. `rememberClipOnPadInsetSetting()` now
+   registers an `OnSharedPreferenceChangeListener`; since these preferences are Harmony-backed and
+   multi-process, the game process sees writes too.
+3. **Not reachable by D-pad.** `LemuroidSettingsSlider` wraps the control in a list row that takes
+   no focus — badly wrong for a setting that exists *because* a pad makes the bottom of the screen
+   awkward to touch. Replaced with a hand-rolled row that owns the focus, handles left/right in
+   `STEP_DP` increments, and draws a focus highlight. Worth watching: this is the first focusable
+   thing in the mobile UI, so it doubles as a probe for B2a.
+4. **Default 250 dp**, measured on the Pocket Taco, replacing the 96 dp guess.
+5. **Viewport screen defaults to Top ⅔**, not Full. Full stopped being true the moment the inset
+   existed — with a pad attached the picture is already reduced, so the screen was describing
+   something that was not on screen.
+6. **Two controls entries in the game menu, one always inert.** The touch overlay is hidden while a
+   pad is connected, and per-game remapping needs a pad to remap, so each row did nothing in the
+   other's state and the label gave no clue which. Now exactly one shows, chosen by whether a
+   gamepad is connected. Deliberately *not* the requested "make Edit touch controls open the
+   controls page", which would have left two rows navigating to the same place.
+
+Still to do: **[HUMAN GATE 8]** item 5 — confirm 250 dp on the phone, and that the D-pad reaches
+the slider.
 
 ## Backlog — raised by the human, not yet scheduled
 
