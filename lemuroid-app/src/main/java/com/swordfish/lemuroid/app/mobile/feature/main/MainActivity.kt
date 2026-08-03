@@ -4,6 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.InputDevice
+import android.view.KeyEvent
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
@@ -111,6 +113,14 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
     private val reviewManager = ReviewManager()
 
+    /**
+     * Set from composition so [dispatchKeyEvent] can reach the back stack.
+     *
+     * Key events arrive at the activity, not at a composable, and a pad button that navigates has
+     * to know where it already is.
+     */
+    private var navController: NavHostController? = null
+
     private val mainViewModel: MainViewModel by viewModels {
         MainViewModel.Factory(applicationContext, saveSyncManager)
     }
@@ -133,8 +143,76 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         }
 
         setContent {
-            val navController = rememberNavController()
-            MainScreen(navController)
+            val controller = rememberNavController()
+            this.navController = controller
+            MainScreen(controller)
+        }
+    }
+
+    /**
+     * Pad buttons navigate; they never leave the app.
+     *
+     * Both offenders quit from the library: Home (`BUTTON_MODE`) was unhandled outside a game and
+     * fell through to the framework, and B arrives as `KEYCODE_BACK` from the pad, which at the
+     * root of the back stack finishes the activity. Neither is what you want from a device clipped
+     * to the phone — putting a controller down to reopen the app you were just in is absurd.
+     *
+     * Scoped to events from a gamepad. The phone's own back gesture still leaves the app, because
+     * that is the one exit every Android user relies on and breaking it would trap them.
+     */
+    override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (fromGamePad(event) && handleGamePadKey(event)) {
+            return true
+        }
+        return super.dispatchKeyEvent(event)
+    }
+
+    private fun fromGamePad(event: KeyEvent): Boolean {
+        val sources = event.device?.sources ?: return false
+        return sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD
+    }
+
+    /**
+     * @return whether the event was ours. Both halves of a press are swallowed together: consuming
+     *   only the down leaves the up to reach the framework, which is how the Home button used to
+     *   close the menu the instant it opened at Gate 6.
+     */
+    private fun handleGamePadKey(event: KeyEvent): Boolean {
+        val controller = navController ?: return false
+
+        return when (event.keyCode) {
+            KeyEvent.KEYCODE_BUTTON_MODE -> {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    toggleSettings(controller)
+                }
+                true
+            }
+
+            KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_B -> {
+                if (event.action == KeyEvent.ACTION_DOWN) {
+                    // Deliberately does nothing at the root rather than falling through: "no
+                    // button exits the app" is the whole point.
+                    controller.popBackStack()
+                }
+                true
+            }
+
+            else -> false
+        }
+    }
+
+    /** Home opens Settings, and opens it again to leave — symmetric with its behaviour in a game. */
+    private fun toggleSettings(controller: NavHostController) {
+        val current =
+            controller.currentBackStackEntry
+                ?.destination
+                ?.route
+                ?.let { MainRoute.findByRoute(it) }
+
+        if (current == MainRoute.SETTINGS || current?.parent == MainRoute.SETTINGS) {
+            controller.popBackStack(MainRoute.SETTINGS.route, true)
+        } else {
+            controller.navigateToRoute(MainRoute.SETTINGS)
         }
     }
 

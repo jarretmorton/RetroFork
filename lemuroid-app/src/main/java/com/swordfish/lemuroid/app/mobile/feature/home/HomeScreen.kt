@@ -8,14 +8,13 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -26,11 +25,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameCard
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.SnapRowsToTop
 import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
 import com.swordfish.lemuroid.common.displayDetailsSettingsScreen
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -96,86 +97,107 @@ private fun HomeScreen(
     onSetDirectoryClicked: () -> Unit,
     onGrantStorageAccessClicked: () -> Unit,
 ) {
-    Column(
-        modifier =
-            modifier
-                .verticalScroll(rememberScrollState())
-                .padding(top = 16.dp, bottom = 16.dp),
+    // A LazyColumn rather than a scrolling Column so the sections are addressable items, which is
+    // what makes snapping possible: with a clip-on pad the screen is short enough that Discover
+    // would otherwise sit half-visible below Recents and Favorites.
+    val listState = rememberLazyListState()
+    SnapRowsToTop(listState)
+
+    LazyColumn(
+        state = listState,
+        modifier = modifier.padding(top = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        AnimatedVisibility(state.showNoStorageAccessCard) {
-            HomeNotification(
-                titleId = R.string.home_storage_access_title,
-                messageId = R.string.home_storage_access_message,
-                actionId = R.string.home_storage_access_action,
-                onAction = onGrantStorageAccessClicked,
+        item {
+            AnimatedVisibility(state.showNoStorageAccessCard) {
+                HomeNotification(
+                    titleId = R.string.home_storage_access_title,
+                    messageId = R.string.home_storage_access_message,
+                    actionId = R.string.home_storage_access_action,
+                    onAction = onGrantStorageAccessClicked,
+                )
+            }
+        }
+        item {
+            AnimatedVisibility(state.showNoNotificationPermissionCard) {
+                HomeNotification(
+                    titleId = R.string.home_notification_title,
+                    messageId = R.string.home_notification_message,
+                    actionId = R.string.home_notification_action,
+                    onAction = onEnableNotificationsClicked,
+                )
+            }
+        }
+        item {
+            AnimatedVisibility(state.showNoGamesCard) {
+                HomeNotification(
+                    titleId = R.string.home_empty_title,
+                    messageId = R.string.home_empty_message,
+                    actionId = R.string.home_empty_action,
+                    onAction = onSetDirectoryClicked,
+                    enabled = !state.indexInProgress,
+                )
+            }
+        }
+        item {
+            AnimatedVisibility(state.showNoMicrophonePermissionCard) {
+                HomeNotification(
+                    titleId = R.string.home_microphone_title,
+                    messageId = R.string.home_microphone_message,
+                    actionId = R.string.home_microphone_action,
+                    onAction = onEnableMicrophoneClicked,
+                )
+            }
+        }
+        item {
+            AnimatedVisibility(state.showDesmumeDeprecatedCard) {
+                HomeNotification(
+                    titleId = R.string.home_notification_desmume_deprecated_title,
+                    messageId = R.string.home_notification_desmume_deprecated_message,
+                    actionId = R.string.home_notification_desmume_deprecated_action,
+                    onAction = onOpenCoreSelection,
+                )
+            }
+        }
+        item {
+            HomeRow(
+                stringResource(id = R.string.recent),
+                state.recentGames,
+                onGameClicked,
+                onGameLongClick,
             )
         }
-        AnimatedVisibility(state.showNoNotificationPermissionCard) {
-            HomeNotification(
-                titleId = R.string.home_notification_title,
-                messageId = R.string.home_notification_message,
-                actionId = R.string.home_notification_action,
-                onAction = onEnableNotificationsClicked,
+        item {
+            HomeRow(
+                stringResource(id = R.string.favorites),
+                state.favoritesGames,
+                onGameClicked,
+                onGameLongClick,
             )
         }
-        AnimatedVisibility(state.showNoGamesCard) {
-            HomeNotification(
-                titleId = R.string.home_empty_title,
-                messageId = R.string.home_empty_message,
-                actionId = R.string.home_empty_action,
-                onAction = onSetDirectoryClicked,
-                enabled = !state.indexInProgress,
+        item {
+            HomeRow(
+                stringResource(id = R.string.discover),
+                state.discoveryGames,
+                onGameClicked,
+                onGameLongClick,
             )
         }
-        AnimatedVisibility(state.showNoMicrophonePermissionCard) {
-            HomeNotification(
-                titleId = R.string.home_microphone_title,
-                messageId = R.string.home_microphone_message,
-                actionId = R.string.home_microphone_action,
-                onAction = onEnableMicrophoneClicked,
-            )
-        }
-        AnimatedVisibility(state.showDesmumeDeprecatedCard) {
-            HomeNotification(
-                titleId = R.string.home_notification_desmume_deprecated_title,
-                messageId = R.string.home_notification_desmume_deprecated_message,
-                actionId = R.string.home_notification_desmume_deprecated_action,
-                onAction = onOpenCoreSelection,
-            )
-        }
-        HomeRow(
-            stringResource(id = R.string.recent),
-            state.recentGames,
-            onGameClicked,
-            onGameLongClick,
-        )
-        HomeRow(
-            stringResource(id = R.string.favorites),
-            state.favoritesGames,
-            onGameClicked,
-            onGameLongClick,
-        )
-        HomeRow(
-            stringResource(id = R.string.discover),
-            state.discoveryGames,
-            onGameClicked,
-            onGameLongClick,
-        )
-        BuildStamp()
+        item { BuildStamp() }
     }
 }
 
 /** Shows which build is installed. Bug reports are worthless without it. */
 @Composable
-private fun ColumnScope.BuildStamp() {
+private fun BuildStamp() {
     Text(
         text = stringResource(id = R.string.home_build_stamp, BuildConfig.VERSION_NAME),
         style = MaterialTheme.typography.labelSmall,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
         modifier =
             Modifier
-                .align(Alignment.CenterHorizontally)
+                .fillMaxWidth()
                 .padding(top = 8.dp),
     )
 }
