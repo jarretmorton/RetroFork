@@ -157,8 +157,13 @@ class RemapResolverTest {
         )
     }
 
+    /**
+     * Defence in depth, not the primary guard. Since PLAN.md 5.2 a too-new file never gets past
+     * [GameRemapConfig.parse], so the resolver should not normally see one. Kept because the
+     * resolver also runs on configs built in memory, and a note costs nothing.
+     */
     @Test
-    fun `a newer config version loads with a note rather than being rejected`() {
+    fun `a newer config version reaching the resolver is noted rather than dropped`() {
         val config =
             GameRemapConfig(
                 version = GameRemapConfig.VERSION + 1,
@@ -167,7 +172,8 @@ class RemapResolverTest {
 
         val resolved = resolve(config)
 
-        // Still applied — refusing would strand a config synced from a newer build.
+        // Still applied at this layer: rejection is the store's job, and silently dropping
+        // bindings here would be the same invisible failure 5.2 exists to prevent.
         assertEquals(RemapTarget.RETRO_X, resolved.bindings[BUTTON_A])
         assertTrue(resolved.problems.any { it.contains("newer") })
     }

@@ -62,12 +62,12 @@ class GameRemapConfigTest {
     }
 
     @Test
-    fun `unknown fields from a newer version are ignored, not fatal`() {
+    fun `unknown fields at the current version are ignored, not fatal`() {
         val json =
             """
             {
-              "version": 2,
-              "somethingFromTheFuture": { "nested": true },
+              "version": 1,
+              "somethingUnrecognised": { "nested": true },
               "devices": { "abc": { "bindings": {}, "unknownDeviceField": 3 } }
             }
             """.trimIndent()
@@ -75,7 +75,30 @@ class GameRemapConfigTest {
         val config = GameRemapConfig.fromJsonOrNull(json)
 
         assertNotNull(config)
-        assertEquals(2, config!!.version)
+        assertEquals(1, config!!.version)
+    }
+
+    /**
+     * Replaces an earlier test that asserted the opposite, and the reversal is the point of
+     * PLAN.md 5.2.
+     *
+     * Tolerating a newer version looked generous — "do not strand a config from a future build" —
+     * but `ignoreUnknownKeys` means the newer file parses with its newer keys *dropped*. What
+     * loads is not what the file says, and nothing on screen distinguishes the two. A file that
+     * unbinds a button in a way this build cannot express would come back bound.
+     */
+    @Test
+    fun `a newer version is refused outright, since ignoring its keys would misread it`() {
+        val json =
+            """
+            {
+              "version": 2,
+              "somethingFromTheFuture": { "nested": true },
+              "devices": { "abc": { "bindings": {} } }
+            }
+            """.trimIndent()
+
+        assertNull(GameRemapConfig.fromJsonOrNull(json))
     }
 
     @Test
