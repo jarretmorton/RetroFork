@@ -1004,8 +1004,31 @@ affects instead of from memory.
    gamepad is connected. Deliberately *not* the requested "make Edit touch controls open the
    controls page", which would have left two rows navigating to the same place.
 
-Still to do: **[HUMAN GATE 8]** item 5 — confirm 250 dp on the phone, and that the D-pad reaches
-the slider.
+### [HUMAN GATE 8] — PASS (build 75)
+
+All six follow-ups confirmed on the phone: setting on the Input page, live while dragging, **D-pad
+reaches and drives the slider**, 250 dp and Top ⅔ both good as defaults, one controls entry.
+
+The D-pad result is the useful one beyond this feature. Focus, a focus visual and directional key
+handling all worked first try on the first focusable control the mobile UI has ever had — so B2a is
+repetition of a known-good pattern rather than an unknown.
+
+**Phase 4 is complete.**
+
+### Two more from build 75
+
+- **Slider hysteresis** — landed on different values going up versus coming down. Two causes, both
+  real: Material's `steps` counts stops *between* the endpoints, so `MAX_DP / STEP_DP` gave 41
+  intervals across 320 dp and put every stop at a fraction of a dp; `toInt()` then truncated, and
+  the float error differs by approach direction. Now `SLIDER_STEPS = MAX_DP / STEP_DP - 1` with
+  `STEP_DP = 10` (a divisor of both 320 and the 250 default, so the default sits *on* the grid),
+  and a `snap()` that is idempotent so a value cannot drift by being set twice.
+- **Asymmetric menu labels.** "Edit Controls" versus "Controls for this game" gave no clue which
+  did what. Now "On-screen controls" and "Controller buttons", with subtitles carrying the scope —
+  the touch layout is per-system, the remap is per-game, and that difference is worth stating since
+  mistaking one for the other cost three rounds at Gate 7.
+
+Still to do: **Phase 5 — hardening and final.**
 
 ## Backlog — raised by the human, not yet scheduled
 

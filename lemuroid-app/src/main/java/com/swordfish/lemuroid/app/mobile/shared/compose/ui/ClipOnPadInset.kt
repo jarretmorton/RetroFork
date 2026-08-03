@@ -41,8 +41,24 @@ object ClipOnPadInset {
 
     const val MAX_DP = 320
 
-    /** Coarse enough to drive with a thumb or a D-pad, fine enough to tune by eye. */
-    const val STEP_DP = 8
+    /**
+     * Coarse enough to drive with a thumb or a D-pad, fine enough to tune by eye — and a divisor
+     * of both [MAX_DP] and [DEFAULT_DP], so the default sits exactly on the grid rather than
+     * between two stops.
+     */
+    const val STEP_DP = 10
+
+    /**
+     * Intervals between the slider's endpoints. Material's `steps` counts the stops *between* the
+     * ends, so this is one less than the number of intervals — getting that wrong is what made the
+     * slider land on different values going up and coming down: with 41 intervals across 320dp the
+     * stops fell every 7.8dp, none of them whole numbers, and truncation then rounded each one
+     * differently depending on which side it was approached from.
+     */
+    const val SLIDER_STEPS = MAX_DP / STEP_DP - 1
+
+    /** The nearest stop. Idempotent, so a value never drifts by being set twice. */
+    fun snap(dp: Int): Int = (Math.round(dp.toFloat() / STEP_DP) * STEP_DP).coerceIn(0, MAX_DP)
 }
 
 /**

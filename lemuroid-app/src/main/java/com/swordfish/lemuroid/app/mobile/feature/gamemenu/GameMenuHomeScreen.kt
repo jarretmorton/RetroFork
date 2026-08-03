@@ -136,6 +136,7 @@ fun GameMenuHomeScreen(
         if (gamePadConnected()) {
             LemuroidSettingsMenuLink(
                 title = { Text(text = stringResource(id = R.string.game_menu_controls)) },
+                subtitle = { Text(text = stringResource(id = R.string.game_menu_controls_link_summary)) },
                 icon = {
                     Icon(
                         painterResource(R.drawable.ic_menu_controls),
@@ -147,6 +148,9 @@ fun GameMenuHomeScreen(
         } else {
             LemuroidSettingsMenuLink(
                 title = { Text(text = stringResource(id = R.string.game_menu_edit_touch_controls)) },
+                subtitle = {
+                    Text(text = stringResource(id = R.string.game_menu_edit_touch_controls_link_summary))
+                },
                 icon = {
                     Icon(
                         painterResource(R.drawable.ic_menu_controls),

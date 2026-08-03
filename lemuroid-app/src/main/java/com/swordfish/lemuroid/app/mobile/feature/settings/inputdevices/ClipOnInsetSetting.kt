@@ -27,6 +27,7 @@ import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ClipOnPadInset
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInsetSetting
+import kotlin.math.roundToInt
 
 /**
  * How much of the bottom of the screen a clipped-on controller covers — one value for the library,
@@ -47,7 +48,7 @@ fun ClipOnInsetSetting() {
     var focused by remember { mutableStateOf(false) }
 
     fun nudge(deltaDp: Int) {
-        value = (value + deltaDp).coerceIn(0, ClipOnPadInset.MAX_DP)
+        value = ClipOnPadInset.snap(value + deltaDp)
     }
 
     Column(
@@ -93,9 +94,11 @@ fun ClipOnInsetSetting() {
             // places to land on one control.
             modifier = Modifier.focusProperties { canFocus = false },
             value = value.toFloat(),
-            onValueChange = { value = it.toInt() },
+            // Snap rather than truncate: `toInt()` on a stop of 247.99998 gives 247, and the float
+            // error differs by drag direction, so the same thumb position produced two values.
+            onValueChange = { value = ClipOnPadInset.snap(it.roundToInt()) },
             valueRange = 0f..ClipOnPadInset.MAX_DP.toFloat(),
-            steps = ClipOnPadInset.MAX_DP / ClipOnPadInset.STEP_DP,
+            steps = ClipOnPadInset.SLIDER_STEPS,
         )
     }
 }
