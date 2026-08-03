@@ -846,7 +846,17 @@ editing against. No unit test would have caught it.
   `getEnabledInputDevices().map { it.isEmpty() }`, so the overlay hides whenever a pad is enabled.
   Verified by reading; confirm by eye at Gate 8.
 
-Still to do: B2b (the app-wide offset for the library UI) and **[HUMAN GATE 8]**.
+- **B2b — the app-wide inset.** `rememberClipOnPadAttached()` watches `InputManager` and the main
+  `Scaffold` reserves bottom padding while a clip-on pad is present. Reactive rather than a
+  setting: the pad clips on and off, and asking someone to toggle a preference to match hardware
+  they are holding would be absurd. Padding the scaffold rather than moving anything means every
+  screen inherits it and the bottom navigation bar stays reachable.
+
+  **`CLIP_ON_PAD_INSET` is a single 96dp constant, tuned by guess.** It wants to be adjustable,
+  but inventing a slider before there is a second pad to calibrate against would be guessing at a
+  range as well as a value. Gate 8 is where the number gets judged; expect to change it.
+
+Still to do: **[HUMAN GATE 8]**.
 
 ## Backlog — raised by the human, not yet scheduled
 

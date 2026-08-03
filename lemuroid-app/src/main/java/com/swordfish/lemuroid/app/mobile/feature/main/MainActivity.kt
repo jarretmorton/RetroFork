@@ -16,9 +16,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -51,6 +53,7 @@ import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
 import com.swordfish.lemuroid.app.mobile.feature.systems.MetaSystemsScreen
 import com.swordfish.lemuroid.app.mobile.feature.systems.MetaSystemsViewModel
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppTheme
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadAttached
 import com.swordfish.lemuroid.app.shared.GameInteractor
 import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
 import com.swordfish.lemuroid.app.shared.game.GameLauncher
@@ -182,7 +185,16 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     .collectAsState(MainViewModel.UiState())
                     .value
 
+            // A clip-on pad covers the bottom of the screen, so the library needs to end above
+            // it — not just gameplay. Reserved as scaffold padding rather than by moving anything,
+            // so every screen inherits it and the bottom navigation bar stays reachable.
+            val clipOnPadAttached by rememberClipOnPadAttached()
+
             Scaffold(
+                modifier =
+                    Modifier.padding(
+                        bottom = if (clipOnPadAttached) CLIP_ON_PAD_INSET else 0.dp,
+                    ),
                 topBar = {
                     MainTopBar(
                         currentRoute = currentRoute,
@@ -440,3 +452,12 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         }
     }
 }
+
+/**
+ * How much of the bottom of the screen a clip-on pad covers.
+ *
+ * A single constant for now, tuned for the Pocket Taco. It wants to become an adjustable setting
+ * once there is a second pad to compare against — guessing at a range before then would be
+ * inventing a slider nobody can calibrate.
+ */
+private val CLIP_ON_PAD_INSET = 96.dp
