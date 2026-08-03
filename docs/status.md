@@ -950,21 +950,36 @@ the settings screens and the game menu**, so the whole app agrees on where the p
 `CLIP_ON_PAD_INSET` is a private constant in `MainActivity` and `GameMenuActivity` knows nothing
 about it.
 
-**Proposed shape, not yet built:**
+**Built 2026-08-03.** One global inset, `pref_key_clip_on_inset`, a slider in Settings → Input,
+0–320 dp in 8 dp steps, default 96.
 
-- A single stored preference, exposed as a slider in Settings, replacing the constant.
-- Trigger on **clip-on pads specifically** (`ClipOnPads.isClipOn`), not "any Bluetooth controller".
-  The problem is plastic over glass; a pad sitting on the table occludes nothing and should not
-  shrink the app. A slider at 0 is the escape hatch if that judgement is ever wrong.
-- Applied at every window root: `MainActivity`'s scaffold (already), `GameMenuActivity`, and
-  anything else that owns a window.
-- **Not** applied to gameplay. The game viewport already derives its rectangle from the touch
-  controls, which is more accurate than any single number, and per-game overrides sit on top of
-  it. One global number cannot serve both a library that is not per-game and a picture that is.
-- Library row-fitting tracked separately — reducing the height does not by itself stop a row being
-  clipped.
+- Read through `ClipOnPadInset` / `rememberClipOnPadInset()`, which returns the stored value while
+  a clip-on pad is attached **in portrait** and zero otherwise.
+- Applied at `MainActivity`'s scaffold (library and every settings page), at `GameMenuActivity`'s
+  root, and to the gameplay viewport.
+- Triggered by `ClipOnPads.isClipOn`, **not** "any Bluetooth controller". The problem is plastic
+  over glass; a pad on the table occludes nothing and should not shrink the app. The slider at 0 is
+  the escape hatch if that judgement is ever wrong.
+- The per-game `viewport` block still wins outright when set, including over the inset — it was
+  chosen while looking at the screen with the pad on, so applying both would double-count. "Use the
+  default position" clears it and returns the game to the global inset.
+- A 20% floor on the picture, so no slider position can leave nothing to look at.
 
-Still to do: **[HUMAN GATE 8]** item 5, pending the design decision above.
+**I was wrong to argue for keeping gameplay separate.** The reason given here previously — that
+deriving gameplay from the touch-controls rectangle was "more accurate than any single number" —
+does not survive contact with `BaseLayout.kt`: the pads are sized by `160.dp * lerp(MIN_SCALE,
+MAX_SCALE, settings.scale)`, i.e. by a **comfort slider for thumbs**. Making the on-screen buttons
+bigger would have shrunk the picture behind a pad that had not moved a millimetre. The occlusion is
+a property of the controller and the phone; nothing about it is per-game or per-system. The
+measure-only pad reservation from `aa9a766` is removed.
+
+Setting it in Settings rather than the in-game menu also happens to fix the item 2 complaint for
+free: the library is visible while the slider moves, so the number is tuned against the thing it
+affects instead of from memory.
+
+**Deferred, by decision:** library row-snapping (later), live in-game preview (not wanted).
+
+Still to do: **[HUMAN GATE 8]** item 5 — pick a value on the slider.
 
 ## Backlog — raised by the human, not yet scheduled
 

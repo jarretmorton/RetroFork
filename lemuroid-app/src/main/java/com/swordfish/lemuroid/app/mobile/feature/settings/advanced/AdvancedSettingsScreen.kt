@@ -15,6 +15,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ClipOnPadInset
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGroup
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
@@ -76,8 +77,42 @@ private fun InputSettings() {
             enabled = true,
             title = { Text(text = stringResource(R.string.settings_title_tilt_sensitivity)) },
         )
+        ClipOnInsetSetting()
     }
 }
+
+/**
+ * One number for every surface the pad covers, rather than a constant per screen.
+ *
+ * Lives in Settings rather than the in-game menu because it describes the hardware, not the game:
+ * the same pad covers the same strip of glass whatever is running. It is also the only place it
+ * can be judged honestly — the library is visible while the slider moves, so the number is set
+ * against the thing it affects instead of from memory.
+ *
+ * Shown in dp so a value that looks wrong can be reported and reproduced.
+ */
+@Composable
+private fun ClipOnInsetSetting() {
+    val state =
+        intPreferenceState(
+            key = stringResource(id = R.string.pref_key_clip_on_inset),
+            default = ClipOnPadInset.DEFAULT_DP,
+        )
+
+    LemuroidSettingsSlider(
+        state = state,
+        steps = ClipOnPadInset.MAX_DP / CLIP_ON_INSET_STEP_DP,
+        valueRange = 0f..ClipOnPadInset.MAX_DP.toFloat(),
+        enabled = true,
+        title = { Text(text = stringResource(R.string.settings_title_clip_on_inset)) },
+        subtitle = {
+            Text(text = stringResource(R.string.settings_description_clip_on_inset, state.value))
+        },
+    )
+}
+
+/** Coarse enough that the slider is usable with a thumb, fine enough to tune by eye. */
+private const val CLIP_ON_INSET_STEP_DP = 8
 
 @Composable
 private fun GeneralSettings(

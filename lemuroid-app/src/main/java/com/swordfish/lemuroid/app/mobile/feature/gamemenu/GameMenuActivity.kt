@@ -55,6 +55,7 @@ import com.swordfish.lemuroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCo
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.states.GameMenuStatesScreen
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.states.GameMenuStatesViewModel
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppTheme
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInset
 import com.swordfish.lemuroid.app.shared.GameMenuContract
 import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
@@ -279,8 +280,13 @@ class GameMenuActivity : RetrogradeComponentActivity() {
 
     @Composable
     private fun SideMenu(content: @Composable () -> Unit) {
+        // The same inset the library and the picture reserve. The menu runs in its own process,
+        // so it reads the preference rather than being told — but it is the one value, not a
+        // second constant that would drift out of step with the rest of the app.
+        val clipOnInset by rememberClipOnPadInset()
+
         BoxWithConstraints(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().padding(bottom = clipOnInset),
             contentAlignment = Alignment.CenterEnd,
         ) {
             val panelWidth =

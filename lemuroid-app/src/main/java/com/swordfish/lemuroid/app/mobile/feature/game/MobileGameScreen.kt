@@ -40,7 +40,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -51,7 +50,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadAttached
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInset
 import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
 import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
@@ -144,13 +143,18 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             // would be read and then never applied.
             val remapRevision by viewModel.remapRevision.collectAsState()
 
-            LaunchedEffect(fullPos, viewPos, isLandscape, remapRevision) {
+            // The same inset the library and the menus reserve, so the picture ends where the
+            // rest of the app ends. One number describing the hardware, set once in Settings.
+            val clipOnInset by rememberClipOnPadInset()
+            val clipOnInsetPx = with(LocalDensity.current) { clipOnInset.roundToPx() }
+
+            LaunchedEffect(fullPos, viewPos, isLandscape, remapRevision, clipOnInsetPx) {
                 val gameView = viewModel.retroGameView.retroGameViewFlow()
                 if (fullPos == null || viewPos == null) return@LaunchedEffect
 
-                // A per-game placement wins over the layout's own rectangle. The upstream Box is
-                // still what positions the picture when no placement is set, so a game with no
-                // config behaves exactly as before.
+                // A per-game placement wins outright — including over the clip-on inset, which it
+                // was chosen in the presence of. The upstream Box still positions the picture when
+                // no placement is set, so a game with no config and no pad behaves as before.
                 val placement = viewModel.viewportPlacement(isLandscape)
 
                 val viewport =
@@ -168,11 +172,18 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                             bounds.bottom / fullPos.height,
                         )
                     } else {
+                        val top = viewPos.top - fullPos.top
+                        // Never let the inset collapse the picture: a slider dragged to the top of
+                        // its range on a short screen must still leave something to look at.
+                        val bottom =
+                            (viewPos.bottom - fullPos.top - clipOnInsetPx)
+                                .coerceAtLeast(top + fullPos.height * MIN_VISIBLE_FRACTION)
+
                         RectF(
                             (viewPos.left - fullPos.left) / fullPos.width,
-                            (viewPos.top - fullPos.top) / fullPos.height,
+                            top / fullPos.height,
                             (viewPos.right - fullPos.left) / fullPos.width,
-                            (viewPos.bottom - fullPos.top) / fullPos.height,
+                            bottom / fullPos.height,
                         )
                     }
 
@@ -199,17 +210,6 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                     touchControllerSettings != null &&
                         currentControllerConfig != null &&
                         touchControlsVisibleState.value
-
-                // A clip-on pad hides the touch overlay, and upstream then lets the picture
-                // expand into the space the pad's body is physically covering. Reserving the
-                // touch controls' own space instead keeps the picture exactly where touch play
-                // puts it — the same rectangle by construction, rather than a guessed percentage
-                // that drifts whenever the pad scale or margins are changed.
-                //
-                // Portrait only: in landscape the game view already fills the parent and the pads
-                // overlay it, so there is nothing to reserve.
-                val clipOnPadAttached by rememberClipOnPadAttached()
-                val reservePadSpace = !isVisible && !isLandscape && clipOnPadAttached
 
                 if (isVisible) {
                     CompositionLocalProvider(LocalLemuroidPadTheme provides LemuroidPadTheme()) {
@@ -244,23 +244,6 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                             viewModel = viewModel,
                         )
                     }
-                } else if (reservePadSpace && touchControllerSettings != null) {
-                    CompositionLocalProvider(LocalLemuroidPadTheme provides LemuroidPadTheme()) {
-                        leftGamePad?.invoke(
-                            this,
-                            Modifier
-                                .layoutId(GameScreenLayout.CONSTRAINTS_LEFT_PAD)
-                                .measureOnly(),
-                            touchControllerSettings,
-                        )
-                        rightGamePad?.invoke(
-                            this,
-                            Modifier
-                                .layoutId(GameScreenLayout.CONSTRAINTS_RIGHT_PAD)
-                                .measureOnly(),
-                            touchControllerSettings,
-                        )
-                    }
                 }
             }
         }
@@ -281,22 +264,8 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
     }
 }
 
-/**
- * Measured but never placed: the node reports its size to the parent and is then left out of the
- * placement pass, so it neither draws nor receives touches.
- *
- * The point is to get the touch pads' real height into the constraint solver without putting an
- * invisible, still-touchable control under a pad that is resting on the glass. Nothing is
- * duplicated from the pad layouts — whatever they measure to, including the user's scale and
- * margin settings, is what gets reserved.
- */
-private fun Modifier.measureOnly(): Modifier =
-    layout { measurable, constraints ->
-        val placeable = measurable.measure(constraints)
-        layout(placeable.width, placeable.height) {
-            // Deliberately empty. Placing it would make it visible and touchable again.
-        }
-    }
+/** Floor on the picture, so no inset can leave nothing on screen. */
+private const val MIN_VISIBLE_FRACTION = 0.2f
 
 @Composable
 private fun PadContainer(modifier: Modifier = Modifier) {

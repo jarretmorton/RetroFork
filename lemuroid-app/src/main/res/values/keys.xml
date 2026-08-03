@@ -11,6 +11,7 @@
     <string name="pref_key_reset_gamepad_bindings" translatable="false">reset_gamepad_bindings</string>
     <string name="pref_key_haptic_feedback_mode" translatable="false">haptic_feedback_mode</string>
     <string name="pref_key_tilt_sensitivity_index" translatable="false">tilt_sensitivity_index</string>
+    <string name="pref_key_clip_on_inset" translatable="false">clip_on_inset_dp</string>
     <string name="pref_key_hd_mode_quality" translatable="false">hd_mode_quality</string>
     <string name="pref_key_autosave" translatable="false">autosave</string>
     <string name="pref_key_reset_settings" translatable="false">reset_settings</string>
