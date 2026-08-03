@@ -1080,6 +1080,41 @@ Merged with backlog B1 and B2a.
    key handling all worked first try on the inset slider, the first focusable control the mobile
    UI has ever had.
 
+### Done 2026-08-03 (builds 81–82): items 1, 2, 3, 5
+
+**1 — row snapping.** Home was a scrolling `Column`, which has no rows to snap to, so it is now a
+`LazyColumn` with each section as an item; Favorites and Systems already had grids. All three
+settle the top row flush with the top after a scroll.
+
+> Built as a **post-fling settle**, not a `SnapFlingBehavior`. The snapping APIs for grids moved
+> between Compose Foundation versions and this project cannot compile locally, so a wrong guess
+> costs a thirteen-minute round trip to discover. `animateScrollToItem` and `firstVisibleItem*`
+> have been stable throughout. Rounds to the nearer edge so a small drag springs back rather than
+> stealing a row still being read.
+
+**2 — Lemuroid → RetroFork.** All ten occurrences in the default strings file, not just the two
+that were noticed: the word also appears in the loader error, the FAQ behind the info button, and
+the incompatible-state message. Values only; no string names change and no code reads these
+literals. The app label was already RetroFork via the `lemuroid_name` resValue.
+
+Translations deliberately untouched — 245 occurrences across twenty-odd locales that this phone
+will never render, and rewriting them would multiply the divergence from upstream for no visible
+benefit.
+
+**3 and 5 — no pad button leaves the app.** Two different causes: Home (`BUTTON_MODE`) was simply
+unhandled outside a game and fell through to the framework, while B arrives as `KEYCODE_BACK` from
+the pad, which finishes the activity at the root of the back stack. Home now toggles Settings —
+symmetric with its in-game behaviour — and back pops or does nothing. Both halves of each press
+are swallowed; consuming only the down is what made Home close the menu the instant it opened at
+Gate 6.
+
+Scoped to events from a gamepad: the phone's own back gesture still leaves the app, because that
+is the one exit every Android user relies on.
+
+**Remaining polish:** item 4 (icon — needs a decision from the human) and item 6 (B2a). Item 6 may
+be largely covered by the above; what is likely still missing is focus visuals on the game cards
+and `BUTTON_A` mapped to activation, since Compose only treats Enter and `DPAD_CENTER` as a click.
+
 Still to do after that: **5.3**, then **[HUMAN GATE 9]** scaled to the systems actually in use.
 
 ## Backlog — raised by the human, not yet scheduled
