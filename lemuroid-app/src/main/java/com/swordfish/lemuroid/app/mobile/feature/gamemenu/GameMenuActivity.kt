@@ -5,6 +5,7 @@ package com.swordfish.lemuroid.app.mobile.feature.gamemenu
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
+import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -32,7 +33,11 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,6 +57,8 @@ import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppTheme
 import com.swordfish.lemuroid.app.shared.GameMenuContract
 import com.swordfish.lemuroid.app.shared.coreoptions.LemuroidCoreOption
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
+import com.swordfish.lemuroid.app.shared.input.InputKey
+import com.swordfish.lemuroid.app.shared.input.RetroKey
 import com.swordfish.lemuroid.common.kotlin.serializable
 import com.swordfish.lemuroid.lib.android.RetrogradeComponentActivity
 import com.swordfish.lemuroid.lib.input.remap.RemapStore
@@ -223,10 +230,25 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                         )
                     }
                     composable(GameMenuRoute.CONTROLS) {
+                        // The device-wide bindings the per-game config layers on top of. Without
+                        // them every row reads as unassigned, and a no-op edit is indistinguishable
+                        // from a real one.
+                        var deviceDefaults by remember {
+                            mutableStateOf<Map<InputKey, RetroKey>>(emptyMap())
+                        }
+
+                        LaunchedEffect(Unit) {
+                            deviceDefaults =
+                                connectedGamePad()
+                                    ?.let { inputDeviceManager.getCurrentBindings(it) }
+                                    .orEmpty()
+                        }
+
                         GameMenuControlsScreen(
                             systemId = gameMenuRequest.game.systemId,
                             gameFileName = gameMenuRequest.game.fileName,
                             store = RemapStore(DirectoriesManager(applicationContext).getConfigsDirectory()),
+                            deviceDefaults = deviceDefaults,
                             requestKeyCapture = { pendingKeyCapture = it },
                             cancelKeyCapture = { pendingKeyCapture = null },
                         )
@@ -276,6 +298,12 @@ class GameMenuActivity : RetrogradeComponentActivity() {
      * not be assigned to anything, and it is the one button most worth assigning.
      */
     private var pendingKeyCapture: ((KeyEvent) -> Unit)? = null
+
+    private fun connectedGamePad(): InputDevice? =
+        InputDevice.getDeviceIds()
+            .map { InputDevice.getDevice(it) }
+            .filterNotNull()
+            .firstOrNull { it.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD }
 
     /**
      * The pad button that opened this menu closes it again.

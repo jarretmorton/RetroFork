@@ -25,6 +25,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.shared.input.InputKey
+import com.swordfish.lemuroid.app.shared.input.RetroKey
+import com.swordfish.lemuroid.app.shared.input.remap.RemapBridge
 import com.swordfish.lemuroid.lib.input.remap.DeviceRemap
 import com.swordfish.lemuroid.lib.input.remap.GameRemapConfig
 import com.swordfish.lemuroid.lib.input.remap.RemapStore
@@ -46,6 +49,7 @@ fun GameMenuControlsScreen(
     systemId: String,
     gameFileName: String,
     store: RemapStore,
+    deviceDefaults: Map<InputKey, RetroKey>,
     requestKeyCapture: ((KeyEvent) -> Unit) -> Unit,
     cancelKeyCapture: () -> Unit,
 ) {
@@ -58,6 +62,18 @@ fun GameMenuControlsScreen(
     // Whichever pad is attached. Bindings are keyed by descriptor, which survives reconnects
     // where the numeric device id does not.
     val descriptor = remember { connectedGamePadDescriptor() }
+
+    // The device-wide bindings this game's config sits on top of. Showing only the overrides
+    // made every row read as unassigned, which hid the thing that matters most here: Lemuroid's
+    // gamepad defaults already swap A/B and X/Y Nintendo-style, so assigning "A" to RETRO_A is a
+    // *change* and assigning it to RETRO_B is the status quo. Without the defaults on screen
+    // there is no way to tell a real edit from a no-op.
+    val defaultTargets =
+        remember(deviceDefaults) {
+            deviceDefaults.entries.mapNotNull { (inputKey, retroKey) ->
+                RemapBridge.targetForKeyCode(retroKey.keyCode)?.let { inputKey.keyCode to it }
+            }.toMap()
+        }
 
     fun persist(updated: GameRemapConfig) {
         config = updated
@@ -144,18 +160,28 @@ fun GameMenuControlsScreen(
 
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
             items(ASSIGNABLE_TARGETS, key = { it.name }) { target ->
-                val boundKeys =
+                val overrides =
                     descriptor
                         ?.let { config.devices[it] }
                         ?.bindings
-                        ?.filterValues { it == target.name }
-                        ?.keys
-                        ?.joinToString { it.removePrefix("KEYCODE_") }
+                        ?.mapNotNull { (keyName, targetName) ->
+                            RemapBridge.keyCodeFromName(keyName)?.let { it to targetName }
+                        }
+                        ?.toMap()
                         .orEmpty()
+
+                val effective = defaultTargets + overrides.mapValues { RemapTarget.parse(it.value) }
+
+                val boundKeys =
+                    effective
+                        .filterValues { it == target }
+                        .keys
+                        .joinToString { KeyEvent.keyCodeToString(it).removePrefix("KEYCODE_BUTTON_") }
 
                 TargetRow(
                     label = target.name,
                     bound = boundKeys,
+                    isOverridden = overrides.values.any { it == target.name },
                     isAwaiting = awaiting == target,
                     onClick = {
                         awaiting = target
@@ -212,6 +238,7 @@ private fun CopyFromDialog(
 private fun TargetRow(
     label: String,
     bound: String,
+    isOverridden: Boolean,
     isAwaiting: Boolean,
     onClick: () -> Unit,
 ) {
@@ -226,6 +253,9 @@ private fun TargetRow(
                 when {
                     isAwaiting -> stringResource(R.string.game_menu_controls_press_a_button)
                     bound.isEmpty() -> stringResource(R.string.game_menu_controls_unassigned)
+                    // A dot marks a per-game override, so a row showing the default is visibly
+                    // different from one this config actually changed.
+                    isOverridden -> "• $bound"
                     else -> bound
                 },
             style = MaterialTheme.typography.labelMedium,

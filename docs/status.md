@@ -722,6 +722,43 @@ diagnostic.
 
 Nothing here blocks Gate 1 or Gate 2 — the build pipeline itself is green and proven.
 
+## Gate 7, first attempt (2026-08-02, build 57) — one real finding
+
+**"Per-game controls save but do not change anything" was not a remap bug.** The diagnostic line
+settled it:
+
+```
+Remap resolved for 6d1abd6f…: config covers [6d1abd6f…], 16 default bindings,
+applied {KEYCODE_BUTTON_X=RETRO_X, KEYCODE_BUTTON_Y=RETRO_Y,
+         KEYCODE_BUTTON_B=RETRO_A, KEYCODE_BUTTON_A=RETRO_B}
+```
+
+Resolution was correct and the overrides were applied. The problem is that
+`LemuroidInputDeviceGamePad.getDefaultBindings()` **already swaps the face buttons
+Nintendo-style**:
+
+```
+BUTTON_A → BUTTON_B      BUTTON_X → BUTTON_Y
+BUTTON_B → BUTTON_A      BUTTON_Y → BUTTON_X
+```
+
+So `A→RETRO_B` and `B→RETRO_A` reproduce the default exactly — genuine no-ops. `X→RETRO_X` and
+`Y→RETRO_Y` *did* change things (they undo the default swap), but Super Mario World maps both X
+and Y to "run", so the change is imperceptible in that game.
+
+Four correct bindings, four invisible outcomes.
+
+**The actual defect was the UI.** The controls screen listed only per-game overrides, so every row
+read as unassigned and there was no way to tell a real edit from a no-op — or to know that
+"assign A to RETRO_A" is a *change* while "assign A to RETRO_B" is the status quo.
+
+Fixed: the screen now shows the **effective** binding (device defaults merged with per-game
+overrides), and marks per-game overrides with a leading dot.
+
+**Lesson worth keeping:** every layer was individually correct and unit tested, and the assembly
+still produced a useless result. The failure was that the UI did not show the state the user was
+editing against. No unit test would have caught it.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.
