@@ -877,7 +877,35 @@ editing against. No unit test would have caught it.
   but inventing a slider before there is a second pad to calibrate against would be guessing at a
   range as well as a value. Gate 8 is where the number gets judged; expect to change it.
 
-Still to do: **[HUMAN GATE 8]**.
+## Gate 8, first attempt (2026-08-03, build 62)
+
+**Item 1 — clip-on default. PASS.** With the Taco attached, a game with no config of its own comes
+up in the reduced viewport automatically.
+
+> **Human's observation, not yet acted on:** *"Could have just stayed in same place as with on
+> screen controls (prior functionality bumped it down when Bluetooth controller was connected)."*
+>
+> Upstream already has a layout rectangle for "picture above the touch overlay", and the pad
+> occupies roughly where that overlay sits. Reusing that rectangle as the clip-on default — rather
+> than the separate `TOP_TWO_THIRDS` preset — would put the picture exactly where it sits during
+> touch play, which is the position already known to work on this phone. Worth doing, but it
+> changes what the default *is*, so confirm before switching: it is a preference call, not a bug.
+
+**Item 2 — viewport edits needed a relaunch. FIXED, needs re-test.** Same symptom the button remap
+had, and very nearly the same cause. `invalidate()` on resume did re-read the config, but
+`MobileGameScreen` computes the viewport in a `LaunchedEffect` keyed on the layout position and
+the orientation. Returning from the menu changes neither, so the fresh placement was read and then
+never applied.
+
+`RemapSession` now exposes a `revision: StateFlow<Int>` bumped by `invalidate()`, and the effect
+keys on it. Fixed in `a3c0963`.
+
+**Lesson, third time now:** a correct reload is worthless if nothing observes it. Both Phase 3
+defects and this one were invisible or unobserved state, never broken logic.
+
+Items 3–6 not yet run.
+
+Still to do: **[HUMAN GATE 8]** items 2–6.
 
 ## Backlog — raised by the human, not yet scheduled
 
