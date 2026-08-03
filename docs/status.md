@@ -915,9 +915,56 @@ keys on it. Fixed in `a3c0963`.
 **Lesson, third time now:** a correct reload is worthless if nothing observes it. Both Phase 3
 defects and this one were invisible or unobserved state, never broken logic.
 
-Items 3–6 not yet run.
+## Gate 8, second attempt (2026-08-03, build 72)
 
-Still to do: **[HUMAN GATE 8]** items 2–6.
+| # | Item | Result |
+|---|------|--------|
+| 1 | Clip-on default viewport | **PASS** — now the touch-controls rectangle, by construction |
+| 2 | Edits apply without relaunch | **PASS**, with a caveat: they land when the menu *closes*, not while sliding |
+| 3 | Two games hold different viewports | **PASS** |
+| 4 | Rotate out and back | **PASS** — portrait and landscape each keep their own |
+| 5 | App-wide inset (96dp) | **NEEDS WORK** — see below |
+| 6 | Touch overlay hidden with pad connected | **PASS** — hides and returns as designed |
+
+**Phase 4 is functionally complete.** Item 5 is a tuning problem, not a broken feature.
+
+### Item 2 — why "on close" rather than "live"
+
+The menu is `GameMenuActivity`, a **separate activity** over the game. Nothing is wrong with the
+plumbing; the game screen simply is not composing while the menu is on top, so the earliest it can
+react is `onResume`. Bumping the revision faster would change nothing.
+
+Live adjustment is not a speed problem, it is a **visibility** problem: you cannot judge a viewport
+you cannot see, and the menu covers it. Making it live means moving the viewport controls out of
+the menu activity and into the game screen as an overlay — a real change, worth doing only if the
+current behaviour proves annoying in use.
+
+### Item 5 — the app-wide inset, and the open design question
+
+96dp is too little. Reported: only Recents and the system row fit; Discover needs a scroll. The
+human's preference is **whole rows or nothing** rather than a row cut in half — a snapping or
+row-fitting behaviour in the library, which is a separate concern from the inset itself.
+
+Also raised, and the right instinct: the inset should be **one global value shared by the library,
+the settings screens and the game menu**, so the whole app agrees on where the pad starts. Today
+`CLIP_ON_PAD_INSET` is a private constant in `MainActivity` and `GameMenuActivity` knows nothing
+about it.
+
+**Proposed shape, not yet built:**
+
+- A single stored preference, exposed as a slider in Settings, replacing the constant.
+- Trigger on **clip-on pads specifically** (`ClipOnPads.isClipOn`), not "any Bluetooth controller".
+  The problem is plastic over glass; a pad sitting on the table occludes nothing and should not
+  shrink the app. A slider at 0 is the escape hatch if that judgement is ever wrong.
+- Applied at every window root: `MainActivity`'s scaffold (already), `GameMenuActivity`, and
+  anything else that owns a window.
+- **Not** applied to gameplay. The game viewport already derives its rectangle from the touch
+  controls, which is more accurate than any single number, and per-game overrides sit on top of
+  it. One global number cannot serve both a library that is not per-game and a picture that is.
+- Library row-fitting tracked separately — reducing the height does not by itself stop a row being
+  clipped.
+
+Still to do: **[HUMAN GATE 8]** item 5, pending the design decision above.
 
 ## Backlog — raised by the human, not yet scheduled
 
