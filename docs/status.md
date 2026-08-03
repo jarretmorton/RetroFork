@@ -822,6 +822,32 @@ overrides), and marks per-game overrides with a leading dot.
 still produced a useless result. The failure was that the UI did not show the state the user was
 editing against. No unit test would have caught it.
 
+## Phase 4 — configurable viewport (in progress)
+
+- **`ViewportCalculator` + `ViewportPreset`** (`retrograde-app-shared`) — pure bounds maths, 16
+  tests across presets × orientations × clamping. Width is always the full container because the
+  core letterboxes inside whatever rectangle it is given; narrowing it would add side bars without
+  making the picture bigger. An unknown anchor centres and a nonsense height clamps, both
+  deliberately: a hand-edited file must never make a game unlaunchable.
+- **Applied via `GLRetroView.viewport`**, the normalised rect upstream already drives from a `Box`
+  in the constraint set. A per-game placement overrides it; with none set the `Box` still decides,
+  so a game without a config is untouched. Recomputed on orientation change.
+- **"Screen position"** in the in-game menu: three presets plus height and nudge sliders, saved per
+  game *and* per orientation. Shows the resulting anchor/height/offset as text — a viewport that is
+  subtly wrong looks identical to one that is subtly right, which is the same invisible-state trap
+  that made a working button remap look broken in Phase 3.
+- **`ClipOnPads`** — a connected clip-on pad supplies a default viewport for games that have none.
+  **Deviation from PLAN.md 4.3, deliberate:** matched on vendor+product, not on the descriptor in
+  `docs/taco-buttons.json`. A descriptor identifies one physical unit, so a second Taco or the same
+  one after a reset would silently miss the default; vendor+product identifies the model, which is
+  what the rule means. Portrait only — the pad obscures nothing in landscape.
+- **PLAN.md 4.4 (touch overlay suppressed with a pad connected) needs no work.**
+  `GameViewModelTouchControls.isTouchControllerVisible()` is already
+  `getEnabledInputDevices().map { it.isEmpty() }`, so the overlay hides whenever a pad is enabled.
+  Verified by reading; confirm by eye at Gate 8.
+
+Still to do: B2b (the app-wide offset for the library UI) and **[HUMAN GATE 8]**.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

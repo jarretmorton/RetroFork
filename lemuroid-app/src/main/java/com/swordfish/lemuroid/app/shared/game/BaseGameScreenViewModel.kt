@@ -2,6 +2,7 @@ package com.swordfish.lemuroid.app.shared.game
 
 import android.content.Context
 import android.content.SharedPreferences
+import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.WindowInsets
@@ -28,6 +29,7 @@ import com.swordfish.lemuroid.common.longAnimationDuration
 import com.swordfish.lemuroid.lib.controller.ControllerConfig
 import com.swordfish.lemuroid.lib.core.CoreVariablesManager
 import com.swordfish.lemuroid.lib.game.GameLoader
+import com.swordfish.lemuroid.lib.input.remap.ClipOnPads
 import com.swordfish.lemuroid.lib.input.remap.ViewportPlacement
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
@@ -328,8 +330,26 @@ class BaseGameScreenViewModel(
         owner.lifecycle.addObserver(touchControls)
     }
 
-    /** Null means "use the layout's own placement", which is the untouched upstream behaviour. */
-    fun viewportPlacement(isLandscape: Boolean): ViewportPlacement? = remapSession.viewport(isLandscape)
+    /**
+     * Null means "use the layout's own placement", which is the untouched upstream behaviour.
+     *
+     * A game's own setting always wins. Only when it has none does a connected clip-on pad supply
+     * a default, so the automatic behaviour can never override something deliberately chosen —
+     * including a deliberate choice of Full.
+     */
+    fun viewportPlacement(isLandscape: Boolean): ViewportPlacement? =
+        remapSession.viewport(isLandscape)
+            ?: clipOnDefault(isLandscape)
+
+    private fun clipOnDefault(isLandscape: Boolean): ViewportPlacement? {
+        val hasClipOnPad =
+            InputDevice.getDeviceIds()
+                .map { InputDevice.getDevice(it) }
+                .filterNotNull()
+                .any { ClipOnPads.isClipOn(it.vendorId, it.productId) }
+
+        return if (hasClipOnPad) ClipOnPads.defaultPlacement(isLandscape) else null
+    }
 
     fun sendKeyEvent(
         keyCode: Int,
