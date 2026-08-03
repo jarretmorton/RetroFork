@@ -850,13 +850,15 @@ Two separable problems, both needed:
 
 **B2a — controller navigation.** Focus traversal, activation, and back, across every screen.
 
-> **The landmine, straight from the Gate 6 capture:** this pad's D-pad emits `AXIS_HAT_X/Y`, not
-> `KEYCODE_DPAD_*` (see "The Taco is a plain, standard Android gamepad" above). Compose focus
-> traversal listens for `KEYCODE_DPAD_*`. Android's `ViewRootImpl.SyntheticJoystickHandler` is
-> supposed to synthesise those from hat axes for `SOURCE_JOYSTICK` devices — **verify that first,
-> on device, before designing anything.** Whether it fires determines whether this is "add focus
-> targets" or "add focus targets *and* synthesise D-pad keys ourselves", which are very different
-> jobs. The probe screen is the cheap way to check: it shows exactly what arrives.
+> **RESOLVED 2026-08-03 — the framework does the conversion.** Probe run with motion pass-through
+> on recorded **both** `AXIS_HAT_X/Y` rows **and** `KEYCODE_DPAD_*` rows. So
+> `ViewRootImpl.SyntheticJoystickHandler` fires for this pad, and B2a does **not** need to
+> synthesise D-pad keys itself.
+>
+> That removes the largest unknown. D-pad focus traversal should work once there are focusable
+> targets to traverse. Note the synthesis only happens for motion the app leaves *unhandled* —
+> so any screen that consumes generic motion events will kill it, which is a constraint on how
+> the game screen and any future overlay behave, not on the library UI.
 
 Also needed regardless:
 - **Activation.** Compose treats Enter / `DPAD_CENTER` as a click. The Taco sends
@@ -882,6 +884,12 @@ emulator surface, one for the whole app — so design them together rather than 
 Sequencing note: B2a is the larger piece and the one that makes the pad genuinely useful away
 from a game. B2b is cosmetic until B2a exists — you cannot appreciate an unobstructed library you
 still have to reach past the pad to touch.
+
+**Revised estimate after the 2026-08-03 probe result:** with D-pad synthesis confirmed working,
+B2a reduces to four things, none of them speculative — focus targets on every navigable surface,
+focus visuals (the mobile UI has none, it was built for touch), `BUTTON_A` mapped to activation
+(Compose only treats Enter and `DPAD_CENTER` as a click), and `BUTTON_B` mapped to back. B1 is the
+first slice of the same work.
 
 ## Open questions
 
