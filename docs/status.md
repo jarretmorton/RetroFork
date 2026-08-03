@@ -722,7 +722,26 @@ diagnostic.
 
 Nothing here blocks Gate 1 or Gate 2 — the build pipeline itself is green and proven.
 
-## Gate 7, first attempt (2026-08-02, build 57) — one real finding
+## Gate 7 — items 1, 3 and 4 PASS (2026-08-03, build 59)
+
+**The decisive test: `"KEYCODE_BUTTON_A": "UNBOUND"` hand-edited into the config → A no longer
+jumps in Super Mario World.** That proves the whole chain in one step — file on disk, parse,
+resolve, merge over device defaults, input flow, emulator — and it clears two gate items at once:
+
+- **Item 1 — per-game controls change button functionality. PASS.** The earlier "nothing happens"
+  was the no-op explained below, not a defect.
+- **Item 4 — hand-editing `remap.json` works. PASS.** The file really is the source of truth; no
+  app involvement was needed for the edit to take effect.
+- **Item 3 — Home opens and closes the in-game menu. PASS** (build 43 fix, confirmed on device).
+
+`UNBOUND` was the right probe precisely because no default binding can equal it, so the result
+could not be accidentally identical to normal behaviour — which is exactly what made the A↔B test
+uninformative.
+
+Still open: item 2 (two games holding different layouts independently), item 5 (`dpadDrivesLeftStick`
+for N64 analog), item 6 (the D-pad synthesis check for backlog B2a).
+
+## Gate 7, first attempt (2026-08-02, build 57) — the A/B no-op
 
 **"Per-game controls save but do not change anything" was not a remap bug.** The diagnostic line
 settled it:
