@@ -753,8 +753,17 @@ Fixed: `RemapSession.invalidate()` on `onResume`, so the config is re-read whene
 resumes. Held analog directions are released at the same time — a direction held while the
 bindings changed would otherwise stay deflected with nothing left to release it.
 
-Still open: item 2 (two games holding different layouts independently), item 5 (`dpadDrivesLeftStick`
-for N64 analog), item 6 (the D-pad synthesis check for backlog B2a).
+**Item 2 — per-game isolation. PASS** (2026-08-03). Two games configured differently; changing
+one left the other untouched, verified in both directions.
+
+**Item 5a — synthetic analog from buttons. PASS** (2026-08-03). `ANALOG_LEFT_LEFT` and
+`ANALOG_LEFT_RIGHT` bound to X and Y on Mario Kart 64: those buttons steer the kart and nothing
+else does. This is the `AnalogStickState` machine plus `sendSyntheticSticks` running end to end,
+and it had no prior hardware coverage at all — it matters most because the Taco has no sticks and
+its D-pad emits HAT axes, so `ANALOG_*` bound to *buttons* is the only route to analog input that
+works in every game.
+
+Still open: item 5b (`dpadDrivesLeftStick`), item 6 (the D-pad synthesis check for backlog B2a).
 
 ## Gate 7, first attempt (2026-08-02, build 57) — the A/B no-op
 
