@@ -80,6 +80,17 @@ class RemapSession(
                     // The only channel a user has for a typo in a hand-edited config. Silence
                     // here means a binding that simply does not work, with no way to find out why.
                     resolved.problems.forEach { Timber.w("Remap config: %s", it) }
+
+                    // A config whose `devices` map is empty, or keyed by a descriptor this pad
+                    // does not have, resolves to the defaults *silently* — indistinguishable from
+                    // "the remap did not work" without this.
+                    Timber.i(
+                        "Remap resolved for %s: config covers [%s], %d default bindings, applied %s",
+                        descriptor,
+                        config?.devices?.keys?.joinToString().orEmpty(),
+                        defaults.size,
+                        config?.devices?.get(descriptor)?.bindings.orEmpty(),
+                    )
                 }
         }
 
