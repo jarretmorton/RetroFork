@@ -11,10 +11,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.documentfile.provider.DocumentFile
 import androidx.navigation.NavController
+import com.alorma.compose.settings.storage.memory.rememberMemoryIntSettingState
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.input.ControllerProbeActivity
 import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
 import com.swordfish.lemuroid.app.mobile.feature.main.navigateToRoute
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LauncherIcon
 import com.swordfish.lemuroid.app.shared.library.LibraryIndexScheduler
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGroup
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
@@ -198,7 +200,28 @@ private fun GeneralSettings() {
             title = { Text(text = stringResource(id = R.string.display_filter)) },
             items = stringListResource(R.array.pref_key_shader_filter_display_names),
         )
+        LauncherIconSetting()
     }
+}
+
+/**
+ * Which of the two launcher icons to show.
+ *
+ * Not backed by a preference: the enabled `activity-alias` *is* the state, so reading it back is
+ * the only way to be sure the setting and the home screen agree. A stored value could drift after
+ * a reinstall or a backup restore and then quietly lie about what is on the launcher.
+ */
+@Composable
+private fun LauncherIconSetting() {
+    val context = LocalContext.current
+    val state = rememberMemoryIntSettingState(LauncherIcon.entries.indexOf(LauncherIcon.current(context)))
+
+    LemuroidSettingsList(
+        state = state,
+        title = { Text(text = stringResource(id = R.string.settings_title_launcher_icon)) },
+        items = stringListResource(R.array.launcher_icon_display_names),
+        onItemSelected = { index, _ -> LauncherIcon.apply(context, LauncherIcon.entries[index]) },
+    )
 }
 
 @Composable

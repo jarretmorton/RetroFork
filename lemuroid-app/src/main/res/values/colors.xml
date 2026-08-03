@@ -2,4 +2,8 @@
 <resources>
     <color name="edit_control_overlay">#99000000</color>
     <color name="imageview_background">#09ffffff</color>
+
+    <!-- Launcher icon variants. Mid values of the gradients used in the foreground layers. -->
+    <color name="ic_retrofork_bg_dark">#2F2F37</color>
+    <color name="ic_retrofork_bg_light">#E2E2E6</color>
 </resources>

@@ -63,12 +63,44 @@
 
         <activity
             android:name="com.swordfish.lemuroid.app.mobile.feature.main.MainActivity"
-            android:exported="true">
+            android:exported="true" />
+
+        <!--
+            The launcher entry lives on aliases rather than on MainActivity, so the icon can be
+            changed at runtime: exactly one alias is enabled at a time and the launcher shows its
+            icon. MainActivity itself must NOT carry a LAUNCHER filter as well, or the app would
+            appear twice.
+
+            Keep `retrofork.LauncherDark` first and enabled — it is the default, and a fresh
+            install has no stored preference to consult.
+        -->
+        <activity-alias
+            android:name="com.swordfish.lemuroid.app.LauncherDark"
+            android:enabled="true"
+            android:exported="true"
+            android:icon="@mipmap/ic_retrofork_dark"
+            android:label="@string/lemuroid_name"
+            android:roundIcon="@mipmap/ic_retrofork_dark"
+            android:targetActivity="com.swordfish.lemuroid.app.mobile.feature.main.MainActivity">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-        </activity>
+        </activity-alias>
+
+        <activity-alias
+            android:name="com.swordfish.lemuroid.app.LauncherLight"
+            android:enabled="false"
+            android:exported="true"
+            android:icon="@mipmap/ic_retrofork_light"
+            android:label="@string/lemuroid_name"
+            android:roundIcon="@mipmap/ic_retrofork_light"
+            android:targetActivity="com.swordfish.lemuroid.app.mobile.feature.main.MainActivity">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity-alias>
 
         <activity
             android:name="com.swordfish.lemuroid.app.shared.game.ExternalGameLauncherActivity"

@@ -32,6 +32,7 @@
     <string name="settings_title_tilt_sensitivity">Tilt sensor sensitivity</string>
     <string name="settings_title_clip_on_inset">Clip-on controller screen inset</string>
     <string name="settings_description_clip_on_inset">How much of the bottom of the screen a clipped-on pad covers. Applies to the library, the menus and the picture. %1$d dp</string>
+    <string name="settings_title_launcher_icon">App icon</string>
     <string name="settings_title_hd_quality">HD mode quality</string>
     <string name="settings_title_maximum_cache_usage">Cache size limit</string>
 
@@ -290,4 +291,8 @@
     <string name="tilt_configuration_buttons_l1_r1">L1 - R1</string>
     <string name="tilt_configuration_buttons_l2_r2">L2 - R2</string>
 
+    <string-array name="launcher_icon_display_names">
+        <item>Dark</item>
+        <item>Light</item>
+    </string-array>
 </resources>
