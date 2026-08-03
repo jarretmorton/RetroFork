@@ -14,9 +14,11 @@ import timber.log.Timber
 /**
  * The per-game remap in force for one play session.
  *
- * Loaded once at launch and then read-only: a config edited mid-game does not take effect until
- * the next launch, which is both simpler and less surprising than bindings mutating under the
- * player's hands.
+ * Re-read whenever the game is resumed, which is how an edit made in the in-game controls screen
+ * takes effect straight away. The first version deliberately read once per launch, reasoning that
+ * bindings should not change under the player's hands — but the only way to edit them *is* the
+ * in-game menu, so that reasoning was backwards: a change made there is intentional by
+ * definition. Requiring a quit-and-relaunch made a working remap look like a broken one.
  *
  * Holds the synthetic stick state too, since analog targets are meaningless without somewhere to
  * accumulate which directions are currently held.
@@ -26,17 +28,44 @@ class RemapSession(
     private val gameFileName: String,
     private val store: RemapStore,
 ) {
+    private var cachedConfig: GameRemapConfig? = null
+
+    private var loaded = false
+
     /**
      * Read on first use rather than loaded up front. A background load would race the input
      * flows, which start immediately — the first press of a game could miss its remap. The file
-     * is a few hundred bytes and is read once, so paying for it inline is cheaper than the race.
+     * is a few hundred bytes, so paying for it inline is cheaper than the race.
      */
-    private val config: GameRemapConfig? by lazy {
-        store.load(systemId, gameFileName)
-            ?.also { Timber.i("Loaded remap config for %s/%s", systemId, gameFileName) }
-    }
+    private val config: GameRemapConfig?
+        @Synchronized
+        get() {
+            if (!loaded) {
+                cachedConfig =
+                    store.load(systemId, gameFileName)
+                        ?.also { Timber.i("Loaded remap config for %s/%s", systemId, gameFileName) }
+                loaded = true
+            }
+            return cachedConfig
+        }
 
     private val resolvedByDescriptor = mutableMapOf<String, RemapResolver.Resolved>()
+
+    /**
+     * Drops everything so the next lookup re-reads from disk. Called when the game resumes, so an
+     * edit in the controls screen — or a hand edit made while the game sat in the background —
+     * applies without a relaunch.
+     *
+     * The stick state is cleared too: a direction held when the bindings changed would otherwise
+     * stay deflected with nothing left to release it.
+     */
+    @Synchronized
+    fun invalidate() {
+        loaded = false
+        cachedConfig = null
+        resolvedByDescriptor.clear()
+        analogState.releaseAll()
+    }
 
     val analogState = AnalogStickState()
 

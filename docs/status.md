@@ -738,6 +738,21 @@ resolve, merge over device defaults, input flow, emulator — and it clears two 
 could not be accidentally identical to normal behaviour — which is exactly what made the A↔B test
 uninformative.
 
+### The design mistake this exposed
+
+`RemapSession` originally read its config **once per game launch**, so an edit made in the in-game
+controls screen only took effect after quitting back to the library and relaunching. The stated
+reason — bindings should not change under the player's hands — was backwards: the *only* way to
+edit them is the in-game menu, so a change made there is intentional by definition.
+
+The cost was not the extra step. It was that a working remap looked like a broken one, which is
+what made the earlier A/B no-op so hard to interpret: two different reasons for "nothing
+happened", stacked.
+
+Fixed: `RemapSession.invalidate()` on `onResume`, so the config is re-read whenever the game
+resumes. Held analog directions are released at the same time — a direction held while the
+bindings changed would otherwise stay deflected with nothing left to release it.
+
 Still open: item 2 (two games holding different layouts independently), item 5 (`dpadDrivesLeftStick`
 for N64 analog), item 6 (the D-pad synthesis check for backlog B2a).
 

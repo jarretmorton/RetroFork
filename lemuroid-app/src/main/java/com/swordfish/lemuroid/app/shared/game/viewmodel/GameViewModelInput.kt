@@ -331,6 +331,15 @@ class GameViewModelInput(
         }
     }
 
+    /**
+     * Re-reads the per-game remap on every resume, which is what makes an edit in the controls
+     * screen apply without quitting the game. Cheap: a few hundred bytes, and only on resume.
+     */
+    override fun onResume(owner: LifecycleOwner) {
+        super.onResume(owner)
+        remapSession.invalidate()
+    }
+
     private suspend fun initializeControllerConfigsFlow() {
         retroGameView.waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>()
         controllerConfigsState.safeCollect {
