@@ -8,6 +8,11 @@
     <string name="game_loader_error_load_core">The Libretro core was not loaded. Make sure your device is connected to internet and try to rescan your library. If the issue persist this core might not be supported on your device.</string>
 
     <string name="onedrive_last_sync_completed">Last sync completed: %1$s</string>
+    <string name="onedrive_last_sync_replaced">Kept the newer copy of %1$s.</string>
+    <string name="onedrive_last_sync_replaced_more">Kept the newer copy of %1$s, and %2$d more.</string>
+    <string name="onedrive_replaced_entry">%1$s (%2$s copy replaced)</string>
+    <string name="onedrive_replaced_local">on-device</string>
+    <string name="onedrive_replaced_remote">OneDrive</string>
     <string name="onedrive_connected_summary">Connected as %1$s</string>
     <string name="onedrive_connected_none_summary">Tap to connect your OneDrive account</string>
     <string name="onedrive_not_available">OneDrive sync is not available in this build</string>

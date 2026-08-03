@@ -23,12 +23,27 @@ class RemapStore(private val configsRoot: File) {
     fun load(
         systemId: String,
         gameFileName: String,
-    ): GameRemapConfig? {
+    ): GameRemapConfig? = (loadDetailed(systemId, gameFileName) as? GameRemapConfig.ParseResult.Success)?.config
+
+    /**
+     * As [load], but says *why* nothing came back.
+     *
+     * Callers that can show the user something should prefer this. A config that is refused looks
+     * identical on screen to a config that was never written — which is precisely the invisible
+     * state that made a working remap look broken for three rounds at Gate 7.
+     *
+     * @return null when there is genuinely no file, as opposed to a file that could not be used.
+     */
+    fun loadDetailed(
+        systemId: String,
+        gameFileName: String,
+    ): GameRemapConfig.ParseResult? {
         val file = configFile(systemId, gameFileName)
         if (!file.isFile) {
             return null
         }
-        return runCatching { GameRemapConfig.fromJsonOrNull(file.readText()) }.getOrNull()
+        val text = runCatching { file.readText() }.getOrNull() ?: return GameRemapConfig.ParseResult.Malformed
+        return GameRemapConfig.parse(text)
     }
 
     /**

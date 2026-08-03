@@ -33,6 +33,14 @@ class SaveSyncManagerImpl(
 
     private val graph by lazy { GraphClient(OneDriveAuthFactory.httpClient(), auth) }
 
+    /**
+     * Files replaced during the sync currently running.
+     *
+     * "Newest wins" is the right rule, but silently discarding the other copy is not: the losing
+     * side may have been a real play session. Guarded by `SYNC_LOCK` along with the sync itself.
+     */
+    private val overwritten = mutableListOf<String>()
+
     override fun getProvider(): String = "OneDrive"
 
     override fun getSettingsActivity(): Class<out Activity> = ActivateOneDriveActivity::class.java
@@ -49,7 +57,10 @@ class SaveSyncManagerImpl(
             } else {
                 "-"
             }
-        return appContext.getString(R.string.onedrive_last_sync_completed, dateString)
+        val summary = appContext.getString(R.string.onedrive_last_sync_completed, dateString)
+        val replaced = preferences.getString(PREF_LAST_SYNC_OVERWRITES, null)
+
+        return if (replaced.isNullOrEmpty()) summary else "$summary\n$replaced"
     }
 
     override fun getConfigInfo(): String {
@@ -79,6 +90,7 @@ class SaveSyncManagerImpl(
         }
 
         Timber.i("Starting OneDrive sync")
+        overwritten.clear()
 
         syncFolder(SAVES_FOLDER, directoriesManager.getSavesDirectory(), null)
 
@@ -92,8 +104,31 @@ class SaveSyncManagerImpl(
         // Per-game remaps and viewport overrides (Phases 3-4) ride along with the saves.
         syncFolder(CONFIGS_FOLDER, directoriesManager.getConfigsDirectory(), null)
 
-        preferences.edit().putLong(PREF_LAST_SYNC, System.currentTimeMillis()).apply()
+        preferences.edit()
+            .putLong(PREF_LAST_SYNC, System.currentTimeMillis())
+            .putString(PREF_LAST_SYNC_OVERWRITES, describeOverwrites())
+            .apply()
         Timber.i("OneDrive sync finished")
+    }
+
+    /**
+     * What was replaced, short enough to sit under a settings row.
+     *
+     * Names the files rather than only counting them: "1 file replaced" is not actionable, and the
+     * whole point is being able to tell whether the copy that lost was one you cared about.
+     */
+    private fun describeOverwrites(): String {
+        if (overwritten.isEmpty()) return ""
+
+        val shown = overwritten.take(MAX_REPORTED_OVERWRITES)
+        val remainder = overwritten.size - shown.size
+
+        val names = shown.joinToString(", ")
+        return if (remainder > 0) {
+            appContext.getString(R.string.onedrive_last_sync_replaced_more, names, remainder)
+        } else {
+            appContext.getString(R.string.onedrive_last_sync_replaced, names)
+        }
     }
 
     /**
@@ -145,14 +180,32 @@ class SaveSyncManagerImpl(
             SyncPlanner.Action.DOWNLOAD_NEW ->
                 downloadToLocal(remotePath, File(localFolder, relativePath), remoteFile!!.lastModified)
 
-            SyncPlanner.Action.DOWNLOAD_UPDATED ->
+            SyncPlanner.Action.DOWNLOAD_UPDATED -> {
+                // Both sides had this file and the remote one was newer, so the local copy is
+                // about to disappear. Say which way it went — "replaced" alone leaves you unable
+                // to tell a lost play session from a routine catch-up.
+                noteOverwrite(relativePath, R.string.onedrive_replaced_local)
                 downloadToLocal(remotePath, localFile!!, remoteFile!!.lastModified)
+            }
 
-            SyncPlanner.Action.UPLOAD_NEW, SyncPlanner.Action.UPLOAD_UPDATED ->
+            SyncPlanner.Action.UPLOAD_NEW -> graph.upload(remotePath, localFile!!)
+
+            SyncPlanner.Action.UPLOAD_UPDATED -> {
+                noteOverwrite(relativePath, R.string.onedrive_replaced_remote)
                 graph.upload(remotePath, localFile!!)
+            }
 
             SyncPlanner.Action.NOTHING -> Unit
         }
+    }
+
+    private fun noteOverwrite(
+        relativePath: String,
+        sideResId: Int,
+    ) {
+        val side = appContext.getString(sideResId)
+        Timber.w("Replacing the %s copy of %s", side, relativePath)
+        overwritten += appContext.getString(R.string.onedrive_replaced_entry, relativePath, side)
     }
 
     private fun downloadToLocal(
@@ -209,6 +262,10 @@ class SaveSyncManagerImpl(
         const val CONFIGS_FOLDER = "configs"
 
         private const val PREF_LAST_SYNC = "retrofork_onedrive_last_sync"
+        private const val PREF_LAST_SYNC_OVERWRITES = "retrofork_onedrive_last_sync_overwrites"
+
+        /** Enough to recognise what happened without turning a settings row into a wall of text. */
+        private const val MAX_REPORTED_OVERWRITES = 3
         private val SYNC_LOCK = Object()
     }
 }

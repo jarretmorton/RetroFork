@@ -56,8 +56,32 @@ class RemapSession(
         get() {
             if (!loaded) {
                 cachedConfig =
-                    store.load(systemId, gameFileName)
-                        ?.also { Timber.i("Loaded remap config for %s/%s", systemId, gameFileName) }
+                    when (val result = store.loadDetailed(systemId, gameFileName)) {
+                        null -> null
+
+                        is GameRemapConfig.ParseResult.Success -> {
+                            Timber.i("Loaded remap config for %s/%s", systemId, gameFileName)
+                            result.config
+                        }
+
+                        // Loud, because the alternative is a game that quietly ignores a file the
+                        // user can see sitting in the Emulation tree.
+                        is GameRemapConfig.ParseResult.TooNew -> {
+                            Timber.w(
+                                "Ignoring remap config for %s/%s: schema version %d, this build reads %d",
+                                systemId,
+                                gameFileName,
+                                result.version,
+                                GameRemapConfig.VERSION,
+                            )
+                            null
+                        }
+
+                        GameRemapConfig.ParseResult.Malformed -> {
+                            Timber.w("Ignoring unreadable remap config for %s/%s", systemId, gameFileName)
+                            null
+                        }
+                    }
                 loaded = true
             }
             return cachedConfig

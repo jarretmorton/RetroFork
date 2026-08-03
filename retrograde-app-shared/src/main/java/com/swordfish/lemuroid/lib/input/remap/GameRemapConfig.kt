@@ -51,9 +51,29 @@ data class GameRemapConfig(
 
         fun toJson(config: GameRemapConfig): String = pretty.encodeToString(serializer(), config)
 
-        /** Null on anything unparseable — a broken config must not stop a game from launching. */
-        fun fromJsonOrNull(text: String): GameRemapConfig? =
-            runCatching { lenient.decodeFromString(serializer(), text) }.getOrNull()
+        /** Null on anything this build must not act on — a bad config never stops a game launching. */
+        fun fromJsonOrNull(text: String): GameRemapConfig? = (parse(text) as? ParseResult.Success)?.config
+
+        /**
+         * Reading a config, with the reason when it cannot be used.
+         *
+         * `ignoreUnknownKeys` is what makes a hand-edited file forgiving, and it is also why a
+         * newer schema is dangerous rather than merely unsupported: a v2 file would parse
+         * *successfully* here, with every v2-only key silently dropped, and the result would look
+         * exactly like a config the user had written differently. Refusing it outright is the only
+         * honest option — the file may say "unbind Start" in a way this build cannot see.
+         */
+        fun parse(text: String): ParseResult {
+            val config =
+                runCatching { lenient.decodeFromString(serializer(), text) }.getOrNull()
+                    ?: return ParseResult.Malformed
+
+            return if (config.version > VERSION) {
+                ParseResult.TooNew(config.version)
+            } else {
+                ParseResult.Success(config)
+            }
+        }
 
         /**
          * The file name for a ROM. Uses the full ROM file name including its extension, because
@@ -61,6 +81,16 @@ data class GameRemapConfig(
          * matches how states are already named in the tree.
          */
         fun fileNameFor(gameFileName: String): String = "$gameFileName$FILE_SUFFIX"
+    }
+
+    sealed interface ParseResult {
+        data class Success(val config: GameRemapConfig) : ParseResult
+
+        /** Written by a newer build. Refused rather than half-read. */
+        data class TooNew(val version: Int) : ParseResult
+
+        /** Not JSON, or not this shape at all. */
+        data object Malformed : ParseResult
     }
 }
 

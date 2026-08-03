@@ -53,8 +53,12 @@ fun GameMenuControlsScreen(
     requestKeyCapture: ((KeyEvent) -> Unit) -> Unit,
     cancelKeyCapture: () -> Unit,
 ) {
+    // Kept alongside the config so a refused file can say so. Without this, a config this build
+    // will not touch looks exactly like no config at all — every row would read as unassigned and
+    // the first edit would overwrite a file the user believed was in force.
+    var loaded by remember { mutableStateOf(store.loadDetailed(systemId, gameFileName)) }
     var config by remember {
-        mutableStateOf(store.load(systemId, gameFileName) ?: GameRemapConfig())
+        mutableStateOf((loaded as? GameRemapConfig.ParseResult.Success)?.config ?: GameRemapConfig())
     }
     var awaiting by remember { mutableStateOf<RemapTarget?>(null) }
     var showCopyPicker by remember { mutableStateOf(false) }
@@ -77,6 +81,7 @@ fun GameMenuControlsScreen(
 
     fun persist(updated: GameRemapConfig) {
         config = updated
+        loaded = GameRemapConfig.ParseResult.Success(updated)
         store.save(systemId, gameFileName, updated)
     }
 
@@ -104,6 +109,30 @@ fun GameMenuControlsScreen(
             style = MaterialTheme.typography.bodySmall,
             modifier = Modifier.padding(16.dp),
         )
+
+        val warning =
+            when (val result = loaded) {
+                is GameRemapConfig.ParseResult.TooNew ->
+                    stringResource(
+                        R.string.game_menu_controls_config_too_new,
+                        result.version,
+                        GameRemapConfig.VERSION,
+                    )
+
+                GameRemapConfig.ParseResult.Malformed ->
+                    stringResource(R.string.game_menu_controls_config_unreadable)
+
+                else -> null
+            }
+
+        if (warning != null) {
+            Text(
+                text = warning,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            )
+        }
 
         Row(
             modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),

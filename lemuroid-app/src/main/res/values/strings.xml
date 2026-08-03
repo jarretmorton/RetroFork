@@ -136,6 +136,8 @@
     <string name="game_menu_viewport_current">%1$s anchor · %2$d%% height · %3$dpx offset</string>
     <string name="game_menu_viewport_reset">Use the default position</string>
     <string name="game_menu_controls_summary">Tap a function, then press the button you want it on. Saved to this game\'s config file, which you can also edit by hand.</string>
+    <string name="game_menu_controls_config_too_new">This game\'s config was written by a newer version of RetroFork (schema %1$d; this build reads %2$d) and is being ignored. Saving here will overwrite it.</string>
+    <string name="game_menu_controls_config_unreadable">This game\'s config file could not be read and is being ignored. Saving here will overwrite it.</string>
     <string name="game_menu_controls_reset">Reset to defaults</string>
     <string name="game_menu_controls_cancel">Cancel</string>
     <string name="game_menu_controls_copy">Copy from another game</string>
