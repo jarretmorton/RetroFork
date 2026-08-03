@@ -1028,7 +1028,59 @@ repetition of a known-good pattern rather than an unknown.
   the touch layout is per-system, the remap is per-game, and that difference is worth stating since
   mistaking one for the other cost three rounds at Gate 7.
 
-Still to do: **Phase 5 — hardening and final.**
+## Phase 5 — hardening and final (in progress)
+
+**5.1 — sync overwrites are named.** Each replacement logs at WARN with the direction, and the
+last sync's overwrites are stored and shown under the Manual Sync row, naming up to three files.
+Not a snackbar as PLAN.md says: sync usually runs from a WorkManager job with no activity on
+screen, so a transient message would often have nobody to show it to.
+
+> **PLAN.md 5.1 asks for something the planner cannot do.** "Both-sides-changed" requires knowing
+> what the previous sync left behind; `SyncPlanner.decide` compares two timestamps with no memory,
+> so a genuine conflict and a routine catch-up are indistinguishable to it. Reporting *every*
+> overwrite is the honest approximation. True conflict detection needs a stored baseline — worth
+> doing only if a save is ever actually lost this way.
+
+**5.2 — configs from a newer build are refused.** `version` was a field nothing read; with
+`ignoreUnknownKeys` a v2 file parsed *successfully* as a degraded v1. `GameRemapConfig.parse`
+returns `Success`/`TooNew`/`Malformed`, `RemapSession` logs the reason, and the controls screen
+says so on screen and warns that saving will overwrite.
+
+Two existing tests asserted the opposite and were reversed deliberately, not deleted — the reason
+is written into them. Build 78's unit tests failed on exactly this, which is the test suite doing
+its job.
+
+**5.3 — release build. Smaller than PLAN.md assumes.** The plan says to re-test OneDrive sign-in
+on the release APK because "MSAL is registered against the release signature". But
+`lemuroid-app/build.gradle.kts` gives the **debug** build type `signingConfig =
+signingConfigs["release"]`, so both APKs carry the same signature and the same hash, and share one
+applicationId. One Azure registration covers both, and they install over each other without wiping
+data. The signature premise is void.
+
+What is genuinely untested is `isMinifyEnabled = true`: only the release APK goes through R8.
+`proguard-rules.pro` does carry the kotlinx.serialization keeps, and the OneDrive client parses
+with `org.json` rather than reflection, so the exposure is small. So 5.3 reduces to: install the
+release APK over the debug one, confirm sign-in and a remap still work. No uninstall, no re-scan.
+
+**Sequencing decision (2026-08-03):** polish first, then 5.3, then Gate 9. 5.3 certifies the
+shipping form of the app, and the polish list changes what the app is — the rename and the new
+icon in particular should be present in whatever gets certified.
+
+## Polish list — agreed 2026-08-03, not yet started
+
+Merged with backlog B1 and B2a.
+
+1. **Snap rows** on Home, Favorites and Systems, so a row is whole or absent rather than clipped.
+2. **Lemuroid → RetroFork** everywhere user-visible (info button, factory reset text, others).
+3. **No button should exit the app.** B and Home both quit from the library today. This is B1's
+   first slice.
+4. **New icon.**
+5. **B1** — Home opens Settings from the library.
+6. **B2a** — full controller navigation. De-risked at Gate 8: focus, focus visuals and directional
+   key handling all worked first try on the inset slider, the first focusable control the mobile
+   UI has ever had.
+
+Still to do after that: **5.3**, then **[HUMAN GATE 9]** scaled to the systems actually in use.
 
 ## Backlog — raised by the human, not yet scheduled
 
