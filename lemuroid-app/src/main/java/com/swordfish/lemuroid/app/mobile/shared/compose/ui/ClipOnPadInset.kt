@@ -1,11 +1,12 @@
 package com.swordfish.lemuroid.app.mobile.shared.compose.ui
 
-import android.content.Context
+import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.hardware.input.InputManager
 import android.view.InputDevice
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -15,8 +16,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import com.swordfish.lemuroid.R
-import com.swordfish.lemuroid.app.utils.android.settings.intPreferenceState
 import com.swordfish.lemuroid.lib.input.remap.ClipOnPads
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
 
@@ -35,24 +36,13 @@ import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
  * edge becomes a side, where a bottom inset would help nothing.
  */
 object ClipOnPadInset {
-    /** A starting guess, not a measurement. The slider exists because the right value is unknown. */
-    const val DEFAULT_DP = 96
+    /** Measured by eye on the Pocket Taco at Gate 8. The slider exists because pads differ. */
+    const val DEFAULT_DP = 250
 
     const val MAX_DP = 320
 
-    /**
-     * For callers outside composition. Reads the same preference the slider writes.
-     *
-     * Returns 0 when no clip-on pad is attached, so callers never have to ask twice.
-     */
-    fun currentDp(context: Context): Int =
-        if (!anyClipOnPadAttached()) {
-            0
-        } else {
-            SharedPreferencesHelper
-                .getSharedPreferences(context)
-                .getInt(context.getString(R.string.pref_key_clip_on_inset), DEFAULT_DP)
-        }
+    /** Coarse enough to drive with a thumb or a D-pad, fine enough to tune by eye. */
+    const val STEP_DP = 8
 }
 
 /**
@@ -62,7 +52,7 @@ object ClipOnPadInset {
 @Composable
 fun rememberClipOnPadInset(): State<Dp> {
     val attached = rememberClipOnPadAttached()
-    val stored = intPreferenceState(stringResource(R.string.pref_key_clip_on_inset), ClipOnPadInset.DEFAULT_DP)
+    val stored = rememberClipOnPadInsetSetting()
     val isPortrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
 
     return remember(attached, stored, isPortrait) {
@@ -70,6 +60,58 @@ fun rememberClipOnPadInset(): State<Dp> {
             if (attached.value && isPortrait) stored.value.dp else 0.dp
         }
     }
+}
+
+/**
+ * The stored inset, readable and writable, and **live in both directions**.
+ *
+ * The obvious `intPreferenceState` will not do here. It caches the value in its own
+ * `mutableStateOf` and never listens for outside changes, so the slider and the library each held
+ * a private copy of the same preference: dragging one left the other showing a stale number until
+ * something rebuilt it. Registering a change listener is what makes every reader — including the
+ * one in the game process, since these preferences are Harmony-backed and therefore multi-process
+ * — see a write as it happens.
+ */
+@Composable
+fun rememberClipOnPadInsetSetting(): MutableState<Int> {
+    val preferences = SharedPreferencesHelper.getSharedPreferences(LocalContext.current)
+    val key = stringResource(R.string.pref_key_clip_on_inset)
+
+    val backing =
+        remember(key) {
+            mutableStateOf(preferences.getInt(key, ClipOnPadInset.DEFAULT_DP))
+        }
+
+    DisposableEffect(key) {
+        val listener =
+            SharedPreferences.OnSharedPreferenceChangeListener { changedPreferences, changedKey ->
+                if (changedKey == key) {
+                    backing.value = changedPreferences.getInt(key, ClipOnPadInset.DEFAULT_DP)
+                }
+            }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    return remember(backing, key) { StoredIntState(backing, preferences, key) }
+}
+
+/** Writes through to the preference; reads come back through the change listener. */
+private class StoredIntState(
+    private val backing: MutableState<Int>,
+    private val preferences: SharedPreferences,
+    private val key: String,
+) : MutableState<Int> by backing {
+    override var value: Int
+        get() = backing.value
+        set(value) {
+            backing.value = value
+            preferences.edit { putInt(key, value) }
+        }
+
+    override fun component1(): Int = value
+
+    override fun component2(): (Int) -> Unit = { value = it }
 }
 
 /**
