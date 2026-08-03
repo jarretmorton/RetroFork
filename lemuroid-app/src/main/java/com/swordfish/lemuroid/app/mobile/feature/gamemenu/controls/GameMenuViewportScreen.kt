@@ -50,10 +50,13 @@ fun GameMenuViewportScreen(
         mutableStateOf(store.load(systemId, gameFileName) ?: GameRemapConfig())
     }
 
+    // Top ⅔ rather than Full when nothing is set. Full was a lie the moment the clip-on inset
+    // existed: with a pad attached the picture is already reduced, so a screen claiming "Full"
+    // described something the user was not looking at.
     val placement =
         config.viewport
             ?.let { if (isLandscape) it.landscape else it.portrait }
-            ?: ViewportPreset.FULL.toPlacement()
+            ?: ViewportPreset.TOP_TWO_THIRDS.toPlacement()
 
     fun persist(updated: ViewportPlacement?) {
         val viewport = config.viewport ?: ViewportConfig()

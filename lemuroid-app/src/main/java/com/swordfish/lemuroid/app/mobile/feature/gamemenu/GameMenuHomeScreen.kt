@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.app.mobile.feature.gamemenu
 
 import android.content.Intent
+import android.view.InputDevice
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -128,29 +129,35 @@ fun GameMenuHomeScreen(
             )
         }
 
-        LemuroidSettingsMenuLink(
-            title = { Text(text = stringResource(id = R.string.game_menu_edit_touch_controls)) },
-            icon = {
-                Icon(
-                    painterResource(R.drawable.ic_menu_controls),
-                    contentDescription = stringResource(id = R.string.game_menu_edit_touch_controls),
-                )
-            },
-            onClick = {
-                onResult { putExtra(GameMenuContract.RESULT_EDIT_TOUCH_CONTROLS, true) }
-            },
-        )
-
-        LemuroidSettingsMenuLink(
-            title = { Text(text = stringResource(id = R.string.game_menu_controls)) },
-            icon = {
-                Icon(
-                    painterResource(R.drawable.ic_menu_settings),
-                    contentDescription = stringResource(id = R.string.game_menu_controls),
-                )
-            },
-            onClick = { navController.navigateToRoute(GameMenuRoute.CONTROLS) },
-        )
+        // Exactly one controls entry, and always the one that can do anything. Editing the touch
+        // overlay is meaningless while a pad is connected — the overlay is hidden — and remapping
+        // a pad is meaningless without one. Showing both was how "edit controls" came to look
+        // legacy: two rows, one of them inert, and no way to tell which from the label.
+        if (gamePadConnected()) {
+            LemuroidSettingsMenuLink(
+                title = { Text(text = stringResource(id = R.string.game_menu_controls)) },
+                icon = {
+                    Icon(
+                        painterResource(R.drawable.ic_menu_controls),
+                        contentDescription = stringResource(id = R.string.game_menu_controls),
+                    )
+                },
+                onClick = { navController.navigateToRoute(GameMenuRoute.CONTROLS) },
+            )
+        } else {
+            LemuroidSettingsMenuLink(
+                title = { Text(text = stringResource(id = R.string.game_menu_edit_touch_controls)) },
+                icon = {
+                    Icon(
+                        painterResource(R.drawable.ic_menu_controls),
+                        contentDescription = stringResource(id = R.string.game_menu_edit_touch_controls),
+                    )
+                },
+                onClick = {
+                    onResult { putExtra(GameMenuContract.RESULT_EDIT_TOUCH_CONTROLS, true) }
+                },
+            )
+        }
 
         LemuroidSettingsMenuLink(
             title = { Text(text = stringResource(id = R.string.game_menu_viewport)) },
@@ -208,3 +215,12 @@ fun GameMenuHomeScreen(
         }
     }
 }
+
+/** Any gamepad, not just a clip-on: a paired pad makes the touch overlay disappear either way. */
+private fun gamePadConnected(): Boolean =
+    runCatching {
+        InputDevice.getDeviceIds()
+            .map { InputDevice.getDevice(it) }
+            .filterNotNull()
+            .any { it.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD }
+    }.getOrDefault(false)
