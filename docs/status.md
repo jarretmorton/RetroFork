@@ -1111,9 +1111,53 @@ Gate 6.
 Scoped to events from a gamepad: the phone's own back gesture still leaves the app, because that
 is the one exit every Android user relies on.
 
-**Remaining polish:** item 4 (icon — needs a decision from the human) and item 6 (B2a). Item 6 may
-be largely covered by the above; what is likely still missing is focus visuals on the game cards
-and `BUTTON_A` mapped to activation, since Compose only treats Enter and `DPAD_CENTER` as a click.
+**4 — icon (build 84).** A portrait handheld: orange screen up top, D-pad below, a git-fork glyph
+faint on the screen. The silhouette is the app's own thesis and survives 48px; the fork says what
+the project literally is rather than punning on the name.
+
+Two variants, switchable at **Settings → General → App icon**, default *Dark*:
+
+- **Dark** — light device on a dark frame.
+- **Light** — dark device on a light frame.
+
+Android has no API for changing an app icon; it has `activity-alias`. The launcher entry moved off
+`MainActivity` onto two aliases with exactly one enabled. **`MainActivity` must not keep a LAUNCHER
+filter** or the app appears twice. `LauncherIcon.apply` enables the new alias *before* disabling
+the old — the other order leaves a moment with no launcher entry, which some launchers read as an
+uninstall. Expect the icon to blink while the launcher redraws.
+
+The setting reads the enabled alias rather than a preference: the alias *is* the state, and a
+stored copy could drift after a reinstall and then lie about the home screen.
+
+Resources are generated (`scratchpad/gen_icons.py`, kept out of the repo) — vector foregrounds with
+gradients, a knocked-out monochrome layer for themed icons, raster mipmaps for API 23–25.
+
+A warm/cool "two plastics" nudge was drawn and **declined** — the human preferred the symmetry of
+one grey inverted.
+
+**Remaining polish:** item 6 (B2a). Possibly largely covered by items 3 and 5; what is likely still
+missing is focus visuals on the game cards and `BUTTON_A` mapped to activation, since Compose only
+treats Enter and `DPAD_CENTER` as a click.
+
+## Raised, not scheduled: switchable app palette
+
+The human asked what it would take for the *app* to carry the same two palettes as the icon.
+Findings, so this is not re-derived later:
+
+- **`LemuroidTheme.kt:83` enables dynamic colour on Android 12+**, so on any modern phone the app's
+  colours come from the wallpaper and the hand-authored `LightColorScheme`/`DarkColorScheme` are
+  dead code.
+- **`AppTheme(darkTheme = true)` is the default and none of the six call sites override it**, so
+  the app is hard-wired dark on top of that.
+- `MainActivity` hardcodes `SystemBarStyle.dark(...)`; a light theme needs that to follow or the
+  status-bar icons come out white-on-white.
+
+Shape of the work: a Light/Dark toggle read *inside* `AppTheme` is one build. Making it look like
+the icons means replacing Material's stock purple with amber-primary schemes (~28 roles each),
+generated from the amber seed rather than hand-picked. Coupling it to the icon choice is then
+trivial. **The real decision is that dynamic colour has to go or become one option among several.**
+
+Deferred by agreement until 5.3 and Gate 9 close out the plan.
 
 Still to do after that: **5.3**, then **[HUMAN GATE 9]** scaled to the systems actually in use.
 
