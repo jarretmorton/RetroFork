@@ -158,6 +158,27 @@ them.
 
 ## Where the human picks up
 
+**[HUMAN GATE 8] — viewport on device.** Needs the build from commit `8dea1828` or later (the
+first one containing all of Phase 4). **Clip the Taco on** and check:
+
+1. **Gameplay sits fully above the pad in portrait.** With the Taco attached and a game with no
+   viewport of its own, it should start at Top ⅔ automatically — that is `ClipOnPads` doing its
+   job. Nothing to configure.
+2. **Adjust it.** In-game **Home → Screen position**: try the three presets, then the height and
+   nudge sliders. The line above the sliders shows the exact anchor, height and offset, so a
+   value that looks wrong can be read rather than guessed at.
+3. **A second game, different viewport.** Confirm they do not leak into each other, as with the
+   button remaps.
+4. **Rotate out and back.** Landscape has its own placement; a portrait setting must not follow
+   the phone sideways, and coming back must restore what portrait had.
+5. **The library UI.** With the pad attached, the bottom of the app — including the navigation
+   bar — should sit above it. **The 96dp inset is a guess and almost certainly wrong**; say
+   whether it is too much or too little and it becomes a real number.
+6. **Touch overlay.** With the pad connected it should stay hidden (this is upstream behaviour,
+   verified by reading, not by running).
+
+Report fit plus any aspect-ratio or dead-zone weirdness.
+
 **[HUMAN GATE 7] — remaps on device.** Install **build 53 or later**. Everything below is new and
 has never run on hardware; only the unit-tested logic underneath it has.
 
