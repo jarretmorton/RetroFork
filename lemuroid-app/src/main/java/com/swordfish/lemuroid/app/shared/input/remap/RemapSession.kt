@@ -8,6 +8,7 @@ import com.swordfish.lemuroid.lib.input.remap.GameRemapConfig
 import com.swordfish.lemuroid.lib.input.remap.RemapResolver
 import com.swordfish.lemuroid.lib.input.remap.RemapStore
 import com.swordfish.lemuroid.lib.input.remap.RemapTarget
+import com.swordfish.lemuroid.lib.input.remap.ViewportPlacement
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import timber.log.Timber
 
@@ -71,6 +72,15 @@ class RemapSession(
 
     val dpadDrivesLeftStick: Boolean?
         get() = config?.dpadDrivesLeftStick
+
+    /**
+     * The viewport for an orientation, or null to leave the layout's own placement alone.
+     *
+     * Per-orientation because a rectangle that clears a pad clipped to the bottom of a portrait
+     * screen has no meaning once the phone is turned sideways.
+     */
+    fun viewport(isLandscape: Boolean): ViewportPlacement? =
+        config?.viewport?.let { if (isLandscape) it.landscape else it.portrait }
 
     /** True when there is nothing to apply, so callers can skip the remap path entirely. */
     val isEmpty: Boolean

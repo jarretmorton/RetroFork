@@ -49,6 +49,7 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.controls.GameMenuControlsScreen
+import com.swordfish.lemuroid.app.mobile.feature.gamemenu.controls.GameMenuViewportScreen
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCoreOptionsScreen
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.coreoptions.GameMenuCoreOptionsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.gamemenu.states.GameMenuStatesScreen
@@ -251,6 +252,16 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                             deviceDefaults = deviceDefaults,
                             requestKeyCapture = { pendingKeyCapture = it },
                             cancelKeyCapture = { pendingKeyCapture = null },
+                        )
+                    }
+                    composable(GameMenuRoute.VIEWPORT) {
+                        GameMenuViewportScreen(
+                            systemId = gameMenuRequest.game.systemId,
+                            gameFileName = gameMenuRequest.game.fileName,
+                            store = RemapStore(DirectoriesManager(applicationContext).getConfigsDirectory()),
+                            isLandscape =
+                                resources.configuration.orientation ==
+                                    android.content.res.Configuration.ORIENTATION_LANDSCAPE,
                         )
                     }
                     composable(GameMenuRoute.OPTIONS) {

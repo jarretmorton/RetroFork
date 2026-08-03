@@ -28,6 +28,7 @@ import com.swordfish.lemuroid.common.longAnimationDuration
 import com.swordfish.lemuroid.lib.controller.ControllerConfig
 import com.swordfish.lemuroid.lib.core.CoreVariablesManager
 import com.swordfish.lemuroid.lib.game.GameLoader
+import com.swordfish.lemuroid.lib.input.remap.ViewportPlacement
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -108,6 +109,14 @@ class BaseGameScreenViewModel(
             viewModelScope,
         )
     private val tilt = GameViewModelTilt(appContext, settingsManager)
+
+    /**
+     * Shared rather than owned by the input viewmodel: the same config carries both the button
+     * remap and the viewport, and reading the file twice would let the two drift apart.
+     */
+    private val remapSession =
+        RemapSession.create(DirectoriesManager(appContext), game.systemId, game.fileName)
+
     private val inputs =
         GameViewModelInput(
             appContext,
@@ -118,7 +127,7 @@ class BaseGameScreenViewModel(
             retroGameView,
             tilt,
             sideEffects,
-            RemapSession.create(DirectoriesManager(appContext), game.systemId, game.fileName),
+            remapSession,
             viewModelScope,
         )
     private val touchControls =
@@ -318,6 +327,9 @@ class BaseGameScreenViewModel(
         owner.lifecycle.addObserver(retroGameView)
         owner.lifecycle.addObserver(touchControls)
     }
+
+    /** Null means "use the layout's own placement", which is the untouched upstream behaviour. */
+    fun viewportPlacement(isLandscape: Boolean): ViewportPlacement? = remapSession.viewport(isLandscape)
 
     fun sendKeyEvent(
         keyCode: Int,

@@ -53,6 +53,7 @@ import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
 import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
 import com.swordfish.lemuroid.lib.controller.ControllerConfig
+import com.swordfish.lemuroid.lib.input.remap.ViewportCalculator
 import com.swordfish.touchinput.controller.R
 import com.swordfish.touchinput.radial.LemuroidPadTheme
 import com.swordfish.touchinput.radial.LocalLemuroidPadTheme
@@ -135,16 +136,38 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             val fullPos = fullScreenPosition.value
             val viewPos = viewportPosition.value
 
-            LaunchedEffect(fullPos, viewPos) {
+            LaunchedEffect(fullPos, viewPos, isLandscape) {
                 val gameView = viewModel.retroGameView.retroGameViewFlow()
                 if (fullPos == null || viewPos == null) return@LaunchedEffect
+
+                // A per-game placement wins over the layout's own rectangle. The upstream Box is
+                // still what positions the picture when no placement is set, so a game with no
+                // config behaves exactly as before.
+                val placement = viewModel.viewportPlacement(isLandscape)
+
                 val viewport =
-                    RectF(
-                        (viewPos.left - fullPos.left) / fullPos.width,
-                        (viewPos.top - fullPos.top) / fullPos.height,
-                        (viewPos.right - fullPos.left) / fullPos.width,
-                        (viewPos.bottom - fullPos.top) / fullPos.height,
-                    )
+                    if (placement != null) {
+                        val bounds =
+                            ViewportCalculator.bounds(
+                                containerWidth = fullPos.width.toInt(),
+                                containerHeight = fullPos.height.toInt(),
+                                placement = placement,
+                            )
+                        RectF(
+                            bounds.left / fullPos.width,
+                            bounds.top / fullPos.height,
+                            (bounds.left + bounds.width) / fullPos.width,
+                            bounds.bottom / fullPos.height,
+                        )
+                    } else {
+                        RectF(
+                            (viewPos.left - fullPos.left) / fullPos.width,
+                            (viewPos.top - fullPos.top) / fullPos.height,
+                            (viewPos.right - fullPos.left) / fullPos.width,
+                            (viewPos.bottom - fullPos.top) / fullPos.height,
+                        )
+                    }
+
                 gameView.viewport = viewport
             }
 

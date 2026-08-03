@@ -121,6 +121,17 @@
     <string name="diagnostics_share">Share log</string>
     <string name="diagnostics_copy">Copy</string>
     <string name="game_menu_controls">Controls for this game</string>
+    <string name="game_menu_viewport">Screen position</string>
+    <string name="game_menu_viewport_summary">Where the picture sits. Saved per game and per orientation — use Top ⅔ to clear the bottom of the screen for a clip-on controller.</string>
+    <string name="game_menu_viewport_portrait">Portrait</string>
+    <string name="game_menu_viewport_landscape">Landscape</string>
+    <string name="game_menu_viewport_full">Full</string>
+    <string name="game_menu_viewport_two_thirds">Top ⅔</string>
+    <string name="game_menu_viewport_half">Top ½</string>
+    <string name="game_menu_viewport_height">Height</string>
+    <string name="game_menu_viewport_offset">Nudge up or down</string>
+    <string name="game_menu_viewport_current">%1$s anchor · %2$d%% height · %3$dpx offset</string>
+    <string name="game_menu_viewport_reset">Use the default position</string>
     <string name="game_menu_controls_summary">Tap a function, then press the button you want it on. Saved to this game\'s config file, which you can also edit by hand.</string>
     <string name="game_menu_controls_reset">Reset to defaults</string>
     <string name="game_menu_controls_cancel">Cancel</string>

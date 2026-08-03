@@ -44,6 +44,11 @@ enum class GameMenuRoute(
         titleId = R.string.game_menu_controls,
         parent = HOME,
     ),
+    VIEWPORT(
+        route = "viewport",
+        titleId = R.string.game_menu_viewport,
+        parent = HOME,
+    ),
     OPTIONS(
         route = "options",
         titleId = R.string.game_menu_settings,
