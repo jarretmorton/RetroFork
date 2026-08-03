@@ -31,6 +31,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -136,7 +137,12 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             val fullPos = fullScreenPosition.value
             val viewPos = viewportPosition.value
 
-            LaunchedEffect(fullPos, viewPos, isLandscape) {
+            // Keyed on the config revision as well as the layout: an edit in the menu changes
+            // neither the position nor the orientation, so without this the reloaded viewport
+            // would be read and then never applied.
+            val remapRevision by viewModel.remapRevision.collectAsState()
+
+            LaunchedEffect(fullPos, viewPos, isLandscape, remapRevision) {
                 val gameView = viewModel.retroGameView.retroGameViewFlow()
                 if (fullPos == null || viewPos == null) return@LaunchedEffect
 

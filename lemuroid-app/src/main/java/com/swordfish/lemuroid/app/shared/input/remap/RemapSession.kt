@@ -10,6 +10,8 @@ import com.swordfish.lemuroid.lib.input.remap.RemapStore
 import com.swordfish.lemuroid.lib.input.remap.RemapTarget
 import com.swordfish.lemuroid.lib.input.remap.ViewportPlacement
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import timber.log.Timber
 
 /**
@@ -29,6 +31,17 @@ class RemapSession(
     private val gameFileName: String,
     private val store: RemapStore,
 ) {
+    private val revisionFlow = MutableStateFlow(0)
+
+    /**
+     * Bumped on every [invalidate].
+     *
+     * Reloading the config is not enough on its own: the viewport is computed in a `LaunchedEffect`
+     * keyed on layout and orientation, and returning from the menu changes neither — so the fresh
+     * value was read and then ignored. Observing this gives the screen something to key on.
+     */
+    val revision: StateFlow<Int> = revisionFlow
+
     private var cachedConfig: GameRemapConfig? = null
 
     private var loaded = false
@@ -66,6 +79,7 @@ class RemapSession(
         cachedConfig = null
         resolvedByDescriptor.clear()
         analogState.releaseAll()
+        revisionFlow.value += 1
     }
 
     val analogState = AnalogStickState()

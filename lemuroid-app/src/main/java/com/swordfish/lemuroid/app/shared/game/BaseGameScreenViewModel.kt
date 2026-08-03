@@ -330,6 +330,9 @@ class BaseGameScreenViewModel(
         owner.lifecycle.addObserver(touchControls)
     }
 
+    /** Changes whenever the config is re-read, so the screen knows to recompute the viewport. */
+    val remapRevision = remapSession.revision
+
     /**
      * Null means "use the layout's own placement", which is the untouched upstream behaviour.
      *
