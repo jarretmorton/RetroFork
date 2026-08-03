@@ -14,11 +14,9 @@ class ViewportCalculatorTest {
         const val LANDSCAPE_H = 1080
     }
 
-    private fun portrait(placement: ViewportPlacement) =
-        ViewportCalculator.bounds(PORTRAIT_W, PORTRAIT_H, placement)
+    private fun portrait(placement: ViewportPlacement) = ViewportCalculator.bounds(PORTRAIT_W, PORTRAIT_H, placement)
 
-    private fun landscape(placement: ViewportPlacement) =
-        ViewportCalculator.bounds(LANDSCAPE_W, LANDSCAPE_H, placement)
+    private fun landscape(placement: ViewportPlacement) = ViewportCalculator.bounds(LANDSCAPE_W, LANDSCAPE_H, placement)
 
     @Test
     fun `full fills the container in both orientations`() {
