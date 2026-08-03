@@ -40,6 +40,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.layoutId
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
@@ -50,6 +51,7 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadAttached
 import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
 import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
@@ -198,6 +200,17 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                         currentControllerConfig != null &&
                         touchControlsVisibleState.value
 
+                // A clip-on pad hides the touch overlay, and upstream then lets the picture
+                // expand into the space the pad's body is physically covering. Reserving the
+                // touch controls' own space instead keeps the picture exactly where touch play
+                // puts it — the same rectangle by construction, rather than a guessed percentage
+                // that drifts whenever the pad scale or margins are changed.
+                //
+                // Portrait only: in landscape the game view already fills the parent and the pads
+                // overlay it, so there is nothing to reserve.
+                val clipOnPadAttached by rememberClipOnPadAttached()
+                val reservePadSpace = !isVisible && !isLandscape && clipOnPadAttached
+
                 if (isVisible) {
                     CompositionLocalProvider(LocalLemuroidPadTheme provides LemuroidPadTheme()) {
                         if (!isLandscape) {
@@ -231,6 +244,23 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
                             viewModel = viewModel,
                         )
                     }
+                } else if (reservePadSpace && touchControllerSettings != null) {
+                    CompositionLocalProvider(LocalLemuroidPadTheme provides LemuroidPadTheme()) {
+                        leftGamePad?.invoke(
+                            this,
+                            Modifier
+                                .layoutId(GameScreenLayout.CONSTRAINTS_LEFT_PAD)
+                                .measureOnly(),
+                            touchControllerSettings,
+                        )
+                        rightGamePad?.invoke(
+                            this,
+                            Modifier
+                                .layoutId(GameScreenLayout.CONSTRAINTS_RIGHT_PAD)
+                                .measureOnly(),
+                            touchControllerSettings,
+                        )
+                    }
                 }
             }
         }
@@ -250,6 +280,23 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
         }
     }
 }
+
+/**
+ * Measured but never placed: the node reports its size to the parent and is then left out of the
+ * placement pass, so it neither draws nor receives touches.
+ *
+ * The point is to get the touch pads' real height into the constraint solver without putting an
+ * invisible, still-touchable control under a pad that is resting on the glass. Nothing is
+ * duplicated from the pad layouts — whatever they measure to, including the user's scale and
+ * margin settings, is what gets reserved.
+ */
+private fun Modifier.measureOnly(): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) {
+            // Deliberately empty. Placing it would make it visible and touchable again.
+        }
+    }
 
 @Composable
 private fun PadContainer(modifier: Modifier = Modifier) {

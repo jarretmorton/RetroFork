@@ -885,11 +885,23 @@ up in the reduced viewport automatically.
 > **Human's observation, not yet acted on:** *"Could have just stayed in same place as with on
 > screen controls (prior functionality bumped it down when Bluetooth controller was connected)."*
 >
-> Upstream already has a layout rectangle for "picture above the touch overlay", and the pad
-> occupies roughly where that overlay sits. Reusing that rectangle as the clip-on default — rather
-> than the separate `TOP_TWO_THIRDS` preset — would put the picture exactly where it sits during
-> touch play, which is the position already known to work on this phone. Worth doing, but it
-> changes what the default *is*, so confirm before switching: it is a preference call, not a bug.
+> **Done 2026-08-03, on request.** The clip-on default is no longer a placement at all.
+>
+> `ClipOnPads.defaultPlacement` and `BaseGameScreenViewModel.clipOnDefault` are gone;
+> `viewportPlacement()` now returns only what the game's own config says. In their place,
+> `MobileGameScreen` re-emits the touch pads **measure-only** when a clip-on pad is attached in
+> portrait — a `Modifier.layout` that measures the child and then does not place it, so it reports
+> its size to the constraint solver while drawing nothing and receiving no touches.
+>
+> That keeps the portrait constraint `gameView.bottom → leftPad.top` meaningful, so the picture
+> lands in the touch-play rectangle **by construction**. No percentage to maintain, and it tracks
+> the user's pad scale, margin and per-system layout for free — a constant could not.
+>
+> Not placing the pads matters for more than tidiness: an invisible-but-touchable control under a
+> pad resting on the glass would produce stuck inputs.
+>
+> `TOP_TWO_THIRDS` survives as a manual preset in the menu; it is just no longer anything's
+> default.
 
 **Item 2 — viewport edits needed a relaunch. FIXED, needs re-test.** Same symptom the button remap
 had, and very nearly the same cause. `invalidate()` on resume did re-read the config, but

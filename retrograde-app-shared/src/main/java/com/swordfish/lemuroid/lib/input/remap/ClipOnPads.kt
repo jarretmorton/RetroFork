@@ -4,6 +4,10 @@ package com.swordfish.lemuroid.lib.input.remap
  * Controllers that physically cover part of the screen, and therefore want a reduced viewport by
  * default rather than the full one.
  *
+ * What that reduced viewport *is* deliberately lives in the game screen's layout, not here: it is
+ * the rectangle the touch controls already leave for the picture, reserved rather than recomputed.
+ * A percentage here would be a second, drifting definition of the same thing.
+ *
  * **Matched on vendor and product, not on the descriptor recorded in `docs/taco-buttons.json`.**
  * PLAN.md 4.3 says descriptor, but a descriptor identifies one physical unit — a second Pocket
  * Taco, or the same one after a factory reset, would produce a different string and silently miss
@@ -23,13 +27,4 @@ object ClipOnPads {
         vendorId: Int,
         productId: Int,
     ): Boolean = (vendorId to productId) in KNOWN
-
-    /**
-     * What a clip-on pad should default to when a game has no viewport of its own.
-     *
-     * Portrait only: the pad covers the bottom of a portrait screen, and in landscape it sits
-     * off to the sides where it obscures nothing.
-     */
-    fun defaultPlacement(isLandscape: Boolean): ViewportPlacement? =
-        if (isLandscape) null else ViewportPreset.TOP_TWO_THIRDS.toPlacement()
 }

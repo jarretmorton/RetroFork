@@ -2,7 +2,6 @@ package com.swordfish.lemuroid.app.shared.game
 
 import android.content.Context
 import android.content.SharedPreferences
-import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.MotionEvent
 import androidx.compose.foundation.layout.WindowInsets
@@ -29,7 +28,6 @@ import com.swordfish.lemuroid.common.longAnimationDuration
 import com.swordfish.lemuroid.lib.controller.ControllerConfig
 import com.swordfish.lemuroid.lib.core.CoreVariablesManager
 import com.swordfish.lemuroid.lib.game.GameLoader
-import com.swordfish.lemuroid.lib.input.remap.ClipOnPads
 import com.swordfish.lemuroid.lib.input.remap.ViewportPlacement
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
@@ -336,23 +334,12 @@ class BaseGameScreenViewModel(
     /**
      * Null means "use the layout's own placement", which is the untouched upstream behaviour.
      *
-     * A game's own setting always wins. Only when it has none does a connected clip-on pad supply
-     * a default, so the automatic behaviour can never override something deliberately chosen —
-     * including a deliberate choice of Full.
+     * A game's own setting always wins, and a game without one gets no placement at all — the
+     * clip-on default is expressed in the layout (by reserving the touch controls' space) rather
+     * than as a placement here, so that the automatic case and touch play produce the same
+     * rectangle instead of two numbers that have to be kept in agreement.
      */
-    fun viewportPlacement(isLandscape: Boolean): ViewportPlacement? =
-        remapSession.viewport(isLandscape)
-            ?: clipOnDefault(isLandscape)
-
-    private fun clipOnDefault(isLandscape: Boolean): ViewportPlacement? {
-        val hasClipOnPad =
-            InputDevice.getDeviceIds()
-                .map { InputDevice.getDevice(it) }
-                .filterNotNull()
-                .any { ClipOnPads.isClipOn(it.vendorId, it.productId) }
-
-        return if (hasClipOnPad) ClipOnPads.defaultPlacement(isLandscape) else null
-    }
+    fun viewportPlacement(isLandscape: Boolean): ViewportPlacement? = remapSession.viewport(isLandscape)
 
     fun sendKeyEvent(
         keyCode: Int,
