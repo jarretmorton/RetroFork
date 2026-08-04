@@ -20,16 +20,21 @@ import androidx.compose.ui.unit.dp
  * with "Unresolved reference 'path'" — the same trap as `WindowInsets.systemBars` at build 95.
  */
 object RetroForkIcons {
-    /** Half the arm's width, half its length, and the corner radius, on Material's 24dp grid. */
-    private const val ARM = 5f
-    private const val REACH = 10f
+    /**
+     * Half the arm's width, half its length, and the corner radius, on Material's 24dp grid.
+     *
+     * The arm is 7.6 across a 21 span — the same 0.36 ratio as the D-pad moulded into the app
+     * icon. The first version was half as wide again and read as squat next to it.
+     */
+    private const val ARM = 3.8f
+    private const val REACH = 10.5f
     private const val RADIUS = 2.5f
 
     /**
-     * Thick enough to hold its own beside the settings gear, thin enough that the arms stay open.
-     * At 2.4 the hollow is 5.2 wide against a 10 wide arm, which is the ratio the mockup used.
+     * Thick enough to hold its own beside the settings gear, thin enough that the arms stay open:
+     * the hollow ends up half the arm's width, which is the ratio the mockup was drawn at.
      */
-    private const val STROKE = 2.4f
+    private const val STROKE = 1.9f
 
     val DpadFilled: ImageVector by lazy {
         builder("DpadFilled")
