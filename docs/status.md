@@ -1386,6 +1386,18 @@ composable — an XML asset would have forced every call site to become one. The
 rendered to PNG and checked by eye before pushing, since a malformed path is exactly the kind of
 bug CI cannot catch.
 
+**Build 100 failed on it: "Unresolved reference 'path'".** `path` is a *top-level extension* on
+`ImageVector.Builder`, not a member, so it does not arrive with the `ImageVector` import — the
+third time an unimported extension has cost a build, after `WindowInsets.systemBars` at 95.
+
+The diagnosis is worth keeping because the network could not settle it: `dl.google.com` is blocked
+by the agent proxy and `ImageVector.kt` has moved out of `ui-graphics` in `androidx-main`, so
+neither the artifact nor the source was reachable. What settled it was the error's own shape —
+`ImageVector.Builder(...)` on the line below compiled without complaint, so the receiver type
+resolved and only the call on it did not, which a member function cannot do. `PathBuilder`'s
+`arcToRelative(a, b, theta, isMoreThanHalf, isPositiveArc, dx1, dy1)` *was* verifiable from the
+androidx source and matches what the file calls.
+
 ### A raster-icon bug found on the way
 
 Regenerating the legacy API 23–25 launcher icons produced **byte-identical** output, which was the

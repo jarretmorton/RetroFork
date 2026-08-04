@@ -5,6 +5,7 @@ import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathBuilder
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 /**
@@ -13,6 +14,10 @@ import androidx.compose.ui.unit.dp
  * Hand-built `ImageVector`s rather than vector drawables in `res/`, because the navigation
  * destinations hold their icons as constants and `vectorResource` is composable — an XML asset
  * would have forced every call site to become one.
+ *
+ * Note the `vector.path` import: `path` is a top-level extension on `ImageVector.Builder` rather
+ * than a member of it, so it does not come along with the `ImageVector` import. Dropping it fails
+ * with "Unresolved reference 'path'" — the same trap as `WindowInsets.systemBars` at build 95.
  */
 object RetroForkIcons {
     /** Half the arm's width, half its length, and the corner radius, on Material's 24dp grid. */
