@@ -6,4 +6,12 @@
     <!-- Launcher icon variants. Mid values of the gradients used in the foreground layers. -->
     <color name="ic_retrofork_bg_dark">#39332B</color>
     <color name="ic_retrofork_bg_light">#EDE4DA</color>
+
+    <!--
+        What the system splash screen paints behind the icon. The icon's own background colour, so
+        launching reads as the icon growing into the app rather than as a dark flash before a cream
+        one. Follows the system rather than the in-app theme setting, because the splash is drawn
+        from the XML theme before any of the app's own preferences have been read.
+    -->
+    <color name="ic_retrofork_splash">@color/ic_retrofork_bg_light</color>
 </resources>

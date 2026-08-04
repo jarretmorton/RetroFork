@@ -215,9 +215,14 @@ private fun HomeRow(
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
+        // Amber, and the same size and weight the settings page gives its group titles. Amber used
+        // to appear in exactly one place in the whole app — the selected navigation pill — while
+        // the icon is amber-dominant. This puts it down the length of the library, at the rhythm
+        // of the rows.
         Text(
             text = title,
-            style = MaterialTheme.typography.labelMedium,
+            style = MaterialTheme.typography.labelLarge,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp),
         )
         // Margin as layout padding rather than contentPadding. Focus-driven scrolling brings a

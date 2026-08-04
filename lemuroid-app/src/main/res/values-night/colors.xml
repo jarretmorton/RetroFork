@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="ic_retrofork_splash">@color/ic_retrofork_bg_dark</color>
+</resources>

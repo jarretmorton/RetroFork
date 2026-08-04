@@ -33,6 +33,14 @@
         <item name="android:statusBarColor">?attr/colorSurface</item>
         <item name="android:navigationBarColor">?attr/colorSurface</item>
         <item name="elevationOverlayColor">?attr/colorOnSurface</item>
+
+        <!--
+            Android 12+ only; ignored below, where there is no system splash to configure. Without
+            it the splash inherits this theme's window background, which is dark whatever the app's
+            own theme setting says — so a light-mode launch flashed near-black and then opened
+            cream. The adaptive icon's foreground is drawn straight onto this, no circle behind it.
+        -->
+        <item name="android:windowSplashScreenBackground">@color/ic_retrofork_splash</item>
     </style>
 
     <style name="LemuroidMaterialTheme.Invisible" parent="LemuroidMaterialTheme">

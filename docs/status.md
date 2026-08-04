@@ -1411,6 +1411,45 @@ overhead happens to be, and **fails loudly** if the crop is not fully opaque rat
 truncated icon again. Adaptive icons (API 26+) were never affected — they are vectors — so this was
 invisible on any modern phone, including the human's.
 
+## Amber, and the icon's design language in the app (2026-08-04)
+
+An audit prompted by the human asking why the icon and the app do not feel like the same thing.
+The finding: **amber appeared in exactly one place in the entire app** — the selected navigation
+pill — while the icon is amber-dominant, its screen being the largest single field in it.
+
+Three of five proposed changes were taken.
+
+**Section titles are amber.** `labelLarge` in `primary`, matching what the settings page already
+does for its group titles — which is why the human's reaction was "mimics settings, which is
+good". Amber now runs the length of the library at the rhythm of the rows.
+
+**Missing cover art is the icon's screen.** This one was worse than first described: upstream's
+fallback is a `TextDrawable` over `ColorUtils.randomColor(title)`, so a shelf of coverless games
+came out teal, purple and pink — the one part of the app that could never be RetroFork's colour.
+It now draws the icon's screen gradient with the initials in a darker amber. `TextDrawable` grew a
+second fill colour and a text colour to do it; nothing else used the class, so there was no reason
+to add another one. The TV channel's remote fallback URL follows the same colours.
+
+**The splash screen is the icon's own background.** There was no splash configuration at all, and
+`LemuroidMaterialTheme` extends `Theme.Material3.Dark` — so the system was drawing the icon over a
+near-black window background and then opening a cream app. `windowSplashScreenBackground` now
+points at `ic_retrofork_splash`, which is the light icon background in `values/` and the dark one
+in `values-night/`. It follows the *system* rather than the in-app theme setting, and it has to:
+the splash is drawn from the XML theme before the app has read any preference of its own.
+
+Two were declined. Amber as a *line* on the navigation pill's D-pad read as lower contrast rather
+than more branded. The fork glyph in the empty view was superseded by the watermark question below.
+
+### The fork watermark: a single mark does not survive occlusion
+
+The human asked for "a subtle fork that persists in the library background". Drawn twice — large
+and centred, and cropped into a corner — and both read as a smudge rather than as a mark, because
+the game cards are opaque and cover most of the glyph. Only fragments show through the gaps.
+
+**A repeating texture solves it**, because a pattern is still a pattern when it is partly covered.
+Mocked at two densities: 64px forks on a 104px half-drop grid, and 46px on 76px. Awaiting the
+human's pick before building.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

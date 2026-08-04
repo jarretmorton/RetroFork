@@ -9,7 +9,6 @@ import coil.load
 import coil.memory.MemoryCache
 import coil.request.CachePolicy
 import com.swordfish.lemuroid.common.drawable.TextDrawable
-import com.swordfish.lemuroid.common.graphics.ColorUtils
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import kotlinx.coroutines.Dispatchers
 import okhttp3.OkHttpClient
@@ -54,12 +53,25 @@ object CoverUtils {
             .build()
     }
 
-    fun getFallbackDrawable(game: Game) = TextDrawable(computeTitle(game), computeColor(game))
+    /**
+     * The app icon's screen, standing in for cover art.
+     *
+     * Upstream hashed the title into a random hue, so a shelf of coverless games came out teal and
+     * purple and pink — the one part of the app that could never be RetroFork's colour. Same
+     * gradient as the icon's screen (see `tools/gen_icons.py`), with the initials in a darker
+     * amber, so the missing-art state reads as brand rather than as a defect.
+     */
+    private const val SCREEN_TOP = 0xFFFFB52E.toInt()
+    private const val SCREEN_BOTTOM = 0xFFF2900C.toInt()
+    private const val SCREEN_TEXT = 0xFF8A5100.toInt()
+
+    fun getFallbackDrawable(game: Game) = TextDrawable(computeTitle(game), SCREEN_TOP, SCREEN_BOTTOM, SCREEN_TEXT)
 
     fun getFallbackRemoteUrl(game: Game): String {
-        val color = Integer.toHexString(computeColor(game)).substring(2)
         val title = computeTitle(game)
-        return "https://fakeimg.pl/512x512/$color/fff/?font=bebas&text=$title"
+        val text = Integer.toHexString(SCREEN_TEXT).substring(2)
+        val background = Integer.toHexString(SCREEN_TOP).substring(2)
+        return "https://fakeimg.pl/512x512/$background/$text/?font=bebas&text=$title"
     }
 
     private fun computeTitle(game: Game): String {
@@ -73,9 +85,5 @@ object CoverUtils {
             .joinToString("")
             .ifBlank { game.title.first().toString() }
             .capitalize()
-    }
-
-    private fun computeColor(game: Game): Int {
-        return ColorUtils.randomColor(game.title)
     }
 }
