@@ -1157,7 +1157,29 @@ the icons means replacing Material's stock purple with amber-primary schemes (~2
 generated from the amber seed rather than hand-picked. Coupling it to the icon choice is then
 trivial. **The real decision is that dynamic colour has to go or become one option among several.**
 
-Deferred by agreement until 5.3 and Gate 9 close out the plan.
+**Known-good commit: `6cb38cd8` (build 84)** — everything through the switchable launcher icon,
+CI green on lint, tests and the APK. If the theme work goes wrong, that is the commit to get back
+to. A tag was attempted and the git proxy refused it, so the SHA is recorded here instead;
+`build.yml` has `workflow_dispatch`, so any ref can be rebuilt on demand, and build 84's APK
+artifact stays on its Actions run for the retention period.
+
+### Step one, built 2026-08-04: Follow system / Light / Dark
+
+- `ThemeMode` + `rememberThemeMode()`, live in both directions via a preference change listener —
+  the same pattern as the clip-on inset, and for the same reason.
+- `AppTheme` reads the mode **itself** rather than taking it as a parameter, so all six activities
+  that wrap their content in `AppTheme { }` pick it up without changing a line.
+- `SystemBarIcons` sets `isAppearanceLightStatusBars` from the theme. Without it a light theme gets
+  white icons on a white bar. It runs after `MainActivity`'s `SystemBarStyle.dark(...)` and
+  overrides it, and re-runs on change — so no activity recreation, no losing your place.
+- **Default is `DARK`**, not `SYSTEM`. Conventional platform behaviour would be to follow the
+  system, but that would silently repaint the app on upgrade for anyone whose phone is in light
+  mode. A default should not change how a working app looks.
+- Kept separate from the launcher icon by request. They are a matched pair by design, not by rule.
+
+Dynamic colour is **untouched**: on Android 12+ the palette still comes from the wallpaper and this
+only picks which half of it to use. Replacing it with amber-primary schemes is still the open
+piece, and still the one that needs eyes on a phone.
 
 Still to do after that: **5.3**, then **[HUMAN GATE 9]** scaled to the systems actually in use.
 

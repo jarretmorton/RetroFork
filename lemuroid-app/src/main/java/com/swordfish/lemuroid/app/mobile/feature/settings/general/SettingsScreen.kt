@@ -17,6 +17,8 @@ import com.swordfish.lemuroid.app.mobile.feature.input.ControllerProbeActivity
 import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
 import com.swordfish.lemuroid.app.mobile.feature.main.navigateToRoute
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LauncherIcon
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ThemeMode
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberThemeMode
 import com.swordfish.lemuroid.app.shared.library.LibraryIndexScheduler
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGroup
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
@@ -200,8 +202,28 @@ private fun GeneralSettings() {
             title = { Text(text = stringResource(id = R.string.display_filter)) },
             items = stringListResource(R.array.pref_key_shader_filter_display_names),
         )
+        ThemeSetting()
         LauncherIconSetting()
     }
+}
+
+/**
+ * Light, dark, or follow the phone.
+ *
+ * Separate from the app icon on purpose. They are a matched pair by design, not by rule, and
+ * someone may well want a light icon over a dark app.
+ */
+@Composable
+private fun ThemeSetting() {
+    val mode = rememberThemeMode()
+    val state = rememberMemoryIntSettingState(ThemeMode.entries.indexOf(mode.value))
+
+    LemuroidSettingsList(
+        state = state,
+        title = { Text(text = stringResource(id = R.string.settings_title_theme)) },
+        items = stringListResource(R.array.theme_mode_display_names),
+        onItemSelected = { index, _ -> mode.value = ThemeMode.entries[index] },
+    )
 }
 
 /**

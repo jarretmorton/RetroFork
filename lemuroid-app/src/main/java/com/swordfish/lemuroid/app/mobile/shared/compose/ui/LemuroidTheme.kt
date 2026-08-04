@@ -1,13 +1,21 @@
 package com.swordfish.lemuroid.app.mobile.shared.compose.ui
 
+import android.app.Activity
+import android.content.Context
+import android.content.ContextWrapper
 import android.os.Build
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
+import androidx.core.view.WindowCompat
 
 private val LightColorScheme =
     lightColorScheme(
@@ -75,11 +83,27 @@ private val DarkColorScheme =
         scrim = md_theme_dark_scrim,
     )
 
+/**
+ * The app's theme, following the stored [ThemeMode].
+ *
+ * The mode is read here rather than passed in, so every one of the six activities that wraps its
+ * content in `AppTheme { }` picks the setting up without changing a line.
+ *
+ * Dynamic colour is untouched: on Android 12+ the palette still comes from the wallpaper, and this
+ * only decides which of its two halves to use. Replacing that with the app's own colours is a
+ * separate job — see docs/status.md.
+ */
 @Composable
-fun AppTheme(
-    darkTheme: Boolean = true,
-    content: @Composable () -> Unit,
-) {
+fun AppTheme(content: @Composable () -> Unit) {
+    val mode by rememberThemeMode()
+
+    val darkTheme =
+        when (mode) {
+            ThemeMode.SYSTEM -> isSystemInDarkTheme()
+            ThemeMode.LIGHT -> false
+            ThemeMode.DARK -> true
+        }
+
     val dynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val colors =
         when {
@@ -89,7 +113,38 @@ fun AppTheme(
             else -> LightColorScheme
         }
 
+    SystemBarIcons(darkTheme)
+
     MaterialTheme(colorScheme = colors) {
         content()
     }
 }
+
+/**
+ * Status and navigation bar icons, matched to the theme.
+ *
+ * Without this a light theme gets white icons on a white bar — invisible. `MainActivity` asks for
+ * `SystemBarStyle.dark` at startup, which forces light icons; this runs afterwards and overrides
+ * it, and it re-runs on every theme change rather than needing the activity recreated.
+ */
+@Composable
+private fun SystemBarIcons(darkTheme: Boolean) {
+    val view = LocalView.current
+    if (view.isInEditMode) return
+
+    SideEffect {
+        val window = view.context.findActivity()?.window ?: return@SideEffect
+        WindowCompat.getInsetsController(window, view).apply {
+            isAppearanceLightStatusBars = !darkTheme
+            isAppearanceLightNavigationBars = !darkTheme
+        }
+    }
+}
+
+/** The view's context is often a wrapper rather than the activity itself. */
+private tailrec fun Context.findActivity(): Activity? =
+    when (this) {
+        is Activity -> this
+        is ContextWrapper -> baseContext.findActivity()
+        else -> null
+    }
