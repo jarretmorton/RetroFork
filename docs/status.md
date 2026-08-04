@@ -1194,6 +1194,33 @@ artifact stays on its Actions run for the retention period.
   real taste, and removing the option would be taking something away.
 - **Default theme is now `SYSTEM`**, changed once the light theme had been seen on a phone.
 
+### Step three, builds 88–89: two real bugs found by looking
+
+- **Lavender bar over a cream page, in both themes.** `lightColorScheme`/`darkColorScheme`
+  substitute Material's own **baseline purple** for any role a scheme leaves unset. This one set
+  the ~28 legacy roles and none of the five `surfaceContainer*` roles, nor `surfaceDim`/
+  `surfaceBright`. `MainTopBar` takes its colour from `BottomAppBarDefaults.containerColor`, which
+  resolves to `surfaceContainer` — so the bar was drawn from stock Material while everything below
+  it came from ours. Present all along; invisible while dynamic colour made everything purple.
+  All 36 roles are now generated.
+- **Amber too weak, for physical reasons.** Material puts light-mode `primary` at tone 40, and
+  yellow at tone 40 is brown — that hue cannot hold chroma at low lightness, so the gamut clamp
+  was quietly desaturating it into mud. Fixed by chroma 48 → 72 and lifting light primary to tone
+  50: `#7F5605` → `#A06D01`, still ~5:1 on cream so the card titles stay legible. That contrast
+  floor is the limit on pushing further, since `primary` is used as *text* there as well as a fill.
+- **Icon greys warmed to the app's ramp.** Drawn neutral when the app had no palette to match;
+  once the app's neutrals became warm (Material derives them from the seed hue) the icon read cool
+  and blue beside it. Both variants now come off the same ramp. Still one grey inverted — not the
+  two-materials pairing, which was drawn and declined.
+- **The old Lemuroid icon survived upgrades.** The launcher reads the activity-alias icon, but the
+  package installer, Settings → Apps, notifications, the share sheet and the recents header all
+  read `<application android:icon>`, which was still `@mipmap/lemuroid_launcher`. Now
+  `ic_retrofork_dark`; old resources removed. **It cannot follow the alias** — the system resolves
+  it outside the app — so it is pinned to the default variant.
+
+Both generators live in `tools/` (`gen_palette.py`, `gen_icons.py`) rather than a scratch
+directory, since regenerating these turned out to recur.
+
 ### Gameplay staying dark is correct
 
 `LemuroidMaterialTheme.Game` sets `android:windowBackground` and both system bars to **black** in
