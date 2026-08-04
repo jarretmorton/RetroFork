@@ -7,12 +7,12 @@
     <string name="recent">Recents</string>
     <string name="favorites">Favorites</string>
     <string name="discover">Discover</string>
-    <string name="rescan">Rescan</string>
+    <string name="rescan">ROM rescan</string>
     <string name="stop">Stop</string>
     <string name="none">None</string>
-    <string name="directory">Directory</string>
+    <string name="directory">ROM directory</string>
     <string name="display_filter">Display filter</string>
-    <string name="roms">ROMs</string>
+    <string name="roms">ROMs and saves</string>
     <string name="ok">OK</string>
     <string name="cancel">Cancel</string>
     <string name="settings">Settings</string>
@@ -23,7 +23,10 @@
 
     <string name="game_page_search_suggestion">Search games</string>
 
+    <!-- Still "General" on the advanced page, which really is general. The main settings page's
+         first-party group is now "Visual", so the two need separate strings. -->
     <string name="settings_category_general">General</string>
+    <string name="settings_category_visual">Visual</string>
     <string name="settings_category_input">Input</string>
     <string name="settings_category_misc">Miscellaneous</string>
     <string name="settings_title_enable_autosave">Autosave state</string>

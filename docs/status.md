@@ -1253,6 +1253,48 @@ design.
 
 Still to do after that: **5.3**, then **[HUMAN GATE 9]** scaled to the systems actually in use.
 
+### Build 96 on device — what the human reported
+
+Green and published, all three jobs. Results:
+
+- **Scrolling** — "pretty good now". One thing left: the list still will not travel far enough to
+  reveal its own top and bottom padding (top on Home, both on Systems). **Parked at the human's
+  request** — they had layout thoughts coming and did not want it fixed twice. Working hypothesis,
+  stated to them: `rememberSnapFlingBehavior` settles on *item* boundaries and the padding lives
+  outside those, so the snap has nowhere to land that would show it.
+- **Controller buttons page** scrolls, and the **L1/L2 swap works**.
+- **In-game menu height** matches the rest of the app.
+- **300 dp** inset default confirmed good.
+- **Battery** — dropped, see above.
+
+## Settings and library reformat (2026-08-04)
+
+Asked for by the human as a layout change, not a behavioural one.
+
+**Settings page.** "ROMs" is now **"ROMs and saves"**, holding, in order: ROM directory, ROM
+rescan (or Stop while scanning), **Autosave state**, **Cloud saves**. The last two moved in — the
+first from General, the second from Miscellaneous — on the reasoning that where the games live and
+where their saves go are two halves of one question. "General" became **"Visual"**.
+
+One trap worth recording: `settings_category_general` is **shared** with the Advanced page, where
+"General" is still the right word. Renaming the string in place would have silently retitled a
+group on another screen, so the visual group got its own `settings_category_visual` instead.
+
+**Library.** The top bar keeps Info and gains **Search**; the bottom bar keeps Home, Favorites and
+Systems and gains **Settings** in the fourth slot. The manual **cloud-sync button is gone** and did
+not move anywhere — sync runs itself, and the one place worth pushing it by hand is the Cloud saves
+page, which is now the last row of the ROMs and saves section.
+
+`MainRoute.showBottomNavigation` was **removed** rather than flipped. It existed only so the
+settings pages could hide the bar, which was defensible while settings was a top-bar button and is
+not once settings *is* one of the four destinations — the bar now stays the whole way down, exactly
+as `SYSTEM_GAMES` already did under `SYSTEMS`. Leaving a flag that every route sets the same way
+would have been a lie in the code.
+
+Search is still a route (`MainRoute.SEARCH`); it is just reached from the top bar now instead of
+the bottom, and the search field still takes over the title when you are on it. The search action
+hides itself there, since it would only lead back to where you are.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

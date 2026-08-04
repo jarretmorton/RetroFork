@@ -61,12 +61,13 @@ fun SettingsScreen(
             onChangeFolder = { viewModel.changeLocalStorageFolder() },
             indexingInProgress = indexingInProgress,
             scanInProgress = scanInProgress,
+            isSaveSyncSupported = state.isSaveSyncSupported,
+            navController = navController,
         )
-        GeneralSettings()
+        VisualSettings()
         InputSettings(navController = navController)
         MiscSettings(
             indexingInProgress = indexingInProgress,
-            isSaveSyncSupported = state.isSaveSyncSupported,
             navController = navController,
         )
     }
@@ -75,21 +76,11 @@ fun SettingsScreen(
 @Composable
 private fun MiscSettings(
     indexingInProgress: Boolean,
-    isSaveSyncSupported: Boolean,
     navController: NavController,
 ) {
     LemuroidCardSettingsGroup(
         title = { Text(text = stringResource(id = R.string.settings_category_misc)) },
     ) {
-        if (isSaveSyncSupported) {
-            LemuroidSettingsMenuLink(
-                title = { Text(text = stringResource(id = R.string.settings_title_save_sync)) },
-                subtitle = {
-                    Text(text = stringResource(id = R.string.settings_description_save_sync))
-                },
-                onClick = { navController.navigateToRoute(MainRoute.SETTINGS_SAVE_SYNC) },
-            )
-        }
         LemuroidSettingsMenuLink(
             title = { Text(text = stringResource(id = R.string.settings_title_open_cores_selection)) },
             subtitle = {
@@ -159,19 +150,15 @@ private fun InputSettings(navController: NavController) {
     }
 }
 
+/** Everything that changes how the app or the picture looks. Autosave lives with the saves. */
 @Composable
-private fun GeneralSettings() {
+private fun VisualSettings() {
     val hdMode = booleanPreferenceState(R.string.pref_key_hd_mode, false)
     val immersiveMode = booleanPreferenceState(R.string.pref_key_enable_immersive_mode, false)
 
     LemuroidCardSettingsGroup(
-        title = { Text(text = stringResource(id = R.string.settings_category_general)) },
+        title = { Text(text = stringResource(id = R.string.settings_category_visual)) },
     ) {
-        LemuroidSettingsSwitch(
-            state = booleanPreferenceState(R.string.pref_key_autosave, true),
-            title = { Text(text = stringResource(id = R.string.settings_title_enable_autosave)) },
-            subtitle = { Text(text = stringResource(id = R.string.settings_description_enable_autosave)) },
-        )
         LemuroidSettingsSwitch(
             state = immersiveMode,
             title = { Text(text = stringResource(id = R.string.settings_title_immersive_mode)) },
@@ -270,12 +257,18 @@ private fun LauncherIconSetting() {
     )
 }
 
+/**
+ * Where the games live and where their saves go — the two halves of the same question, so they
+ * share a section rather than sitting a page apart.
+ */
 @Composable
 private fun RomsSettings(
     state: SettingsViewModel.State,
     onChangeFolder: () -> Unit,
     indexingInProgress: Boolean,
     scanInProgress: Boolean,
+    isSaveSyncSupported: Boolean,
+    navController: NavController,
 ) {
     val context = LocalContext.current
 
@@ -306,6 +299,20 @@ private fun RomsSettings(
                 title = { Text(text = stringResource(id = R.string.rescan)) },
                 onClick = { LibraryIndexScheduler.scheduleLibrarySync(context) },
                 enabled = !indexingInProgress,
+            )
+        }
+        LemuroidSettingsSwitch(
+            state = booleanPreferenceState(R.string.pref_key_autosave, true),
+            title = { Text(text = stringResource(id = R.string.settings_title_enable_autosave)) },
+            subtitle = { Text(text = stringResource(id = R.string.settings_description_enable_autosave)) },
+        )
+        if (isSaveSyncSupported) {
+            LemuroidSettingsMenuLink(
+                title = { Text(text = stringResource(id = R.string.settings_title_save_sync)) },
+                subtitle = {
+                    Text(text = stringResource(id = R.string.settings_description_save_sync))
+                },
+                onClick = { navController.navigateToRoute(MainRoute.SETTINGS_SAVE_SYNC) },
             )
         }
     }

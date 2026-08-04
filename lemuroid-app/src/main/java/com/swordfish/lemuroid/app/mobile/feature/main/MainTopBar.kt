@@ -1,6 +1,5 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
-import android.content.Context
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -16,9 +15,8 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.CloudSync
 import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -38,14 +36,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import com.swordfish.lemuroid.R
-import com.swordfish.lemuroid.app.shared.savesync.SaveSyncWork
 
 @Composable
 fun MainTopBar(
@@ -79,7 +75,6 @@ fun LemuroidTopAppBar(
     onHelpPressed: () -> Unit,
     onUpdateQueryString: (String) -> Unit,
 ) {
-    val context = LocalContext.current
     val topBarColor = BottomAppBarDefaults.containerColor
 
     TopAppBar(
@@ -116,22 +111,24 @@ fun LemuroidTopAppBar(
             LemuroidTopBarActions(
                 route = route,
                 navController = navController,
-                context = context,
-                saveSyncEnabled = mainUIState.saveSyncEnabled,
                 onHelpPressed = onHelpPressed,
-                operationsInProgress = mainUIState.operationInProgress,
             )
         },
     )
 }
 
+/**
+ * Info and search.
+ *
+ * Settings moved to the bottom bar, where a thumb holding the phone can reach it. The manual
+ * cloud-sync button went with it and did not come back: sync runs itself, and the one place worth
+ * pushing it by hand is the cloud saves page, which now sits at the end of the ROMs and saves
+ * section.
+ */
 @Composable
 fun LemuroidTopBarActions(
     route: MainRoute,
     navController: NavController,
-    context: Context,
-    saveSyncEnabled: Boolean,
-    operationsInProgress: Boolean,
     onHelpPressed: () -> Unit,
 ) {
     Row {
@@ -143,24 +140,17 @@ fun LemuroidTopBarActions(
                 stringResource(R.string.mobile_settings_help),
             )
         }
-        if (saveSyncEnabled) {
+        // Hidden on the search page itself, where the title has already become the search field
+        // and the button would only lead back to where you are.
+        if (route != MainRoute.SEARCH) {
             IconButton(
-                onClick = { SaveSyncWork.enqueueManualWork(context.applicationContext) },
-                enabled = !operationsInProgress,
+                onClick = {
+                    navController.navigate(MainRoute.SEARCH.route) { launchSingleTop = true }
+                },
             ) {
                 Icon(
-                    Icons.Outlined.CloudSync,
-                    stringResource(R.string.save_sync),
-                )
-            }
-        }
-        if (route.showBottomNavigation) {
-            IconButton(
-                onClick = { navController.navigate(MainRoute.SETTINGS.route) },
-            ) {
-                Icon(
-                    Icons.Outlined.Settings,
-                    stringResource(R.string.settings),
+                    Icons.Outlined.Search,
+                    stringResource(R.string.title_search),
                 )
             }
         }

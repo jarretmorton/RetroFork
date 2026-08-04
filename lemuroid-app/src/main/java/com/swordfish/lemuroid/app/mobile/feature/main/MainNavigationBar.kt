@@ -1,8 +1,5 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material3.Icon
@@ -19,22 +16,13 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInset
 
+/**
+ * Always on. Settings used to hide it, which was defensible while settings was a top-bar button;
+ * now that it is one of the four destinations, the bar has to stay for it to be a destination at
+ * all.
+ */
 @Composable
 fun MainNavigationBar(
-    currentRoute: MainRoute?,
-    navController: NavHostController,
-) {
-    AnimatedVisibility(
-        visible = currentRoute?.showBottomNavigation != false,
-        enter = expandVertically(),
-        exit = shrinkVertically(),
-    ) {
-        LemuroidNavigationBar(currentRoute, navController)
-    }
-}
-
-@Composable
-private fun LemuroidNavigationBar(
     currentRoute: MainRoute?,
     navController: NavHostController,
 ) {
