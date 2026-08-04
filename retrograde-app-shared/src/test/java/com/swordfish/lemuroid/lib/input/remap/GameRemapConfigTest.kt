@@ -89,10 +89,11 @@ class GameRemapConfigTest {
      */
     @Test
     fun `a newer version is refused outright, since ignoring its keys would misread it`() {
+        // Derived, not a literal: a hardcoded version here passes until the schema reaches it.
         val json =
             """
             {
-              "version": 2,
+              "version": ${GameRemapConfig.VERSION + 1},
               "somethingFromTheFuture": { "nested": true },
               "devices": { "abc": { "bindings": {} } }
             }

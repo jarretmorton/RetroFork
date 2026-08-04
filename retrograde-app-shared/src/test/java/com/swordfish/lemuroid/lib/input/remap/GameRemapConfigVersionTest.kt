@@ -15,6 +15,12 @@ import org.junit.Test
 class GameRemapConfigVersionTest {
     @Test
     fun `the current version parses`() {
+        val json = """{"version":${GameRemapConfig.VERSION},"devices":{}}"""
+        assertTrue(GameRemapConfig.parse(json) is GameRemapConfig.ParseResult.Success)
+    }
+
+    @Test
+    fun `an older version still parses, since only newer is dangerous`() {
         val json = """{"version":1,"devices":{}}"""
         assertTrue(GameRemapConfig.parse(json) is GameRemapConfig.ParseResult.Success)
     }
@@ -25,18 +31,25 @@ class GameRemapConfigVersionTest {
         assertTrue(GameRemapConfig.parse(json) is GameRemapConfig.ParseResult.Success)
     }
 
+    /**
+     * Derived from [GameRemapConfig.VERSION] rather than written as a literal. A hardcoded 2 here
+     * passed until the schema reached 2, then failed — which is the test breaking on a change it
+     * was supposed to be indifferent to.
+     */
     @Test
     fun `a newer schema is refused and reports its version`() {
-        val json = """{"version":2,"devices":{},"somethingNew":true}"""
+        val newer = GameRemapConfig.VERSION + 1
+        val json = """{"version":$newer,"devices":{},"somethingNew":true}"""
         val result = GameRemapConfig.parse(json)
 
         assertTrue(result is GameRemapConfig.ParseResult.TooNew)
-        assertEquals(2, (result as GameRemapConfig.ParseResult.TooNew).version)
+        assertEquals(newer, (result as GameRemapConfig.ParseResult.TooNew).version)
     }
 
     @Test
     fun `a newer schema does not leak through the convenience reader`() {
-        assertNull(GameRemapConfig.fromJsonOrNull("""{"version":99,"devices":{}}"""))
+        val newer = GameRemapConfig.VERSION + 1
+        assertNull(GameRemapConfig.fromJsonOrNull("""{"version":$newer,"devices":{}}"""))
     }
 
     @Test
