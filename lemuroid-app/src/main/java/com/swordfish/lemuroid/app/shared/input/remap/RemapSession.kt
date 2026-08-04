@@ -111,6 +111,9 @@ class RemapSession(
     val dpadDrivesLeftStick: Boolean?
         get() = config?.dpadDrivesLeftStick
 
+    val dpadDrivesRightStick: Boolean?
+        get() = config?.dpadDrivesRightStick
+
     /**
      * The viewport for an orientation, or null to leave the layout's own placement alone.
      *

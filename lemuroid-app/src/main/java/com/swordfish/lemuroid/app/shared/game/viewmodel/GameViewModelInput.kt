@@ -88,12 +88,13 @@ class GameViewModelInput(
                 // A per-game override wins over the system's controller config. On a pad with no
                 // sticks this is the only way N64 and friends get analog input at all: the merged
                 // path feeds one HAT to both the D-pad and the left stick.
-                val merge =
+                val toLeft =
                     remapSession.dpadDrivesLeftStick
                         ?: (controllerConfigsState.value[port]?.mergeDPADAndLeftStickEvents == true)
+                val toRight = remapSession.dpadDrivesRightStick == true
 
-                if (merge) {
-                    sendMergedMotionEvents(event, port)
+                if (toLeft || toRight) {
+                    sendMergedMotionEvents(event, port, toLeft, toRight)
                 } else {
                     sendSeparateMotionEvents(event, port)
                 }
@@ -169,29 +170,45 @@ class GameViewModelInput(
         retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_ANALOG_RIGHT, right.x, right.y, port)
     }
 
+    /**
+     * @param toLeft feed the D-pad into the left stick as well, the upstream merge that 21 systems
+     *   already use.
+     * @param toRight feed it into the right stick instead of the physical one. Only ever set by a
+     *   per-game override, since no system wants this by default.
+     */
     private fun sendMergedMotionEvents(
         event: MotionEvent,
         port: Int,
+        toLeft: Boolean,
+        toRight: Boolean,
     ) {
-        val events =
-            listOf(
-                retrieveCoordinates(event, MotionEvent.AXIS_HAT_X, MotionEvent.AXIS_HAT_Y),
-                retrieveCoordinates(event, MotionEvent.AXIS_X, MotionEvent.AXIS_Y),
+        val hat = retrieveCoordinates(event, MotionEvent.AXIS_HAT_X, MotionEvent.AXIS_HAT_Y)
+        val stick = retrieveCoordinates(event, MotionEvent.AXIS_X, MotionEvent.AXIS_Y)
+
+        if (toLeft) {
+            // One signal drives both, whichever of the two is further from centre.
+            val events = listOf(hat, stick)
+            val xVal = events.maxByOrNull { abs(it.x) }?.x ?: 0f
+            val yVal = events.maxByOrNull { abs(it.y) }?.y ?: 0f
+
+            retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_DPAD, xVal, yVal, port)
+            retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_ANALOG_LEFT, xVal, yVal, port)
+        } else {
+            retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_DPAD, hat.x, hat.y, port)
+            retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_ANALOG_LEFT, stick.x, stick.y, port)
+        }
+
+        if (toRight) {
+            retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_ANALOG_RIGHT, hat.x, hat.y, port)
+        } else {
+            sendStickMotion(
+                event,
+                MOTION_SOURCE_ANALOG_RIGHT,
+                MotionEvent.AXIS_Z,
+                MotionEvent.AXIS_RZ,
+                port,
             )
-
-        val xVal = events.maxByOrNull { abs(it.x) }?.x ?: 0f
-        val yVal = events.maxByOrNull { abs(it.y) }?.y ?: 0f
-
-        retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_DPAD, xVal, yVal, port)
-        retroGameView.retroGameView?.sendMotionEvent(MOTION_SOURCE_ANALOG_LEFT, xVal, yVal, port)
-
-        sendStickMotion(
-            event,
-            MOTION_SOURCE_ANALOG_RIGHT,
-            MotionEvent.AXIS_Z,
-            MotionEvent.AXIS_RZ,
-            port,
-        )
+        }
     }
 
     private fun sendStickMotion(

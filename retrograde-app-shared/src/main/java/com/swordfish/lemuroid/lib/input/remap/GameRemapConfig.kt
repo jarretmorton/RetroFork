@@ -30,10 +30,24 @@ data class GameRemapConfig(
      * nothing — which is why this is per-game and not global.
      */
     val dpadDrivesLeftStick: Boolean? = null,
+    /**
+     * As [dpadDrivesLeftStick], for the right stick.
+     *
+     * Separate rather than an enum because a game can legitimately want both: the D-pad steering
+     * and the camera at once is odd, but it is the caller's call, not the schema's.
+     */
+    val dpadDrivesRightStick: Boolean? = null,
     val devices: Map<String, DeviceRemap> = emptyMap(),
 ) {
     companion object {
-        const val VERSION = 1
+        /**
+         * 2 since `dpadDrivesRightStick` was added.
+         *
+         * Bumped rather than slipped in, precisely because `ignoreUnknownKeys` would let an older
+         * build load such a file with the new key silently dropped — the misread this version
+         * check exists to prevent. Files written as version 1 still load; only *newer* is refused.
+         */
+        const val VERSION = 2
 
         const val FILE_SUFFIX = ".remap.json"
 

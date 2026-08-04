@@ -142,6 +142,11 @@
     <string name="game_menu_controls_summary">Tap a function, then press the button you want it on. Saved to this game\'s config file, which you can also edit by hand.</string>
     <string name="game_menu_controls_config_too_new">This game\'s config was written by a newer version of RetroFork (schema %1$d; this build reads %2$d) and is being ignored. Saving here will overwrite it.</string>
     <string name="game_menu_controls_config_unreadable">This game\'s config file could not be read and is being ignored. Saving here will overwrite it.</string>
+    <string name="game_menu_controls_swaps">Quick swaps</string>
+    <string name="game_menu_controls_dpad_left_stick">D-pad drives the left stick</string>
+    <string name="game_menu_controls_dpad_right_stick">D-pad drives the right stick</string>
+    <string name="game_menu_controls_swap_l">Swap L1 and L2</string>
+    <string name="game_menu_controls_swap_r">Swap R1 and R2</string>
     <string name="game_menu_controls_reset">Reset to defaults</string>
     <string name="game_menu_controls_cancel">Cancel</string>
     <string name="game_menu_controls_copy">Copy from another game</string>

@@ -13,6 +13,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -187,6 +188,14 @@ fun GameMenuControlsScreen(
 
         Divider()
 
+        QuickSwaps(
+            config = config,
+            descriptor = descriptor,
+            onChange = { persist(it) },
+        )
+
+        Divider()
+
         LazyColumn(modifier = Modifier.fillMaxWidth()) {
             items(ASSIGNABLE_TARGETS, key = { it.name }) { target ->
                 val overrides =
@@ -305,3 +314,100 @@ private fun connectedGamePadDescriptor(): String? =
         .filterNotNull()
         .firstOrNull { it.sources and InputDevice.SOURCE_GAMEPAD == InputDevice.SOURCE_GAMEPAD }
         ?.descriptor
+
+/**
+ * The handful of rearrangements that press-to-assign cannot express.
+ *
+ * **The D-pad rows are not a convenience, they are the only route.** On a pad like the Pocket Taco
+ * the D-pad is a HAT *axis*, not a set of keycodes, and in a game this app consumes motion events
+ * itself — so the framework never synthesises `KEYCODE_DPAD_*` and there is no key for the capture
+ * screen to catch. Binding the D-pad to an analog target by pressing it can never work; it has to
+ * be a flag on the game.
+ *
+ * The shoulder swaps are ordinary bindings underneath, written as a pair, so they show up in the
+ * list below like anything else. One mechanism, two ways in.
+ */
+@Composable
+private fun QuickSwaps(
+    config: GameRemapConfig,
+    descriptor: String?,
+    onChange: (GameRemapConfig) -> Unit,
+) {
+    fun swapped(
+        first: String,
+        second: String,
+    ): Boolean {
+        val bindings = descriptor?.let { config.devices[it] }?.bindings ?: return false
+        return bindings[first] == second && bindings[second] == first
+    }
+
+    fun setSwapped(
+        first: String,
+        second: String,
+        on: Boolean,
+    ) {
+        val device = descriptor ?: return
+        val existing = config.devices[device] ?: DeviceRemap()
+        val bindings =
+            if (on) {
+                existing.bindings + (first to second) + (second to first)
+            } else {
+                existing.bindings - first - second
+            }
+        onChange(config.copy(devices = config.devices + (device to existing.copy(bindings = bindings))))
+    }
+
+    Column(modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
+        Text(
+            text = stringResource(R.string.game_menu_controls_swaps),
+            style = MaterialTheme.typography.labelMedium,
+            modifier = Modifier.padding(start = 16.dp, top = 8.dp, bottom = 4.dp),
+        )
+
+        SwapRow(
+            label = stringResource(R.string.game_menu_controls_dpad_left_stick),
+            checked = config.dpadDrivesLeftStick == true,
+            onChange = { onChange(config.copy(dpadDrivesLeftStick = it.takeIf { on -> on })) },
+        )
+        SwapRow(
+            label = stringResource(R.string.game_menu_controls_dpad_right_stick),
+            checked = config.dpadDrivesRightStick == true,
+            onChange = { onChange(config.copy(dpadDrivesRightStick = it.takeIf { on -> on })) },
+        )
+        SwapRow(
+            label = stringResource(R.string.game_menu_controls_swap_l),
+            enabled = descriptor != null,
+            checked = swapped("KEYCODE_BUTTON_L1", "KEYCODE_BUTTON_L2"),
+            onChange = { setSwapped("KEYCODE_BUTTON_L1", "KEYCODE_BUTTON_L2", it) },
+        )
+        SwapRow(
+            label = stringResource(R.string.game_menu_controls_swap_r),
+            enabled = descriptor != null,
+            checked = swapped("KEYCODE_BUTTON_R1", "KEYCODE_BUTTON_R2"),
+            onChange = { setSwapped("KEYCODE_BUTTON_R1", "KEYCODE_BUTTON_R2", it) },
+        )
+    }
+}
+
+@Composable
+private fun SwapRow(
+    label: String,
+    checked: Boolean,
+    enabled: Boolean = true,
+    onChange: (Boolean) -> Unit,
+) {
+    Row(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyMedium,
+            modifier = Modifier.weight(1f),
+        )
+        Switch(checked = checked, enabled = enabled, onCheckedChange = onChange)
+    }
+}
