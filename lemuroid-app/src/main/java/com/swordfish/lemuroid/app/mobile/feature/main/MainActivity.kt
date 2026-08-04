@@ -1,15 +1,27 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
+import android.animation.AnimatorSet
+import android.animation.ObjectAnimator
 import android.app.Activity
 import android.content.Intent
 import android.graphics.Color
+import android.os.Build
 import android.os.Bundle
 import android.view.InputDevice
 import android.view.KeyEvent
+import android.view.View
+import android.view.animation.AccelerateInterpolator
+import android.window.SplashScreenView
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.annotation.RequiresApi
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
@@ -25,6 +37,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.scale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -79,6 +93,11 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import javax.inject.Inject
 
+/** How the splash hands over to the library. See [MainActivity.openOutOfSplash]. */
+private const val SPLASH_EXIT_MILLIS = 320L
+private const val SPLASH_ICON_GROWTH = 1.6f
+private const val SPLASH_CONTENT_START = 0.96f
+
 @OptIn(DelicateCoroutinesApi::class)
 class MainActivity : RetrogradeComponentActivity(), BusyActivity {
     @Inject
@@ -129,6 +148,10 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         )
         super.onCreate(savedInstanceState)
 
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            splashScreen.setOnExitAnimationListener { view -> openOutOfSplash(view) }
+        }
+
         GlobalScope.safeLaunch {
             reviewManager.initialize(applicationContext)
         }
@@ -143,6 +166,42 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             val controller = rememberNavController()
             this.navController = controller
             MainScreen(controller)
+        }
+    }
+
+    /**
+     * The icon opens into the library.
+     *
+     * Taking the exit animation over means the system holds the splash until [SplashScreenView.remove]
+     * is called, so this owns the handoff: the icon grows and fades while the library, which is
+     * already laid out underneath, comes up from slightly small. The two halves are timed to match
+     * — see the entrance in [MainScreen].
+     *
+     * Android 12 and later only. Below that there is no system splash to animate out of, and a
+     * cold start goes straight to the library as it always did.
+     */
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun openOutOfSplash(view: SplashScreenView) {
+        val icon = view.iconView
+        if (icon == null) {
+            view.remove()
+            return
+        }
+
+        AnimatorSet().apply {
+            playTogether(
+                ObjectAnimator.ofFloat(icon, View.SCALE_X, 1f, SPLASH_ICON_GROWTH),
+                ObjectAnimator.ofFloat(icon, View.SCALE_Y, 1f, SPLASH_ICON_GROWTH),
+                ObjectAnimator.ofFloat(view, View.ALPHA, 1f, 0f),
+            )
+            duration = SPLASH_EXIT_MILLIS
+            interpolator = AccelerateInterpolator()
+            addListener(
+                object : AnimatorListenerAdapter() {
+                    override fun onAnimationEnd(animation: Animator) = view.remove()
+                },
+            )
+            start()
         }
     }
 
@@ -220,6 +279,17 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
     @Composable
     private fun MainScreen(navController: NavHostController) {
         AppTheme {
+            // The other half of the splash handoff. Runs unconditionally rather than only where
+            // there is a splash to hand off from: on Android 11 and below it is simply a short
+            // fade-in on a cold start, which is no worse than the hard cut it replaces.
+            val appearance = remember { Animatable(0f) }
+            LaunchedEffect(Unit) {
+                appearance.animateTo(
+                    targetValue = 1f,
+                    animationSpec = tween(SPLASH_EXIT_MILLIS.toInt(), easing = FastOutSlowInEasing),
+                )
+            }
+
             val navBackStackEntry = navController.currentBackStackEntryAsState()
             val currentDestination = navBackStackEntry.value?.destination
             val currentRoute =
@@ -268,7 +338,11 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             val clipOnPadInset by rememberClipOnPadInset()
 
             Scaffold(
-                modifier = Modifier.padding(bottom = clipOnPadInset),
+                modifier =
+                    Modifier
+                        .alpha(appearance.value)
+                        .scale(SPLASH_CONTENT_START + (1f - SPLASH_CONTENT_START) * appearance.value)
+                        .padding(bottom = clipOnPadInset),
                 // Drop the bottom inset once the pad's own padding is in play. Scaffold otherwise
                 // still reserves room for the system navigation bar — but it is no longer touching
                 // the bottom of the screen, so that reservation became a dead strip between the

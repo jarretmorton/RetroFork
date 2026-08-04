@@ -74,6 +74,33 @@ def foreground(device_top, device_bot, dpad_colour):
     p.append('</vector>')
     return '\n'.join(p) + '\n'
 
+# The fork on its own, for use inside the app. Same geometry and the same 1.9 stroke as the glyph
+# on the icon's screen, so the two cannot drift; the viewport is cropped to the glyph's bounding
+# box (stroke included) and a group shifts it back to the origin, which is the only way to trim a
+# vector drawable — there is no viewBox offset.
+FORK_X0, FORK_Y0 = 46.05, 34.15
+FORK_W, FORK_H = 15.9, 17.7
+
+FORK_ONLY = f'''<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="{FORK_W * 3:.1f}dp" android:height="{FORK_H * 3:.1f}dp"
+    android:viewportWidth="{FORK_W}" android:viewportHeight="{FORK_H}">
+
+  <!-- Generated. See docs/status.md; edit the generator, not this file. -->
+
+  <group android:translateX="{-FORK_X0}" android:translateY="{-FORK_Y0}">
+    <path android:pathData="{FORK_ARMS}" android:strokeColor="#FF000000"
+        android:strokeWidth="1.9" android:strokeLineCap="round" android:strokeLineJoin="round"/>
+    <path android:pathData="{FORK_STEM}" android:strokeColor="#FF000000"
+        android:strokeWidth="1.9" android:strokeLineCap="round"/>
+''' + '\n'.join(
+    f'    <path android:pathData="{circle(cx, cy, 1.5)}" android:strokeColor="#FF000000"\n'
+    f'        android:strokeWidth="1.9"/>' for cx, cy in FORK_NODES
+) + '''
+  </group>
+</vector>
+'''
+
 MONO = f'''<?xml version="1.0" encoding="utf-8"?>
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp" android:height="108dp"
@@ -105,6 +132,7 @@ open(f'{RES}/drawable/ic_retrofork_fg_dark.xml', 'w').write(
 open(f'{RES}/drawable/ic_retrofork_fg_light.xml', 'w').write(
     foreground(DARK_TOP, DARK_BOT, '#FFE7E2DB'))
 open(f'{RES}/drawable/ic_retrofork_mono.xml', 'w').write(MONO)
+open(f'{RES}/drawable/ic_retrofork_fork.xml', 'w').write(FORK_ONLY)
 
 os.makedirs(f'{RES}/mipmap-anydpi-v26', exist_ok=True)
 open(f'{RES}/mipmap-anydpi-v26/ic_retrofork_dark.xml', 'w').write(

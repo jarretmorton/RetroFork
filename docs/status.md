@@ -1440,15 +1440,39 @@ the splash is drawn from the XML theme before the app has read any preference of
 Two were declined. Amber as a *line* on the navigation pill's D-pad read as lower contrast rather
 than more branded. The fork glyph in the empty view was superseded by the watermark question below.
 
-### The fork watermark: a single mark does not survive occlusion
+### The fork watermark: single mark, over my objection, on a testable hypothesis
 
-The human asked for "a subtle fork that persists in the library background". Drawn twice — large
-and centred, and cropped into a corner — and both read as a smudge rather than as a mark, because
-the game cards are opaque and cover most of the glyph. Only fragments show through the gaps.
+The human asked for "a subtle fork that persists in the library background". Drawn as a single
+mark twice — large and centred, and cropped into a corner — and on a still screenshot both read as
+a smudge, because the game cards are opaque and cover most of the glyph. A repeating texture was
+mocked as the alternative and did survive being partly covered.
 
-**A repeating texture solves it**, because a pattern is still a pattern when it is partly covered.
-Mocked at two densities: 64px forks on a 104px half-drop grid, and 46px on 76px. Awaiting the
-human's pick before building.
+**The human chose the single centred mark anyway, with a reason: it should read better while
+scrolling.** That is a fair bet and a screenshot cannot test it — a fixed mark with content sliding
+over it reveals itself progressively, which is exactly what a still frame cannot show. Built as
+asked. `ForkMark` sits behind the `LazyColumn`, fixed, at 0.44 of the width — what the fork spans
+across the icon's screen, so the mark is the same size relative to its container in both places —
+and the same composable stands alone in the empty view at a higher alpha, since with nothing behind
+it watermark weight would read as a rendering fault.
+
+The glyph comes out of `tools/gen_icons.py` as `ic_retrofork_fork.xml`, generated from the same
+coordinates as the icon's own fork so the two cannot drift. Its viewport is cropped to the glyph's
+bounding box with a `<group>` translating it back to the origin, which is the only way to trim a
+vector drawable — there is no `viewBox` offset in the format.
+
+### Splash handoff, tier one
+
+Of the two tiers put to the human, tier one: the icon grows and fades while the library, already
+laid out underneath, comes up from 0.96. `setOnExitAnimationListener` means the system holds the
+splash until `remove()` is called, so the activity owns the handoff. 320ms, matched on both sides.
+
+Android 12+ for the splash half; the Compose entrance runs unconditionally, because on Android 11
+and below it is just a short fade-in on cold start, which beats the hard cut it replaces.
+
+**Tier two — the icon's D-pad and button flying down to become the navigation bar's D-pad and
+gear — is deferred, not rejected.** It needs a custom overlay drawing both glyphs and animating
+them to the bar's coordinates, and those coordinates move with the clip-on inset. Worth revisiting
+once tier one has been seen on device.
 
 ## Backlog — raised by the human, not yet scheduled
 
