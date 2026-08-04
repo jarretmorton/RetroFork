@@ -115,7 +115,7 @@
 
     <string name="home_empty_title">Select ROMs directory</string>
     <string name="home_empty_message">RetroFork needs to scan a directory containing ROM files.\nThis might take up to a few minutes.</string>
-    <string name="home_empty_action">Select Directory</string>
+    <string name="home_empty_action">Select ROM Directory</string>
 
     <string name="settings_version">v%1$s</string>
 

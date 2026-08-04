@@ -12,7 +12,7 @@ import android.os.Bundle
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.View
-import android.view.animation.AccelerateInterpolator
+import android.view.animation.DecelerateInterpolator
 import android.window.SplashScreenView
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -20,7 +20,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
@@ -91,12 +91,23 @@ import dagger.Provides
 import de.charlex.compose.material3.HtmlText
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.delay
 import javax.inject.Inject
 
-/** How the splash hands over to the library. See [MainActivity.openOutOfSplash]. */
-private const val SPLASH_EXIT_MILLIS = 320L
-private const val SPLASH_ICON_GROWTH = 1.6f
-private const val SPLASH_CONTENT_START = 0.96f
+/**
+ * How the splash hands over to the library. See [MainActivity.openOutOfSplash].
+ *
+ * The first attempt was 320ms on an accelerate curve, which reads as "starts to grow, then jumps":
+ * an accelerating fade holds the splash near-opaque for most of its length and then drops it all at
+ * once. Decelerating puts the movement at the front and lets it settle, and the extra length gives
+ * the eye something to follow.
+ */
+private const val SPLASH_EXIT_MILLIS = 500L
+private const val SPLASH_ICON_GROWTH = 1.5f
+private const val SPLASH_CONTENT_START = 0.94f
+
+/** Never leave the library invisible if the exit listener somehow does not arrive. */
+private const val SPLASH_HANDOFF_TIMEOUT_MILLIS = 1500L
 
 @OptIn(DelicateCoroutinesApi::class)
 class MainActivity : RetrogradeComponentActivity(), BusyActivity {
@@ -136,6 +147,14 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
      * to know where it already is.
      */
     private var navController: NavHostController? = null
+
+    /**
+     * Whether the system splash has started getting out of the way.
+     *
+     * Starts true where there is no splash to wait for, so those launches simply fade in.
+     */
+    private val splashHandedOver =
+        mutableStateOf(Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
 
     private val mainViewModel: MainViewModel by viewModels {
         MainViewModel.Factory(applicationContext, saveSyncManager)
@@ -182,6 +201,12 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
      */
     @RequiresApi(Build.VERSION_CODES.S)
     private fun openOutOfSplash(view: SplashScreenView) {
+        // Releases the library's own entrance, so the two overlap. Keyed on the exit rather than on
+        // first composition, which was the other half of the jump: composition happens while the
+        // splash is still up, so the library had finished appearing behind it and the splash was
+        // simply vanishing off a settled screen.
+        splashHandedOver.value = true
+
         val icon = view.iconView
         if (icon == null) {
             view.remove()
@@ -195,7 +220,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 ObjectAnimator.ofFloat(view, View.ALPHA, 1f, 0f),
             )
             duration = SPLASH_EXIT_MILLIS
-            interpolator = AccelerateInterpolator()
+            interpolator = DecelerateInterpolator()
             addListener(
                 object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: Animator) = view.remove()
@@ -279,15 +304,24 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
     @Composable
     private fun MainScreen(navController: NavHostController) {
         AppTheme {
-            // The other half of the splash handoff. Runs unconditionally rather than only where
-            // there is a splash to hand off from: on Android 11 and below it is simply a short
-            // fade-in on a cold start, which is no worse than the hard cut it replaces.
+            // The other half of the splash handoff, held until the splash actually starts leaving
+            // so the two are seen together. On Android 11 and below there is nothing to wait for
+            // and this is just a short fade-in on a cold start.
             val appearance = remember { Animatable(0f) }
+
             LaunchedEffect(Unit) {
-                appearance.animateTo(
-                    targetValue = 1f,
-                    animationSpec = tween(SPLASH_EXIT_MILLIS.toInt(), easing = FastOutSlowInEasing),
-                )
+                delay(SPLASH_HANDOFF_TIMEOUT_MILLIS)
+                splashHandedOver.value = true
+            }
+
+            LaunchedEffect(splashHandedOver.value) {
+                if (splashHandedOver.value) {
+                    appearance.animateTo(
+                        targetValue = 1f,
+                        animationSpec =
+                            tween(SPLASH_EXIT_MILLIS.toInt(), easing = LinearOutSlowInEasing),
+                    )
+                }
             }
 
             val navBackStackEntry = navController.currentBackStackEntryAsState()

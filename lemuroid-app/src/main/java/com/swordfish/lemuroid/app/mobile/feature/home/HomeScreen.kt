@@ -142,15 +142,22 @@ private fun HomeScreen(
                     )
                 }
             }
+            // A bare button rather than the titled card the others get. With no games there is
+            // nothing under it, so the card sat squarely over the fork and the two fought; the
+            // button clears it and reads as one thing to do rather than a notice to read.
             if (state.showNoGamesCard) {
                 item {
-                    HomeNotification(
-                        titleId = R.string.home_empty_title,
-                        messageId = R.string.home_empty_message,
-                        actionId = R.string.home_empty_action,
-                        onAction = onSetDirectoryClicked,
-                        enabled = !state.indexInProgress,
-                    )
+                    Box(
+                        modifier = Modifier.fillMaxWidth(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        OutlinedButton(
+                            onClick = onSetDirectoryClicked,
+                            enabled = !state.indexInProgress,
+                        ) {
+                            Text(stringResource(id = R.string.home_empty_action))
+                        }
+                    }
                 }
             }
             if (state.showNoMicrophonePermissionCard) {

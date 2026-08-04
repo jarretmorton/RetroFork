@@ -1474,6 +1474,33 @@ gear — is deferred, not rejected.** It needs a custom overlay drawing both gly
 them to the bar's coordinates, and those coordinates move with the clip-on inset. Worth revisiting
 once tier one has been seen on device.
 
+#### Tier one on device: "starts to grow then jumps to app"
+
+Two causes, both fixed.
+
+**The curve was backwards.** An `AccelerateInterpolator` holds the splash near-opaque for most of
+its length and then drops it all at once, which is precisely what "starts to grow then jumps"
+describes. `DecelerateInterpolator` puts the movement at the front and lets it settle, and 320ms
+went to 500ms so there is something to follow.
+
+**The two halves never overlapped.** The library's entrance was keyed on first composition — but
+composition happens *while the splash is still up*, so the library had finished appearing behind
+it and the splash was then vanishing off an already-settled screen. It is keyed on the exit
+listener now, so the icon grows out while the library comes up underneath. A 1500ms timeout
+releases the entrance anyway if the listener never arrives, because the failure mode otherwise is
+an app that stays invisible.
+
+### The empty library fought the fork
+
+Reported with a screenshot: the "Select ROMs directory" card sat squarely over the fork. It is now
+a bare centred **Select ROM Directory** button, no title and no explanatory paragraph — the button
+sits above the fork rather than on it, and with no games there is nothing else on screen for the
+sentence to explain. `home_empty_title` and `home_empty_message` are left in place, translated into
+twenty locales, rather than removing a default that every one of those files overrides.
+
+**The fork itself reads fine while scrolling** — the human's hypothesis was right and the still
+screenshot was the misleading evidence.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.
