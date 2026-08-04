@@ -10,11 +10,14 @@ import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
+import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -22,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
@@ -212,7 +216,10 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         if (current == MainRoute.SETTINGS || current?.parent == MainRoute.SETTINGS) {
             controller.popBackStack(MainRoute.SETTINGS.route, true)
         } else {
-            controller.navigateToRoute(MainRoute.SETTINGS)
+            // launchSingleTop, because a plain navigate pushed a fresh Settings entry every time.
+            // Two presses of Home stacked two of them, and the single pop on the way out landed on
+            // the one underneath — which read as "sometimes Home does not back out".
+            controller.navigate(MainRoute.SETTINGS.route) { launchSingleTop = true }
         }
     }
 
@@ -269,6 +276,18 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
             Scaffold(
                 modifier = Modifier.padding(bottom = clipOnPadInset),
+                // Drop the bottom inset once the pad's own padding is in play. Scaffold otherwise
+                // still reserves room for the system navigation bar — but it is no longer touching
+                // the bottom of the screen, so that reservation became a dead strip between the
+                // content and the black. Constant height whatever the slider said, because the
+                // navigation bar is a constant height, which is exactly how it was spotted.
+                contentWindowInsets =
+                    if (clipOnPadInset > 0.dp) {
+                        ScaffoldDefaults.contentWindowInsets
+                            .only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+                    } else {
+                        ScaffoldDefaults.contentWindowInsets
+                    },
                 topBar = {
                     MainTopBar(
                         currentRoute = currentRoute,
