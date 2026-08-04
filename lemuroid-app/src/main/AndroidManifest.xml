@@ -38,16 +38,25 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC"/>
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
+    <!--
+        The application icon is NOT redundant with the activity-alias icons below. The launcher
+        reads the alias, but the package installer, Settings > Apps, notifications, the share
+        sheet and the recents header all read this one — which is why an upgrade installed from a
+        GitHub download still showed the old Lemuroid icon long after the home screen had changed.
+
+        Pinned to the Dark variant because it is the default and cannot follow the alias: this is
+        resolved by the system outside the app, so a runtime switch cannot reach it.
+    -->
     <application
         android:name="com.swordfish.lemuroid.app.LemuroidApplication"
         android:allowBackup="true"
         android:banner="@mipmap/ic_banner"
-        android:icon="@mipmap/lemuroid_launcher"
+        android:icon="@mipmap/ic_retrofork_dark"
         android:isGame="true"
         android:label="@string/lemuroid_name"
         android:networkSecurityConfig="@xml/network_security_config"
         android:requestLegacyExternalStorage="true"
-        android:roundIcon="@mipmap/lemuroid_launcher_round"
+        android:roundIcon="@mipmap/ic_retrofork_dark"
         android:supportsRtl="true"
         android:theme="@style/LemuroidMaterialTheme">
         <!-- Lets the Diagnostics screen hand a log file to another app to share. -->
