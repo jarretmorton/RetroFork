@@ -89,9 +89,8 @@ private val DarkColorScheme =
  * The mode is read here rather than passed in, so every one of the six activities that wraps its
  * content in `AppTheme { }` picks the setting up without changing a line.
  *
- * Dynamic colour is untouched: on Android 12+ the palette still comes from the wallpaper, and this
- * only decides which of its two halves to use. Replacing that with the app's own colours is a
- * separate job — see docs/status.md.
+ * The palette is the app's own amber unless "Use wallpaper colours" is on, in which case Android
+ * derives it from the wallpaper instead.
  */
 @Composable
 fun AppTheme(content: @Composable () -> Unit) {
@@ -104,7 +103,10 @@ fun AppTheme(content: @Composable () -> Unit) {
             ThemeMode.DARK -> true
         }
 
-    val dynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    // Off by default now that the app has a palette of its own. Left available because some
+    // people genuinely prefer their apps matching the wallpaper, and removing the option would be
+    // taking something away rather than adding one.
+    val dynamicColor = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && rememberDynamicColour().value
     val colors =
         when {
             dynamicColor && darkTheme -> dynamicDarkColorScheme(LocalContext.current)

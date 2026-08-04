@@ -27,13 +27,13 @@ enum class ThemeMode(val stored: String) {
 
     companion object {
         /**
-         * Dark, because that is what the app has always been.
+         * Follow the phone.
          *
-         * `SYSTEM` would be the conventional platform default, but choosing it here would silently
-         * change how the app looks on upgrade for anyone whose phone is in light mode. A default
-         * should not repaint an app nobody asked to repaint; the setting is one tap away.
+         * Was `DARK` when this shipped, to avoid repainting the app on upgrade for anyone who had
+         * not asked for it. Once the light theme had been seen and judged on a real phone, the
+         * conventional default became the right one.
          */
-        val DEFAULT = DARK
+        val DEFAULT = SYSTEM
 
         fun parse(value: String?): ThemeMode = entries.firstOrNull { it.stored == value } ?: DEFAULT
     }
@@ -88,4 +88,49 @@ private class StoredThemeMode(
     override fun component1(): ThemeMode = value
 
     override fun component2(): (ThemeMode) -> Unit = { value = it }
+}
+
+/**
+ * Whether to hand the palette over to Android's wallpaper-derived colours.
+ *
+ * Off by default: the app has its own amber, and that is the point of having drawn one. On
+ * Android 11 and below there is nothing to derive from, so the switch has no effect there.
+ */
+@Composable
+fun rememberDynamicColour(): MutableState<Boolean> {
+    val preferences = SharedPreferencesHelper.getSharedPreferences(LocalContext.current)
+    val key = stringResource(R.string.pref_key_dynamic_colour)
+
+    val backing = remember(key) { mutableStateOf(preferences.getBoolean(key, false)) }
+
+    DisposableEffect(key) {
+        val listener =
+            SharedPreferences.OnSharedPreferenceChangeListener { changed, changedKey ->
+                if (changedKey == key) {
+                    backing.value = changed.getBoolean(key, false)
+                }
+            }
+        preferences.registerOnSharedPreferenceChangeListener(listener)
+        onDispose { preferences.unregisterOnSharedPreferenceChangeListener(listener) }
+    }
+
+    return remember(backing, key) { StoredBoolean(backing, preferences, key) }
+}
+
+/** Writes through to the preference; reads come back through the change listener. */
+private class StoredBoolean(
+    private val backing: MutableState<Boolean>,
+    private val preferences: SharedPreferences,
+    private val key: String,
+) : MutableState<Boolean> by backing {
+    override var value: Boolean
+        get() = backing.value
+        set(value) {
+            backing.value = value
+            preferences.edit { putBoolean(key, value) }
+        }
+
+    override fun component1(): Boolean = value
+
+    override fun component2(): (Boolean) -> Unit = { value = it }
 }

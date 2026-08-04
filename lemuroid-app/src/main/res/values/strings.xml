@@ -33,6 +33,8 @@
     <string name="settings_title_clip_on_inset">Clip-on controller screen inset</string>
     <string name="settings_description_clip_on_inset">How much of the bottom of the screen a clipped-on pad covers. Applies to the library, the menus and the picture. %1$d dp</string>
     <string name="settings_title_theme">Theme</string>
+    <string name="settings_title_dynamic_colour">Use wallpaper colours</string>
+    <string name="settings_description_dynamic_colour">Take the palette from your wallpaper instead of RetroFork\'s own amber. Android 12 and later.</string>
     <string name="settings_title_launcher_icon">App icon</string>
     <string name="settings_title_hd_quality">HD mode quality</string>
     <string name="settings_title_maximum_cache_usage">Cache size limit</string>

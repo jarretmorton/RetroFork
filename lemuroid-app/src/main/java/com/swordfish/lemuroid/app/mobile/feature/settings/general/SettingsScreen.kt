@@ -2,6 +2,7 @@ package com.swordfish.lemuroid.app.mobile.feature.settings.general
 
 import android.content.Intent
 import android.net.Uri
+import android.os.Build
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -11,6 +12,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.documentfile.provider.DocumentFile
 import androidx.navigation.NavController
+import com.alorma.compose.settings.storage.memory.rememberMemoryBooleanSettingState
 import com.alorma.compose.settings.storage.memory.rememberMemoryIntSettingState
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.input.ControllerProbeActivity
@@ -18,6 +20,7 @@ import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
 import com.swordfish.lemuroid.app.mobile.feature.main.navigateToRoute
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LauncherIcon
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ThemeMode
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberDynamicColour
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberThemeMode
 import com.swordfish.lemuroid.app.shared.library.LibraryIndexScheduler
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGroup
@@ -203,6 +206,7 @@ private fun GeneralSettings() {
             items = stringListResource(R.array.pref_key_shader_filter_display_names),
         )
         ThemeSetting()
+        DynamicColourSetting()
         LauncherIconSetting()
     }
 }
@@ -223,6 +227,26 @@ private fun ThemeSetting() {
         title = { Text(text = stringResource(id = R.string.settings_title_theme)) },
         items = stringListResource(R.array.theme_mode_display_names),
         onItemSelected = { index, _ -> mode.value = ThemeMode.entries[index] },
+    )
+}
+
+/**
+ * Hand the palette to Android's wallpaper colours instead of the app's amber.
+ *
+ * Hidden below Android 12, where there is nothing to derive a palette from and the switch would
+ * be a control that does nothing.
+ */
+@Composable
+private fun DynamicColourSetting() {
+    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return
+
+    val dynamicColour = rememberDynamicColour()
+
+    LemuroidSettingsSwitch(
+        state = rememberMemoryBooleanSettingState(dynamicColour.value),
+        title = { Text(text = stringResource(id = R.string.settings_title_dynamic_colour)) },
+        subtitle = { Text(text = stringResource(id = R.string.settings_description_dynamic_colour)) },
+        onCheckedChange = { dynamicColour.value = it },
     )
 }
 

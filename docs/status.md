@@ -1177,9 +1177,33 @@ artifact stays on its Actions run for the retention period.
   mode. A default should not change how a working app looks.
 - Kept separate from the launcher icon by request. They are a matched pair by design, not by rule.
 
-Dynamic colour is **untouched**: on Android 12+ the palette still comes from the wallpaper and this
-only picks which half of it to use. Replacing it with amber-primary schemes is still the open
-piece, and still the one that needs eyes on a phone.
+### Step two, built 2026-08-04: the amber palette
+
+- **`tools/gen_palette.py` generates all sixty values** from the icon's amber (#FFB52E, hue 77) —
+  six Material tonal palettes, tones taken as L\* in CIELAB, chroma reduced until each stop is
+  inside sRGB. Generated rather than hand-picked because thirty values per scheme is exactly how a
+  theme ends up with one container subtly the wrong side of legible.
+- The neutrals come out **warm** because the seed is warm — light surface `#FFFCF8`, dark surface
+  `#1F1B16` — which is what makes the light theme read as bone rather than white, and ties it to
+  the icon without anyone having matched a swatch by hand.
+- Written to **four** places: `Color.kt` in the `debug` and `release` source sets (upstream keeps
+  them there, oddly) and `material-colors.xml` in `main` and `debug`, since the XML activity themes
+  read their own copies.
+- **Dynamic colour is now opt-in**, "Use wallpaper colours" in Settings → General, default off,
+  hidden below Android 12. Kept rather than deleted: preferring apps to match the wallpaper is a
+  real taste, and removing the option would be taking something away.
+- **Default theme is now `SYSTEM`**, changed once the light theme had been seen on a phone.
+
+### Gameplay staying dark is correct
+
+`LemuroidMaterialTheme.Game` sets `android:windowBackground` and both system bars to **black** in
+XML, so the gameplay screen ignores the Compose theme entirely. That is right — a light surround
+around a running game would be wrong, and it is upstream behaviour worth keeping.
+
+The in-game *menu* is a different case: its window is transparent with a 0.75 dim over the game,
+but the panel itself is a Compose `Surface` and does follow the theme. If the panel looked dark in
+light mode, that is worth a second look; if what looked dark was the dimmed backdrop, that is the
+design.
 
 Still to do after that: **5.3**, then **[HUMAN GATE 9]** scaled to the systems actually in use.
 
