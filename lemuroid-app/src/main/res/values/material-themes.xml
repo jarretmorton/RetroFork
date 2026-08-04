@@ -52,7 +52,12 @@
         <item name="android:windowBackground">@android:color/transparent</item>
         <item name="android:backgroundDimEnabled">true</item>
         <item name="android:backgroundDimAmount">0.75</item>
-        <item name="android:fitsSystemWindows">true</item>
+        <!--
+            Deliberately NOT fitsSystemWindows. With it on, the window inset for the navigation bar
+            was applied here and the clip-on inset again in Compose, so the menu stopped a
+            navigation bar's height higher than the rest of the app. SideMenu pads for the status
+            bar itself instead.
+        -->
         <item name="android:windowIsTranslucent">true</item>
     </style>
 

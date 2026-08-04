@@ -36,8 +36,12 @@ import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
  * edge becomes a side, where a bottom inset would help nothing.
  */
 object ClipOnPadInset {
-    /** Measured by eye on the Pocket Taco at Gate 8. The slider exists because pads differ. */
-    const val DEFAULT_DP = 250
+    /**
+     * Measured by eye on the Pocket Taco. Was 250 until the dead strips below the content and the
+     * navigation bar were removed — the app now ends where the number says it does, so the number
+     * had to grow by roughly what those strips were adding.
+     */
+    const val DEFAULT_DP = 300
 
     const val MAX_DP = 320
 

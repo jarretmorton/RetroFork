@@ -104,133 +104,136 @@ fun GameMenuControlsScreen(
         persist(config.copy(devices = config.devices + (deviceKey to existing.copy(bindings = bindings))))
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
-        Text(
-            text = stringResource(R.string.game_menu_controls_summary),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(16.dp),
-        )
-
-        val warning =
-            when (val result = loaded) {
-                is GameRemapConfig.ParseResult.TooNew ->
-                    stringResource(
-                        R.string.game_menu_controls_config_too_new,
-                        result.version,
-                        GameRemapConfig.VERSION,
-                    )
-
-                GameRemapConfig.ParseResult.Malformed ->
-                    stringResource(R.string.game_menu_controls_config_unreadable)
-
-                else -> null
-            }
-
-        if (warning != null) {
+    // One LazyColumn for the whole screen. The header and the swaps used to sit in a fixed Column
+    // above it, so once the swaps were added there was more content than height and the top of the
+    // page could not be reached.
+    LazyColumn(modifier = Modifier.fillMaxWidth()) {
+        item {
             Text(
-                text = warning,
+                text = stringResource(R.string.game_menu_controls_summary),
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                modifier = Modifier.padding(16.dp),
             )
-        }
 
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            TextButton(onClick = {
-                cancelKeyCapture()
-                awaiting = null
-                store.delete(systemId, gameFileName)
-                config = GameRemapConfig()
-            }) {
-                Text(stringResource(R.string.game_menu_controls_reset))
+            val warning =
+                when (val result = loaded) {
+                    is GameRemapConfig.ParseResult.TooNew ->
+                        stringResource(
+                            R.string.game_menu_controls_config_too_new,
+                            result.version,
+                            GameRemapConfig.VERSION,
+                        )
+
+                    GameRemapConfig.ParseResult.Malformed ->
+                        stringResource(R.string.game_menu_controls_config_unreadable)
+
+                    else -> null
+                }
+
+            if (warning != null) {
+                Text(
+                    text = warning,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                )
             }
 
-            TextButton(onClick = {
-                cancelKeyCapture()
-                awaiting = null
-                showCopyPicker = true
-            }) {
-                Text(stringResource(R.string.game_menu_controls_copy))
-            }
-
-            if (awaiting != null) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
                 TextButton(onClick = {
                     cancelKeyCapture()
                     awaiting = null
+                    store.delete(systemId, gameFileName)
+                    config = GameRemapConfig()
                 }) {
-                    Text(stringResource(R.string.game_menu_controls_cancel))
+                    Text(stringResource(R.string.game_menu_controls_reset))
+                }
+
+                TextButton(onClick = {
+                    cancelKeyCapture()
+                    awaiting = null
+                    showCopyPicker = true
+                }) {
+                    Text(stringResource(R.string.game_menu_controls_copy))
+                }
+
+                if (awaiting != null) {
+                    TextButton(onClick = {
+                        cancelKeyCapture()
+                        awaiting = null
+                    }) {
+                        Text(stringResource(R.string.game_menu_controls_cancel))
+                    }
                 }
             }
-        }
 
-        if (showCopyPicker) {
-            // Excludes this game: copying a config onto itself is a no-op that looks like a bug.
-            val sources =
-                remember {
-                    store.listConfigured()
-                        .filterNot { it.systemId == systemId && it.gameFileName == gameFileName }
-                }
-
-            CopyFromDialog(
-                sources = sources,
-                onDismiss = { showCopyPicker = false },
-                onPick = { source ->
-                    showCopyPicker = false
-                    if (store.copy(source.systemId, source.gameFileName, systemId, gameFileName)) {
-                        config = store.load(systemId, gameFileName) ?: GameRemapConfig()
+            if (showCopyPicker) {
+                // Excludes this game: copying a config onto itself is a no-op that looks like a bug.
+                val sources =
+                    remember {
+                        store.listConfigured()
+                            .filterNot { it.systemId == systemId && it.gameFileName == gameFileName }
                     }
-                },
-            )
-        }
 
-        Divider()
-
-        QuickSwaps(
-            config = config,
-            descriptor = descriptor,
-            onChange = { persist(it) },
-        )
-
-        Divider()
-
-        LazyColumn(modifier = Modifier.fillMaxWidth()) {
-            items(ASSIGNABLE_TARGETS, key = { it.name }) { target ->
-                val overrides =
-                    descriptor
-                        ?.let { config.devices[it] }
-                        ?.bindings
-                        ?.mapNotNull { (keyName, targetName) ->
-                            RemapBridge.keyCodeFromName(keyName)?.let { it to targetName }
-                        }
-                        ?.toMap()
-                        .orEmpty()
-
-                val effective = defaultTargets + overrides.mapValues { RemapTarget.parse(it.value) }
-
-                val boundKeys =
-                    effective
-                        .filterValues { it == target }
-                        .keys
-                        .joinToString { KeyEvent.keyCodeToString(it).removePrefix("KEYCODE_BUTTON_") }
-
-                TargetRow(
-                    label = target.name,
-                    bound = boundKeys,
-                    isOverridden = overrides.values.any { it == target.name },
-                    isAwaiting = awaiting == target,
-                    onClick = {
-                        awaiting = target
-                        requestKeyCapture { event ->
-                            bind(target, event)
-                            awaiting = null
+                CopyFromDialog(
+                    sources = sources,
+                    onDismiss = { showCopyPicker = false },
+                    onPick = { source ->
+                        showCopyPicker = false
+                        if (store.copy(source.systemId, source.gameFileName, systemId, gameFileName)) {
+                            config = store.load(systemId, gameFileName) ?: GameRemapConfig()
                         }
                     },
                 )
-                Divider()
             }
+        }
+
+        item {
+            Divider()
+            QuickSwaps(
+                config = config,
+                descriptor = descriptor,
+                onChange = { persist(it) },
+            )
+            Divider()
+        }
+
+        items(ASSIGNABLE_TARGETS, key = { it.name }) { target ->
+            val overrides =
+                descriptor
+                    ?.let { config.devices[it] }
+                    ?.bindings
+                    ?.mapNotNull { (keyName, targetName) ->
+                        RemapBridge.keyCodeFromName(keyName)?.let { it to targetName }
+                    }
+                    ?.toMap()
+                    .orEmpty()
+
+            val effective = defaultTargets + overrides.mapValues { RemapTarget.parse(it.value) }
+
+            val boundKeys =
+                effective
+                    .filterValues { it == target }
+                    .keys
+                    .joinToString { KeyEvent.keyCodeToString(it).removePrefix("KEYCODE_BUTTON_") }
+
+            TargetRow(
+                label = target.name,
+                bound = boundKeys,
+                isOverridden = overrides.values.any { it == target.name },
+                isAwaiting = awaiting == target,
+                onClick = {
+                    awaiting = target
+                    requestKeyCapture { event ->
+                        bind(target, event)
+                        awaiting = null
+                    }
+                },
+            )
+            Divider()
         }
     }
 }
@@ -333,26 +336,24 @@ private fun QuickSwaps(
     descriptor: String?,
     onChange: (GameRemapConfig) -> Unit,
 ) {
-    fun swapped(
-        first: String,
-        second: String,
-    ): Boolean {
+    fun swapped(pair: SwapPair): Boolean {
         val bindings = descriptor?.let { config.devices[it] }?.bindings ?: return false
-        return bindings[first] == second && bindings[second] == first
+        return bindings[pair.firstKey] == pair.secondTarget && bindings[pair.secondKey] == pair.firstTarget
     }
 
     fun setSwapped(
-        first: String,
-        second: String,
+        pair: SwapPair,
         on: Boolean,
     ) {
         val device = descriptor ?: return
         val existing = config.devices[device] ?: DeviceRemap()
         val bindings =
             if (on) {
-                existing.bindings + (first to second) + (second to first)
+                existing.bindings +
+                    (pair.firstKey to pair.secondTarget) +
+                    (pair.secondKey to pair.firstTarget)
             } else {
-                existing.bindings - first - second
+                existing.bindings - pair.firstKey - pair.secondKey
             }
         onChange(config.copy(devices = config.devices + (device to existing.copy(bindings = bindings))))
     }
@@ -377,14 +378,14 @@ private fun QuickSwaps(
         SwapRow(
             label = stringResource(R.string.game_menu_controls_swap_l),
             enabled = descriptor != null,
-            checked = swapped("KEYCODE_BUTTON_L1", "KEYCODE_BUTTON_L2"),
-            onChange = { setSwapped("KEYCODE_BUTTON_L1", "KEYCODE_BUTTON_L2", it) },
+            checked = swapped(SHOULDER_L),
+            onChange = { setSwapped(SHOULDER_L, it) },
         )
         SwapRow(
             label = stringResource(R.string.game_menu_controls_swap_r),
             enabled = descriptor != null,
-            checked = swapped("KEYCODE_BUTTON_R1", "KEYCODE_BUTTON_R2"),
-            onChange = { setSwapped("KEYCODE_BUTTON_R1", "KEYCODE_BUTTON_R2", it) },
+            checked = swapped(SHOULDER_R),
+            onChange = { setSwapped(SHOULDER_R, it) },
         )
     }
 }
@@ -411,3 +412,22 @@ private fun SwapRow(
         Switch(checked = checked, enabled = enabled, onCheckedChange = onChange)
     }
 }
+
+/**
+ * A pair of buttons to exchange.
+ *
+ * Both halves carry a [RemapTarget] name, because bindings map a key code to a *target* — never to
+ * another key code. Writing `KEYCODE_BUTTON_L2` on the right-hand side produced a value
+ * `RemapTarget.parse` could not read, and the resolver dropped it without a word, which is why the
+ * first version of this toggle appeared to do nothing at all.
+ */
+private data class SwapPair(
+    val firstKey: String,
+    val firstTarget: String,
+    val secondKey: String,
+    val secondTarget: String,
+)
+
+/** Note the target names: the shoulder buttons are `RETRO_L`/`RETRO_R`, not `RETRO_L1`. */
+private val SHOULDER_L = SwapPair("KEYCODE_BUTTON_L1", "RETRO_L", "KEYCODE_BUTTON_L2", "RETRO_L2")
+private val SHOULDER_R = SwapPair("KEYCODE_BUTTON_R1", "RETRO_R", "KEYCODE_BUTTON_R2", "RETRO_R2")

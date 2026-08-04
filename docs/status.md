@@ -1221,6 +1221,25 @@ artifact stays on its Actions run for the retention period.
 Both generators live in `tools/` (`gen_palette.py`, `gen_icons.py`) rather than a scratch
 directory, since regenerating these turned out to recur.
 
+### Controller battery: answered, and the answer is no
+
+`ControllerDiagnostics` was added to Diagnostics before any indicator was drawn, precisely to
+settle this cheaply. On the Pocket Taco it reports **"not reported by this pad"** — the pad does
+not advertise battery over HID, so `InputDevice.getBatteryState()` has nothing to return and an
+indicator would always be empty. **Dropped.** The diagnostics stay, since they also print name,
+vendor, product and descriptor, which is useful whenever a new pad appears.
+
+### Row snapping: settle replaced by a real fling behaviour
+
+The post-fling settle was reported as "moves, then moves a little", and that judder was **inherent
+to the approach rather than a bug in it** — waiting for the fling to stop and then animating is two
+motions by construction. Home now uses `rememberSnapFlingBehavior`, so the snap happens inside the
+gesture.
+
+**The grids lost snapping entirely.** Snapping suits *sections* — the original complaint was
+Discover sitting half-visible under Recents — and fights a uniform grid, which is what made the
+Systems screen bounce off its second row. Favorites and Systems scroll freely again.
+
 ### Gameplay staying dark is correct
 
 `LemuroidMaterialTheme.Game` sets `android:windowBackground` and both system bars to **black** in

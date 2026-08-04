@@ -6,6 +6,7 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -31,7 +32,6 @@ import androidx.lifecycle.Lifecycle
 import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameCard
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.SnapRowsToTop
 import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
 import com.swordfish.lemuroid.common.displayDetailsSettingsScreen
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -100,11 +100,16 @@ private fun HomeScreen(
     // A LazyColumn rather than a scrolling Column so the sections are addressable items, which is
     // what makes snapping possible: with a clip-on pad the screen is short enough that Discover
     // would otherwise sit half-visible below Recents and Favorites.
+    //
+    // A real fling behaviour rather than the settle this used to do. The settle waited for the
+    // fling to stop and then animated, which is precisely the "moves, then moves a little" it was
+    // reported as — inherent to the approach, not a bug in it. Snapping inside the fling is one
+    // motion because it is one gesture.
     val listState = rememberLazyListState()
-    SnapRowsToTop(listState)
 
     LazyColumn(
         state = listState,
+        flingBehavior = rememberSnapFlingBehavior(listState),
         modifier = modifier.padding(top = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
