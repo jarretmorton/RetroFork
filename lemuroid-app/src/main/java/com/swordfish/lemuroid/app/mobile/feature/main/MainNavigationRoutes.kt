@@ -3,23 +3,17 @@ package com.swordfish.lemuroid.app.mobile.feature.main
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.VideogameAsset
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.VideogameAsset
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
-import androidx.navigation.NavType
 import androidx.navigation.compose.composable
-import androidx.navigation.navArgument
 import com.swordfish.lemuroid.R
 
 fun NavGraphBuilder.composable(
@@ -39,27 +33,15 @@ enum class MainRoute(
     val parent: MainRoute? = null,
     val arguments: List<NamedNavArgument> = emptyList(),
 ) {
+    // The library. Favorites and Systems used to be tabs of their own; both are rows of this
+    // screen now, so neither needs a route.
     HOME(
         route = "home",
         titleId = R.string.title_home,
     ),
-    FAVORITES(
-        route = "favorites",
-        titleId = R.string.favorites,
-    ),
     SEARCH(
         route = "search",
         titleId = R.string.title_search,
-    ),
-    SYSTEMS(
-        route = "systems/home",
-        titleId = R.string.title_systems,
-    ),
-    SYSTEM_GAMES(
-        route = "systems/{metaSystemId}",
-        titleId = R.string.title_games,
-        parent = SYSTEMS,
-        listOf(navArgument("metaSystemId") { type = NavType.StringType }),
     ),
 
     // Settings is a bottom-navigation destination now, so it keeps the bar the whole way down —
@@ -121,7 +103,5 @@ enum class MainNavigationRoutes(
     val unselectedIcon: ImageVector,
 ) {
     HOME(MainRoute.HOME, R.string.title_home, Icons.Filled.Home, Icons.Outlined.Home),
-    FAVORITES(MainRoute.FAVORITES, R.string.favorites, Icons.Filled.Favorite, Icons.Filled.FavoriteBorder),
-    SYSTEMS(MainRoute.SYSTEMS, R.string.title_systems, Icons.Filled.VideogameAsset, Icons.Outlined.VideogameAsset),
     SETTINGS(MainRoute.SETTINGS, R.string.title_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
 }

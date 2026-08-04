@@ -1295,6 +1295,50 @@ Search is still a route (`MainRoute.SEARCH`); it is just reached from the top ba
 the bottom, and the search field still takes over the title when you are on it. The search action
 hides itself there, since it would only lead back to where you are.
 
+## One Library (2026-08-04)
+
+Home, Favorites and Systems collapsed into a single scrolling screen called **Library**. Rows, in
+order: **Favorites**, **Recents**, then **one row per system, alphabetical**. Discover is gone.
+
+Chosen from four options put to the human. The others were a single Systems carousel (cheap, but an
+index drawn as a carousel is the wrong shape for an index), a system-filter chip strip (costs no
+vertical space, but it is a *mode*, and invisible state has caused three bugs on this project
+already), and the systems grid inlined at the foot of the list (a tall block at the bottom of a
+screen that already cannot scroll to its own edges). Rows won partly on their own merits and partly
+because a row is the best possible shape for a D-pad — left/right within, up/down between — which
+matters for B2a.
+
+**System rows are uncapped**, unlike the two shelves above them. Favorites and Recents are
+summaries capped at `CAROUSEL_MAX_ITEMS`, and that is fine because every game they show also
+appears in its system's row further down. The system rows *are* the library; capping them would put
+most of a collection out of reach of anything but search. No "show all" affordance and no per-system
+grid — the human's call, on the grounds that search covers the rest.
+
+That needed a new DAO query, `selectAllAsFlow()`. Deliberately not paged: meta-system grouping has
+to see every game before it knows what the rows are, so paging would buy nothing, and the rows are
+uncapped anyway. It does hold the game table in memory — kilobytes for a personal collection, and
+the cards still render lazily.
+
+Alphabetical **by display name, not system id**, so "Game Boy Color" sorts under G rather than
+wherever `gbc` would have landed. The human's reasoning for alphabetical over
+most-recently-played: Favorites and Recents already answer "what do I want right now", so the rows
+below them only need to be findable.
+
+**Deleted, because nothing could reach them any more:** the mobile `FavoritesScreen`,
+`MetaSystemScreen`, `GamesScreen` and their view models, plus `LemuroidSystemCard` and
+`LemuroidSystemImage`. The leanback/TV variant has its own copies of all of this and is untouched —
+`MetaSystemInfo`, `selectFavorites`, `selectBySystem` and `system_grid_details` all still have TV
+callers, so they stayed.
+
+**Renames are string-only.** `title_home` now reads "Library"; the route, the package and the
+composables are still called Home. Same rule the human set for the Lemuroid → RetroFork rename:
+change what is visible, leave the code names alone.
+
+**Open, to check on device:** the bottom bar is down to **two items**, Library and Settings. Two is
+unusual for a Material navigation bar. If it looks sparse the obvious fix is putting Search back
+into it as a third, but that would undo the move to the top bar from the previous build, so it is a
+question for the device rather than a guess.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

@@ -14,9 +14,11 @@ import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.swordfish.lemuroid.common.coroutines.combine
 import com.swordfish.lemuroid.lib.core.CoresSelection
 import com.swordfish.lemuroid.lib.library.CoreID
+import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import com.swordfish.lemuroid.lib.library.metaSystemID
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -53,10 +55,23 @@ class HomeViewModel(
         }
     }
 
+    /**
+     * One carousel per system, in place of the Systems tab.
+     *
+     * Uncapped, unlike the Favorites and Recent shelves above it. Those two are summaries and the
+     * full set is always a row further down; these rows *are* the library, so a limit would put
+     * most of a collection out of reach of anything but search.
+     */
+    data class SystemRow(
+        val id: String,
+        val title: String,
+        val games: List<Game>,
+    )
+
     data class UIState(
         val favoritesGames: List<Game> = emptyList(),
         val recentGames: List<Game> = emptyList(),
-        val discoveryGames: List<Game> = emptyList(),
+        val systemRows: List<SystemRow> = emptyList(),
         val indexInProgress: Boolean = true,
         val showNoNotificationPermissionCard: Boolean = false,
         val showNoMicrophonePermissionCard: Boolean = false,
@@ -127,18 +142,20 @@ class HomeViewModel(
     private fun buildViewState(
         favoritesGames: List<Game>,
         recentGames: List<Game>,
-        discoveryGames: List<Game>,
+        systemRows: List<SystemRow>,
         indexInProgress: Boolean,
         permissions: PermissionsState,
         showMicrophoneCard: Boolean,
         showDesmumeWarning: Boolean,
     ): UIState {
-        val noGames = recentGames.isEmpty() && favoritesGames.isEmpty() && discoveryGames.isEmpty()
+        // Every game belongs to a system, so no rows means no games — a stronger test than the
+        // three-way check this replaced, which could only ever have been true at the same time.
+        val noGames = systemRows.isEmpty()
 
         return UIState(
             favoritesGames = favoritesGames,
             recentGames = recentGames,
-            discoveryGames = discoveryGames,
+            systemRows = systemRows,
             indexInProgress = indexInProgress,
             showNoNotificationPermissionCard = !permissions.notificationsEnabled,
             showNoMicrophonePermissionCard = showMicrophoneCard,
@@ -154,7 +171,7 @@ class HomeViewModel(
                 combine(
                     favoritesGames(retrogradeDb),
                     recentGames(retrogradeDb),
-                    discoveryGames(retrogradeDb),
+                    systemRows(retrogradeDb, appContext),
                     indexingInProgress(appContext),
                     permissionsState,
                     microphoneNotification(retrogradeDb),
@@ -172,8 +189,29 @@ class HomeViewModel(
     private fun indexingInProgress(appContext: Context) =
         PendingOperationsMonitor(appContext).anyLibraryOperationInProgress()
 
-    private fun discoveryGames(retrogradeDb: RetrogradeDatabase) =
-        retrogradeDb.gameDao().selectFirstNotPlayed(CAROUSEL_MAX_ITEMS)
+    /**
+     * Alphabetical by the name the user sees, not by system id — "Game Boy Color" sorts under G
+     * whatever `gbc` would have done. Favorites and Recent already answer "what do I want right
+     * now", so the rows below them only have to be findable.
+     */
+    private fun systemRows(
+        retrogradeDb: RetrogradeDatabase,
+        appContext: Context,
+    ): Flow<List<SystemRow>> =
+        retrogradeDb.gameDao()
+            .selectAllAsFlow()
+            .map { games ->
+                games
+                    .groupBy { GameSystem.findById(it.systemId).metaSystemID() }
+                    .map { (metaSystem, systemGames) ->
+                        SystemRow(
+                            id = metaSystem.name,
+                            title = appContext.getString(metaSystem.titleResId),
+                            games = systemGames,
+                        )
+                    }
+                    .sortedBy { it.title }
+            }
 
     private fun recentGames(retrogradeDb: RetrogradeDatabase) =
         retrogradeDb.gameDao().selectFirstUnfavoriteRecents(CAROUSEL_MAX_ITEMS)

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
@@ -98,8 +99,8 @@ private fun HomeScreen(
     onGrantStorageAccessClicked: () -> Unit,
 ) {
     // A LazyColumn rather than a scrolling Column so the sections are addressable items, which is
-    // what makes snapping possible: with a clip-on pad the screen is short enough that Discover
-    // would otherwise sit half-visible below Recents and Favorites.
+    // what makes snapping possible: with a clip-on pad the screen is short enough that a row would
+    // otherwise sit half-visible below the one above it.
     //
     // A real fling behaviour rather than the settle this used to do. The settle waited for the
     // fling to stop and then animated, which is precisely the "moves, then moves a little" it was
@@ -166,14 +167,6 @@ private fun HomeScreen(
         }
         item {
             HomeRow(
-                stringResource(id = R.string.recent),
-                state.recentGames,
-                onGameClicked,
-                onGameLongClick,
-            )
-        }
-        item {
-            HomeRow(
                 stringResource(id = R.string.favorites),
                 state.favoritesGames,
                 onGameClicked,
@@ -182,8 +175,19 @@ private fun HomeScreen(
         }
         item {
             HomeRow(
-                stringResource(id = R.string.discover),
-                state.discoveryGames,
+                stringResource(id = R.string.recent),
+                state.recentGames,
+                onGameClicked,
+                onGameLongClick,
+            )
+        }
+        // The whole library, one row per system, alphabetical. This is what the Systems tab and
+        // its grid became: the games are here rather than two taps away, and the two shelves above
+        // are the shortcuts to the ones you actually want.
+        items(state.systemRows, key = { it.id }) { row ->
+            HomeRow(
+                row.title,
+                row.games,
                 onGameClicked,
                 onGameLongClick,
             )

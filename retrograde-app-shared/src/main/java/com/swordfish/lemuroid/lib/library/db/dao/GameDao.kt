@@ -37,6 +37,18 @@ interface GameDao {
     @Query("SELECT * FROM games")
     suspend fun selectAll(): List<Game>
 
+    /**
+     * RetroFork: every game, reactively, for the library's per-system rows.
+     *
+     * Deliberately not paged. Grouping games into meta-systems has to happen over the whole set —
+     * you cannot know a system's row until you have seen every game in it — and the rows are then
+     * uncapped, so paging would buy nothing. It does mean the library holds the game table in
+     * memory; for a personal collection that is kilobytes, and the cards themselves still render
+     * lazily.
+     */
+    @Query("SELECT * FROM games ORDER BY title ASC, id DESC")
+    fun selectAllAsFlow(): Flow<List<Game>>
+
     @Query("SELECT * FROM games WHERE fileUri = :fileUri")
     fun selectByFileUri(fileUri: String): Game?
 
