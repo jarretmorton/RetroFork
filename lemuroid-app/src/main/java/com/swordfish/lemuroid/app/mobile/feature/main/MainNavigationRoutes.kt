@@ -3,9 +3,7 @@ package com.swordfish.lemuroid.app.mobile.feature.main
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Home
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -15,6 +13,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.RetroForkIcons
 
 fun NavGraphBuilder.composable(
     route: MainRoute,
@@ -102,6 +101,13 @@ enum class MainNavigationRoutes(
     val selectedIcon: ImageVector,
     val unselectedIcon: ImageVector,
 ) {
-    HOME(MainRoute.HOME, R.string.title_home, Icons.Filled.Home, Icons.Outlined.Home),
+    // A D-pad and a gear, side by side, are a controller's face — which is the joke, and also why
+    // the bottom bar being down to two destinations turned out to be a feature.
+    HOME(
+        MainRoute.HOME,
+        R.string.title_home,
+        RetroForkIcons.DpadFilled,
+        RetroForkIcons.DpadOutlined,
+    ),
     SETTINGS(MainRoute.SETTINGS, R.string.title_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
 }

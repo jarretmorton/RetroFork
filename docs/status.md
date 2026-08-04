@@ -1360,6 +1360,45 @@ the installed version — searching or asking for help from inside settings make
 build number is what you actually want to read off a settings page. The build stamp that used to
 sit at the foot of the library is gone; `home_build_stamp` became `settings_version`.
 
+## The bottom bar is a controller (2026-08-04)
+
+The "fun way" the human had in mind for a two-item navigation bar: **a D-pad on the left and the
+settings gear on the right is a controller's face.** Two destinations stopped being a shortage and
+became the point.
+
+- **Library's icon is a D-pad**, filled when selected and hollow when not, so it keeps the
+  selected/unselected pairing every other destination has. A D-pad turns out to have a perfectly
+  good outline form, which is what made the pairing possible — that was an open question when the
+  idea was first drawn.
+- **The app icon gains a face button** to the right of the D-pad it already had, in both the light
+  and the dark variant. The D-pad moved left to make room: across the device's 42 units of width it
+  is now 6 margin, 15 of D-pad, 7 of gap, 8 of button, 6 margin.
+
+**Rounder gears: drawn, declined.** The human asked whether the gear could be rounder or sit inside
+a circle. Four were mocked up — arcs instead of tooth flats at eight and six teeth, twelve shallow
+nicks, and a button ring with a small cog inside. None were liked, and the stock gear stays. Worth
+recording that the ring version does not survive 30px whatever the parameters: anything inside the
+ring has to halve in size, and a cog at that scale reads as a wheel.
+
+`RetroForkIcons` holds the two D-pads as hand-built `ImageVector`s rather than vector drawables,
+because the navigation destinations hold their icons as enum constants and `vectorResource` is
+composable — an XML asset would have forced every call site to become one. The geometry was
+rendered to PNG and checked by eye before pushing, since a malformed path is exactly the kind of
+bug CI cannot catch.
+
+### A raster-icon bug found on the way
+
+Regenerating the legacy API 23–25 launcher icons produced **byte-identical** output, which was the
+tell: the change should have been visible. Opening one showed why — every raster icon has been
+truncated to its top 55% since it was first generated. This headless Chromium's viewport comes out
+87px shorter than `--window-size`, and it paints only the viewport, so a 192px icon was rendered
+into 105px of page and the rest came out transparent.
+
+The generator now renders tall and crops the top `px` rows, which is robust to whatever the
+overhead happens to be, and **fails loudly** if the crop is not fully opaque rather than writing a
+truncated icon again. Adaptive icons (API 26+) were never affected — they are vectors — so this was
+invisible on any modern phone, including the human's.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

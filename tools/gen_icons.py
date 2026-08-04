@@ -1,4 +1,5 @@
 import os, subprocess
+from PIL import Image  # pip install Pillow
 
 RES = 'lemuroid-app/src/main/res'
 SCRATCH = os.environ.get('RETROFORK_SCRATCH', '/tmp/retrofork-icons')
@@ -23,8 +24,13 @@ def circle(cx, cy, r):
 
 DEVICE = rrect(33, 24, 42, 60, 8)
 SCREEN = rrect(38, 29, 32, 27, 3)
-DPAD_H = rrect(46.5, 65, 15, 5.4, 1.8)
-DPAD_V = rrect(51.3, 60.2, 5.4, 15, 1.8)
+
+# The D-pad no longer sits in the middle: it moved left to make room for a face button, so the
+# icon carries the same pair the bottom navigation bar does. Across the device's 42 of width that
+# is 6 margin, 15 of D-pad, 7 of gap, 8 of button, 6 margin — symmetric to within a rounding.
+DPAD_H = rrect(39, 65, 15, 5.4, 1.8)
+DPAD_V = rrect(43.8, 60.2, 5.4, 15, 1.8)
+BUTTON = circle(65, 67.7, 4)
 
 # The git-fork glyph: two branches off one trunk.
 FORK_ARMS = "M48.5,38.4 v1.6 a3,3 0 0 0 3,3 h5 a3,3 0 0 0 3,-3 v-1.6"
@@ -64,6 +70,7 @@ def foreground(device_top, device_bot, dpad_colour):
         p.append('      android:strokeAlpha="0.62" android:strokeWidth="1.9"/>')
     p.append(f'  <path android:pathData="{DPAD_H}" android:fillColor="{dpad_colour}"/>')
     p.append(f'  <path android:pathData="{DPAD_V}" android:fillColor="{dpad_colour}"/>')
+    p.append(f'  <path android:pathData="{BUTTON}" android:fillColor="{dpad_colour}"/>')
     p.append('</vector>')
     return '\n'.join(p) + '\n'
 
@@ -131,6 +138,7 @@ def master_svg(bg_top, bg_bot, dev_top, dev_bot, dpad):
 {nodes}
 <path d="{DPAD_H}" fill="#{dpad[3:]}"/>
 <path d="{DPAD_V}" fill="#{dpad[3:]}"/>
+<path d="{BUTTON}" fill="#{dpad[3:]}"/>
 </g>
 </svg>
 '''
@@ -152,9 +160,20 @@ for name, svg in variants.items():
             f'<!doctype html><html><head><meta charset="utf-8"><style>html,body{{margin:0;padding:0;'
             f'background:transparent;overflow:hidden}}img{{display:block;width:{px}px;height:{px}px}}'
             f'</style></head><body><img src="{name}.svg"></body></html>')
+
+        # This headless build's viewport comes out 87px shorter than --window-size, and it paints
+        # only the viewport — which silently truncated every one of these icons to its top 55% for
+        # eight builds. Render tall and crop rather than trusting the number: the page is anchored
+        # top-left, so the first px rows are the icon however much overhead the window carries.
+        shot = f'{SCRATCH}/{name}_{density}.png'
         subprocess.run([
             '/opt/pw-browsers/chromium-1194/chrome-linux/chrome', '--headless', '--disable-gpu',
             '--no-sandbox', '--hide-scrollbars', '--default-background-color=00000000',
-            f'--window-size={px},{px}', f'--screenshot={out_dir}/{name}.png',
+            f'--window-size={px},{px + 200}', f'--screenshot={shot}',
             f'file://{html}'], capture_output=True)
+
+        icon = Image.open(shot).convert('RGBA').crop((0, 0, px, px))
+        if icon.getbbox() != (0, 0, px, px):
+            raise SystemExit(f'{name} {density}: rendered short, got {icon.getbbox()}')
+        icon.save(f'{out_dir}/{name}.png')
 print("generated")
