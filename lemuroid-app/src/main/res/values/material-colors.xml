@@ -3,13 +3,13 @@
     <color name="main_color_light">#9de3aa</color>
 
     <!-- Generated using material color builder -->
-    <color name="md_theme_light_primary">#FF7F5605</color>
+    <color name="md_theme_light_primary">#FFA06D01</color>
     <color name="md_theme_light_onPrimary">#FFFFFFFF</color>
     <color name="md_theme_light_primaryContainer">#FFFFDDB2</color>
     <color name="md_theme_light_onPrimaryContainer">#FF261901</color>
-    <color name="md_theme_light_secondary">#FF6D5C45</color>
+    <color name="md_theme_light_secondary">#FF735A38</color>
     <color name="md_theme_light_onSecondary">#FFFFFFFF</color>
-    <color name="md_theme_light_secondaryContainer">#FFF5DFC5</color>
+    <color name="md_theme_light_secondaryContainer">#FFFDDEB6</color>
     <color name="md_theme_light_onSecondaryContainer">#FF261901</color>
     <color name="md_theme_light_tertiary">#FF4A6543</color>
     <color name="md_theme_light_onTertiary">#FFFFFFFE</color>
@@ -28,17 +28,17 @@
     <color name="md_theme_light_outline">#FF7F756A</color>
     <color name="md_theme_light_inverseOnSurface">#FFF6F0E9</color>
     <color name="md_theme_light_inverseSurface">#FF34302B</color>
-    <color name="md_theme_light_inversePrimary">#FFF3BD6E</color>
+    <color name="md_theme_light_inversePrimary">#FFFFBA45</color>
     <color name="md_theme_light_shadow">#FF000000</color>
-    <color name="md_theme_light_primaryInverse">#FFF3BD6E</color>
-    <color name="md_theme_dark_primary">#FFF3BD6E</color>
+    <color name="md_theme_light_primaryInverse">#FFFFBA45</color>
+    <color name="md_theme_dark_primary">#FFFFBA45</color>
     <color name="md_theme_dark_onPrimary">#FF432C01</color>
     <color name="md_theme_dark_primaryContainer">#FF614000</color>
     <color name="md_theme_dark_onPrimaryContainer">#FFFFDDB2</color>
-    <color name="md_theme_dark_secondary">#FFD9C3AA</color>
-    <color name="md_theme_dark_onSecondary">#FF3C2E19</color>
-    <color name="md_theme_dark_secondaryContainer">#FF54442F</color>
-    <color name="md_theme_dark_onSecondaryContainer">#FFF5DFC5</color>
+    <color name="md_theme_dark_secondary">#FFE0C29B</color>
+    <color name="md_theme_dark_onSecondary">#FF402D0C</color>
+    <color name="md_theme_dark_secondaryContainer">#FF594322</color>
+    <color name="md_theme_dark_onSecondaryContainer">#FFFDDEB6</color>
     <color name="md_theme_dark_tertiary">#FFB0CFA8</color>
     <color name="md_theme_dark_onTertiary">#FF1C3618</color>
     <color name="md_theme_dark_tertiaryContainer">#FF324D2D</color>
@@ -56,7 +56,7 @@
     <color name="md_theme_dark_outline">#FF998F83</color>
     <color name="md_theme_dark_inverseOnSurface">#FF34302B</color>
     <color name="md_theme_dark_inverseSurface">#FFE7E2DB</color>
-    <color name="md_theme_dark_inversePrimary">#FF7F5605</color>
+    <color name="md_theme_dark_inversePrimary">#FF805600</color>
     <color name="md_theme_dark_shadow">#FF000000</color>
-    <color name="md_theme_dark_primaryInverse">#FF7F5605</color>
+    <color name="md_theme_dark_primaryInverse">#FF805600</color>
 </resources>

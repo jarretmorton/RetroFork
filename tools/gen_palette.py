@@ -53,8 +53,8 @@ HUE = math.degrees(math.atan2(b, a)) % 360
 
 # Chromas follow Material's defaults for a seeded scheme.
 PALETTES = {
-    "P": (HUE, 48),        # primary — the amber
-    "S": (HUE, 16),        # secondary — the same hue, quietened
+    "P": (HUE, 72),        # primary — the amber, saturated hard so it survives darkening
+    "S": (HUE, 24),        # secondary — the same hue, quietened
     "T": (HUE + 60, 24),   # tertiary — a step round the wheel
     "N": (HUE, 4),         # neutral — warm, because the seed is warm
     "NV": (HUE, 8),        # neutral variant
@@ -66,7 +66,7 @@ def t(palette, value):
     return tone(hue, chroma, value)
 
 LIGHT = {
-    "primary": t("P", 40), "onPrimary": t("P", 100),
+    "primary": t("P", 50), "onPrimary": t("P", 100),
     "primaryContainer": t("P", 90), "onPrimaryContainer": t("P", 10),
     "secondary": t("S", 40), "onSecondary": t("S", 100),
     "secondaryContainer": t("S", 90), "onSecondaryContainer": t("S", 10),
@@ -79,8 +79,14 @@ LIGHT = {
     "surfaceVariant": t("NV", 90), "onSurfaceVariant": t("NV", 30),
     "outline": t("NV", 50), "outlineVariant": t("NV", 80),
     "inverseSurface": t("N", 20), "inverseOnSurface": t("N", 95),
-    "inversePrimary": t("P", 80), "surfaceTint": t("P", 40),
+    "inversePrimary": t("P", 80), "surfaceTint": t("P", 50),
     "scrim": "000000", "shadow": "000000", "primaryInverse": t("P", 80),
+    # The surface container family. Compose falls back to Material's baseline purple for any
+    # role a scheme leaves unset, which is what put a lavender bar above a cream page.
+    "surfaceDim": t("N", 87), "surfaceBright": t("N", 98),
+    "surfaceContainerLowest": t("N", 100), "surfaceContainerLow": t("N", 96),
+    "surfaceContainer": t("N", 94), "surfaceContainerHigh": t("N", 92),
+    "surfaceContainerHighest": t("N", 90),
 }
 
 DARK = {
@@ -99,6 +105,10 @@ DARK = {
     "inverseSurface": t("N", 90), "inverseOnSurface": t("N", 20),
     "inversePrimary": t("P", 40), "surfaceTint": t("P", 80),
     "scrim": "000000", "shadow": "000000", "primaryInverse": t("P", 40),
+    "surfaceDim": t("N", 6), "surfaceBright": t("N", 24),
+    "surfaceContainerLowest": t("N", 4), "surfaceContainerLow": t("N", 10),
+    "surfaceContainer": t("N", 12), "surfaceContainerHigh": t("N", 17),
+    "surfaceContainerHighest": t("N", 22),
 }
 
 if __name__ == "__main__":
