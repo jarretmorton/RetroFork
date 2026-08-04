@@ -65,6 +65,7 @@ class HomeViewModel(
     data class SystemRow(
         val id: String,
         val title: String,
+        val releaseYear: Int,
         val games: List<Game>,
     )
 
@@ -190,9 +191,12 @@ class HomeViewModel(
         PendingOperationsMonitor(appContext).anyLibraryOperationInProgress()
 
     /**
-     * Alphabetical by the name the user sees, not by system id — "Game Boy Color" sorts under G
-     * whatever `gbc` would have done. Favorites and Recent already answer "what do I want right
-     * now", so the rows below them only have to be findable.
+     * Oldest system first, so the library reads as a timeline. Favorites and Recents above already
+     * answer "what do I want right now", which frees these rows to be ordered by something other
+     * than convenience.
+     *
+     * Title is the tie-break, not for any editorial reason but so that two systems from the same
+     * year — the DS and the PSP, both 2004 — cannot swap places between two reads of the same data.
      */
     private fun systemRows(
         retrogradeDb: RetrogradeDatabase,
@@ -207,10 +211,11 @@ class HomeViewModel(
                         SystemRow(
                             id = metaSystem.name,
                             title = appContext.getString(metaSystem.titleResId),
+                            releaseYear = metaSystem.releaseYear,
                             games = systemGames,
                         )
                     }
-                    .sortedBy { it.title }
+                    .sortedWith(compareBy({ it.releaseYear }, { it.title }))
             }
 
     private fun recentGames(retrogradeDb: RetrogradeDatabase) =

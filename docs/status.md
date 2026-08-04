@@ -1334,10 +1334,31 @@ callers, so they stayed.
 composables are still called Home. Same rule the human set for the Lemuroid → RetroFork rename:
 change what is visible, leave the code names alone.
 
-**Open, to check on device:** the bottom bar is down to **two items**, Library and Settings. Two is
-unusual for a Material navigation bar. If it looks sparse the obvious fix is putting Search back
-into it as a third, but that would undo the move to the top bar from the previous build, so it is a
-question for the device rather than a guess.
+**Two-item bottom bar: fine.** Confirmed on build 98. The human says they will "come back to this
+in a fun way soon".
+
+### Build 98 follow-ups
+
+**~100dp of blank cream above Favorites.** Five notification cards each sat in an unconditional
+`item { AnimatedVisibility(...) }`, and a hidden card is still an item: the column's 16dp
+`spacedBy` fired between all five of them plus the 16dp top padding. Fixed by emitting the item
+only when the card has something to say. The Favorites and Recents shelves had the same latent bug
+— `HomeRow` returns early when its list is empty, which makes a zero-height item that still gets
+16dp under it — so those are conditional now too. Cost: the cards no longer fade in. They change on
+resume, once, in response to a permission grant; the animation was not worth 100dp of dead screen.
+
+**System rows now go oldest console first**, replacing alphabetical. That needed a `releaseYear` on
+`MetaSystemID` — added as a *property*, deliberately not as a reordering of the enum entries,
+because `MetaSystemID.color()` derives each system's colour from its `ordinal` and shuffling the
+declarations would have repainted every system card. Years are first release anywhere rather than
+first release in any one territory (the Famicom's 1983, not the NES's 1985). Arcade has no launch
+date to quote and is dated 1972, which puts a category spanning the whole history at the front.
+Title breaks ties so that the DS and the PSP, both 2004, cannot swap places between reads.
+
+**Top bar:** search and info swapped, search first. On any settings page both give up the slot to
+the installed version — searching or asking for help from inside settings makes no sense, and the
+build number is what you actually want to read off a settings page. The build stamp that used to
+sit at the foot of the library is gone; `home_build_stamp` became `settings_version`.
 
 ## Backlog — raised by the human, not yet scheduled
 

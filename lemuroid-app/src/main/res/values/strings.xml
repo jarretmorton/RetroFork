@@ -117,7 +117,7 @@
     <string name="home_empty_message">RetroFork needs to scan a directory containing ROM files.\nThis might take up to a few minutes.</string>
     <string name="home_empty_action">Select Directory</string>
 
-    <string name="home_build_stamp">RetroFork build %1$s</string>
+    <string name="settings_version">v%1$s</string>
 
     <string name="home_storage_access_title">Allow access to all files</string>
     <string name="home_storage_access_message">RetroFork keeps your saves, save states and controller configs in an Emulation folder you can open in the Files app. Without this permission they stay hidden inside the app instead.</string>

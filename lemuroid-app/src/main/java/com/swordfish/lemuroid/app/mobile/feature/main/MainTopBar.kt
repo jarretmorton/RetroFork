@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import androidx.navigation.NavHostController
+import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
 
 @Composable
@@ -118,12 +119,16 @@ fun LemuroidTopAppBar(
 }
 
 /**
- * Info and search.
+ * Search and info in the library; the installed version in settings.
  *
  * Settings moved to the bottom bar, where a thumb holding the phone can reach it. The manual
  * cloud-sync button went with it and did not come back: sync runs itself, and the one place worth
  * pushing it by hand is the cloud saves page, which now sits at the end of the ROMs and saves
  * section.
+ *
+ * Searching or asking for help from inside settings makes no sense, so those two give up the slot
+ * there to the build number — which is what you actually want to read off a settings page, and
+ * which used to sit at the foot of the library where it was in the way of the games.
  */
 @Composable
 fun LemuroidTopBarActions(
@@ -131,15 +136,17 @@ fun LemuroidTopBarActions(
     navController: NavController,
     onHelpPressed: () -> Unit,
 ) {
+    if (route.root == MainRoute.SETTINGS) {
+        Text(
+            text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
+            style = MaterialTheme.typography.labelMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(end = 16.dp),
+        )
+        return
+    }
+
     Row {
-        IconButton(
-            onClick = { onHelpPressed() },
-        ) {
-            Icon(
-                Icons.Outlined.Info,
-                stringResource(R.string.mobile_settings_help),
-            )
-        }
         // Hidden on the search page itself, where the title has already become the search field
         // and the button would only lead back to where you are.
         if (route != MainRoute.SEARCH) {
@@ -153,6 +160,14 @@ fun LemuroidTopBarActions(
                     stringResource(R.string.title_search),
                 )
             }
+        }
+        IconButton(
+            onClick = { onHelpPressed() },
+        ) {
+            Icon(
+                Icons.Outlined.Info,
+                stringResource(R.string.mobile_settings_help),
+            )
         }
     }
 }

@@ -4,7 +4,6 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
@@ -27,10 +26,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameCard
 import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
@@ -114,8 +111,12 @@ private fun HomeScreen(
         modifier = modifier.padding(top = 16.dp, bottom = 16.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp),
     ) {
-        item {
-            AnimatedVisibility(state.showNoStorageAccessCard) {
+        // Emitted only when they have something to say. Each of these used to be an unconditional
+        // item wrapping an AnimatedVisibility, and a hidden card still counted as an item: the
+        // column's 16dp `spacedBy` fired between all five of them, so with nothing to report the
+        // library opened on about 100dp of blank cream above Favorites.
+        if (state.showNoStorageAccessCard) {
+            item {
                 HomeNotification(
                     titleId = R.string.home_storage_access_title,
                     messageId = R.string.home_storage_access_message,
@@ -124,8 +125,8 @@ private fun HomeScreen(
                 )
             }
         }
-        item {
-            AnimatedVisibility(state.showNoNotificationPermissionCard) {
+        if (state.showNoNotificationPermissionCard) {
+            item {
                 HomeNotification(
                     titleId = R.string.home_notification_title,
                     messageId = R.string.home_notification_message,
@@ -134,8 +135,8 @@ private fun HomeScreen(
                 )
             }
         }
-        item {
-            AnimatedVisibility(state.showNoGamesCard) {
+        if (state.showNoGamesCard) {
+            item {
                 HomeNotification(
                     titleId = R.string.home_empty_title,
                     messageId = R.string.home_empty_message,
@@ -145,8 +146,8 @@ private fun HomeScreen(
                 )
             }
         }
-        item {
-            AnimatedVisibility(state.showNoMicrophonePermissionCard) {
+        if (state.showNoMicrophonePermissionCard) {
+            item {
                 HomeNotification(
                     titleId = R.string.home_microphone_title,
                     messageId = R.string.home_microphone_message,
@@ -155,8 +156,8 @@ private fun HomeScreen(
                 )
             }
         }
-        item {
-            AnimatedVisibility(state.showDesmumeDeprecatedCard) {
+        if (state.showDesmumeDeprecatedCard) {
+            item {
                 HomeNotification(
                     titleId = R.string.home_notification_desmume_deprecated_title,
                     messageId = R.string.home_notification_desmume_deprecated_message,
@@ -165,25 +166,31 @@ private fun HomeScreen(
                 )
             }
         }
-        item {
-            HomeRow(
-                stringResource(id = R.string.favorites),
-                state.favoritesGames,
-                onGameClicked,
-                onGameLongClick,
-            )
+        // Same reason these are conditional: an empty shelf is a zero-height item, and the column
+        // would still put 16dp under it.
+        if (state.favoritesGames.isNotEmpty()) {
+            item {
+                HomeRow(
+                    stringResource(id = R.string.favorites),
+                    state.favoritesGames,
+                    onGameClicked,
+                    onGameLongClick,
+                )
+            }
         }
-        item {
-            HomeRow(
-                stringResource(id = R.string.recent),
-                state.recentGames,
-                onGameClicked,
-                onGameLongClick,
-            )
+        if (state.recentGames.isNotEmpty()) {
+            item {
+                HomeRow(
+                    stringResource(id = R.string.recent),
+                    state.recentGames,
+                    onGameClicked,
+                    onGameLongClick,
+                )
+            }
         }
-        // The whole library, one row per system, alphabetical. This is what the Systems tab and
-        // its grid became: the games are here rather than two taps away, and the two shelves above
-        // are the shortcuts to the ones you actually want.
+        // The whole library, one row per system, oldest console first. This is what the Systems tab
+        // and its grid became: the games are here rather than two taps away, and the two shelves
+        // above are the shortcuts to the ones you actually want.
         items(state.systemRows, key = { it.id }) { row ->
             HomeRow(
                 row.title,
@@ -192,23 +199,7 @@ private fun HomeScreen(
                 onGameLongClick,
             )
         }
-        item { BuildStamp() }
     }
-}
-
-/** Shows which build is installed. Bug reports are worthless without it. */
-@Composable
-private fun BuildStamp() {
-    Text(
-        text = stringResource(id = R.string.home_build_stamp, BuildConfig.VERSION_NAME),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        textAlign = TextAlign.Center,
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(top = 8.dp),
-    )
 }
 
 @OptIn(ExperimentalFoundationApi::class)
