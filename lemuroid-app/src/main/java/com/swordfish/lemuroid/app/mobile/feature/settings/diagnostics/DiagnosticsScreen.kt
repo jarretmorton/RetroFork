@@ -51,6 +51,7 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
     val context = LocalContext.current
     var logTail by remember { mutableStateOf("Loading…") }
     var storageReport by remember { mutableStateOf("Loading…") }
+    var controllerReport by remember { mutableStateOf("Loading…") }
 
     val directoriesManager = remember { DirectoriesManager(context.applicationContext) }
 
@@ -59,6 +60,10 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
             storageReport =
                 runCatching { StorageDiagnostics.describe(directoriesManager) }
                     .getOrElse { "Could not read storage: ${it.message}" }
+
+            controllerReport =
+                runCatching { ControllerDiagnostics.describe() }
+                    .getOrElse { "Could not read controllers: ${it.message}" }
 
             val logger = RetroForkDiagnostics.logger
             logger?.flush()
@@ -107,6 +112,17 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
                 )
                 Text(
                     text = storageReport,
+                    style = MaterialTheme.typography.bodySmall,
+                    overflow = TextOverflow.Clip,
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                )
+
+                Text(
+                    text = stringResource(id = R.string.diagnostics_controllers_heading),
+                    style = MaterialTheme.typography.titleSmall,
+                )
+                Text(
+                    text = controllerReport,
                     style = MaterialTheme.typography.bodySmall,
                     overflow = TextOverflow.Clip,
                     modifier = Modifier.horizontalScroll(rememberScrollState()),

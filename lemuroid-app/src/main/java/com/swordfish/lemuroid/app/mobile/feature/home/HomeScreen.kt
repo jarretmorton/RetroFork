@@ -220,12 +220,17 @@ private fun HomeRow(
             style = MaterialTheme.typography.labelMedium,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp),
         )
+        // Margin as layout padding rather than contentPadding. Focus-driven scrolling brings a
+        // card's bounds to the edge of the *viewport*, which ate the content padding and left the
+        // first card flush against the screen after D-pad navigation. Padding the row instead
+        // makes the margin part of the viewport, so nothing can scroll into it.
         LazyRow(
             modifier =
                 Modifier
-                    .fillMaxWidth(),
+                    .fillMaxWidth()
+                    .padding(horizontal = 16.dp),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(16.dp),
+            contentPadding = PaddingValues(vertical = 16.dp),
         ) {
             items(games.size, key = { games[it].id }) { index ->
                 val game = games[index]
