@@ -148,37 +148,6 @@ fun GameMenuControlsScreen(
                 )
             }
 
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                TextButton(onClick = {
-                    cancelKeyCapture()
-                    awaiting = null
-                    store.delete(systemId, gameFileName)
-                    config = GameRemapConfig()
-                }) {
-                    Text(stringResource(R.string.game_menu_controls_reset))
-                }
-
-                TextButton(onClick = {
-                    cancelKeyCapture()
-                    awaiting = null
-                    showCopyPicker = true
-                }) {
-                    Text(stringResource(R.string.game_menu_controls_copy))
-                }
-
-                if (awaiting != null) {
-                    TextButton(onClick = {
-                        cancelKeyCapture()
-                        awaiting = null
-                    }) {
-                        Text(stringResource(R.string.game_menu_controls_cancel))
-                    }
-                }
-            }
-
             if (showCopyPicker) {
                 // Excludes this game: copying a config onto itself is a no-op that looks like a bug.
                 val sources =
@@ -244,6 +213,42 @@ fun GameMenuControlsScreen(
                 },
             )
             Divider()
+        }
+
+        // Reset and Copy sit under the assignments they act on, not above them. Reset drops the
+        // whole config, so the swaps at the top go back to following the global settings along
+        // with everything else — which is what the same button does on the device-wide page.
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                TextButton(onClick = {
+                    cancelKeyCapture()
+                    awaiting = null
+                    store.delete(systemId, gameFileName)
+                    config = GameRemapConfig()
+                }) {
+                    Text(stringResource(R.string.game_menu_controls_reset))
+                }
+
+                TextButton(onClick = {
+                    cancelKeyCapture()
+                    awaiting = null
+                    showCopyPicker = true
+                }) {
+                    Text(stringResource(R.string.game_menu_controls_copy))
+                }
+
+                if (awaiting != null) {
+                    TextButton(onClick = {
+                        cancelKeyCapture()
+                        awaiting = null
+                    }) {
+                        Text(stringResource(R.string.game_menu_controls_cancel))
+                    }
+                }
+            }
         }
     }
 }

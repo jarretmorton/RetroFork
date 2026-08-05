@@ -6,6 +6,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Divider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -38,16 +39,19 @@ fun InputDevicesSettingsScreen(
             .collectAsState(InputDevicesSettingsViewModel.State())
             .value
 
-    // Swaps first, buttons after — the same order as the in-game controls screen, and for the same
-    // reason. These four answer "how is this pad wired", which is the question you have to settle
-    // before any individual button assignment means anything.
+    // Read top to bottom: what the app itself needs, then which pads count, then — only for the
+    // pads that do — how each one is wired.
+    //
+    // The swaps and the button rows live in the *device's* card rather than in one of their own,
+    // which is what makes them disappear together when a pad is switched off. They are global
+    // settings shown in a device's card, which would be odd with two pads enabled and is exactly
+    // right with one.
     LemuroidSettingsPage(modifier = modifier.fillMaxSize()) {
-        GlobalSwapsCategory()
+        GeneralOptionsCategory()
         EnabledDeviceCategory(state)
         state.bindings.forEach { (device, bindings) ->
-            DeviceBindingCategory(device, bindings)
+            DeviceBindingCategory(device, bindings, viewModel)
         }
-        GeneralOptionsCategory(viewModel)
     }
 }
 
@@ -55,11 +59,19 @@ fun InputDevicesSettingsScreen(
 private fun DeviceBindingCategory(
     device: InputDevice,
     bindings: InputDevicesSettingsViewModel.BindingsView,
+    viewModel: InputDevicesSettingsViewModel,
 ) {
     val context = LocalContext.current
     val customizableKeys = device.getLemuroidInputDevice().getCustomizableKeys()
 
     LemuroidCardSettingsGroup(title = { Text(text = device.name) }) {
+        // Swaps lead the assignments, as they do in the in-game screen. They answer "how is this
+        // pad wired", and until that is settled no individual assignment below means much — the
+        // rows underneath already show the swap folded in, so the two have to be read together.
+        GlobalSwaps()
+
+        Divider(modifier = Modifier.padding(vertical = 8.dp))
+
         customizableKeys.forEach { retroKey ->
             val inputKey = bindings.keys[retroKey] ?: InputKey(KeyEvent.KEYCODE_UNKNOWN)
 
@@ -80,6 +92,15 @@ private fun DeviceBindingCategory(
         bindings.shortcuts.forEach {
             DeviceShortcutBinding(context, device, it)
         }
+
+        // Last, because it undoes everything above it — including the swaps, which is why it is
+        // inside this card rather than off in General where it used to sit.
+        Divider(modifier = Modifier.padding(vertical = 8.dp))
+
+        LemuroidSettingsMenuLink(
+            title = { Text(text = stringResource(R.string.settings_gamepad_title_reset_bindings)) },
+            onClick = { viewModel.resetAllBindings() },
+        )
     }
 }
 
@@ -103,9 +124,10 @@ private fun DeviceShortcutBinding(
     )
 }
 
+/** No heading: a name and a switch say what this is, and a title only pushed the pads further down. */
 @Composable
 private fun EnabledDeviceCategory(state: InputDevicesSettingsViewModel.State) {
-    LemuroidCardSettingsGroup(title = { Text(text = stringResource(R.string.settings_gamepad_category_enabled)) }) {
+    LemuroidCardSettingsGroup {
         state.devices.forEach { device ->
             LemuroidSettingsSwitch(
                 state = booleanPreferenceState(key = device.key, default = device.enabledByDefault),
@@ -116,13 +138,9 @@ private fun EnabledDeviceCategory(state: InputDevicesSettingsViewModel.State) {
 }
 
 @Composable
-private fun GeneralOptionsCategory(viewModel: InputDevicesSettingsViewModel) {
+private fun GeneralOptionsCategory() {
     LemuroidCardSettingsGroup(title = { Text(text = stringResource(R.string.settings_gamepad_category_general)) }) {
         ClipOnInsetSetting()
-        LemuroidSettingsMenuLink(
-            title = { Text(text = stringResource(R.string.settings_gamepad_title_reset_bindings)) },
-            onClick = { viewModel.resetAllBindings() },
-        )
     }
 }
 
@@ -134,32 +152,35 @@ private fun GeneralOptionsCategory(viewModel: InputDevicesSettingsViewModel) {
  * wrong way round on the hardware are wrong everywhere. Making that per-game meant re-making it
  * for every ROM; a per-game config still overrides whatever is set here.
  *
- * The scope note leads the card rather than hanging off one row, because it governs all four and
+ * The scope note leads them rather than hanging off one row, because it governs all four and
  * everything below them.
  */
 @Composable
-private fun GlobalSwapsCategory() {
-    LemuroidCardSettingsGroup(title = { Text(text = stringResource(R.string.settings_gamepad_category_swaps)) }) {
-        Text(
-            text = stringResource(R.string.settings_gamepad_description_global_swap),
-            style = MaterialTheme.typography.bodySmall,
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
-        )
-        LemuroidSettingsSwitch(
-            state = booleanPreferenceState(R.string.pref_key_global_dpad_left_stick, false),
-            title = { Text(text = stringResource(R.string.game_menu_controls_dpad_left_stick)) },
-        )
-        LemuroidSettingsSwitch(
-            state = booleanPreferenceState(R.string.pref_key_global_dpad_right_stick, false),
-            title = { Text(text = stringResource(R.string.game_menu_controls_dpad_right_stick)) },
-        )
-        LemuroidSettingsSwitch(
-            state = booleanPreferenceState(R.string.pref_key_global_swap_shoulder_l, false),
-            title = { Text(text = stringResource(R.string.game_menu_controls_swap_l)) },
-        )
-        LemuroidSettingsSwitch(
-            state = booleanPreferenceState(R.string.pref_key_global_swap_shoulder_r, false),
-            title = { Text(text = stringResource(R.string.game_menu_controls_swap_r)) },
-        )
-    }
+private fun GlobalSwaps() {
+    Text(
+        text = stringResource(R.string.settings_gamepad_category_swaps),
+        style = MaterialTheme.typography.labelMedium,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp),
+    )
+    Text(
+        text = stringResource(R.string.settings_gamepad_description_global_swap),
+        style = MaterialTheme.typography.bodySmall,
+        modifier = Modifier.padding(start = 16.dp, end = 16.dp, bottom = 8.dp),
+    )
+    LemuroidSettingsSwitch(
+        state = booleanPreferenceState(R.string.pref_key_global_dpad_left_stick, false),
+        title = { Text(text = stringResource(R.string.game_menu_controls_dpad_left_stick)) },
+    )
+    LemuroidSettingsSwitch(
+        state = booleanPreferenceState(R.string.pref_key_global_dpad_right_stick, false),
+        title = { Text(text = stringResource(R.string.game_menu_controls_dpad_right_stick)) },
+    )
+    LemuroidSettingsSwitch(
+        state = booleanPreferenceState(R.string.pref_key_global_swap_shoulder_l, false),
+        title = { Text(text = stringResource(R.string.game_menu_controls_swap_l)) },
+    )
+    LemuroidSettingsSwitch(
+        state = booleanPreferenceState(R.string.pref_key_global_swap_shoulder_r, false),
+        title = { Text(text = stringResource(R.string.game_menu_controls_swap_r)) },
+    )
 }

@@ -199,12 +199,30 @@ class InputDeviceManager(
         }
     }
 
+    /**
+     * Back to how the app ships: every stored binding **and** the global swaps.
+     *
+     * The swaps go too because they are part of the answer the button list above the reset is
+     * showing — leaving them on would reset the rows to defaults and then immediately re-swap two
+     * of them, which is not what "reset to defaults" means to anyone reading it. Same rule as the
+     * in-game reset, which drops the whole per-game config including its swaps.
+     */
     suspend fun resetAllBindings() =
         withContext(Dispatchers.IO) {
+            val globalSwapKeys =
+                listOf(
+                    R.string.pref_key_global_dpad_left_stick,
+                    R.string.pref_key_global_dpad_right_stick,
+                    R.string.pref_key_global_swap_shoulder_l,
+                    R.string.pref_key_global_swap_shoulder_r,
+                ).map { context.getString(it) }
+
             sharedPreferences.edit(commit = true) {
                 sharedPreferences.all.keys
                     .filter { it.startsWith(GAME_PAD_BINDING_PREFERENCE_BASE_KEY) }
                     .forEach { remove(it) }
+
+                globalSwapKeys.forEach { remove(it) }
             }
         }
 

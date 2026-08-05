@@ -55,7 +55,7 @@
 
     <string name="settings_gamepad_category_enabled">Enabled devices</string>
     <string name="settings_gamepad_category_general">General</string>
-    <string name="settings_gamepad_title_reset_bindings">Reset bindings</string>
+    <string name="settings_gamepad_title_reset_bindings">Reset to defaults</string>
     <string name="settings_gamepad_category_swaps">Swaps</string>
     <string name="settings_gamepad_description_global_swap">These apply to every game. A game\'s own controls override them.</string>
     <string name="settings_gamepad_title_game_menu">Menu</string>

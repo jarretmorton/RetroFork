@@ -1993,6 +1993,29 @@ it is worth knowing that pre-existing configs behave differently from ones writt
 **The general shape, third time it has come up in this project:** when two views of the same thing
 disagree, the fix is to delete one of the sources, not to synchronise them.
 
+### External devices, reordered around what depends on what
+
+**Requested 2026-08-05.** The page now reads General → which pads count → how each enabled pad is
+wired:
+
+1. **General** keeps only the clip-on screen inset. It is a property of the phone and the pad
+   together, true whether or not any device is switched on, so it leads.
+2. **The enabled-device switches lost their heading.** A name and a switch say what they are, and
+   the title was only pushing the pads themselves further down a page that is already short with a
+   clip-on attached.
+3. **The swaps moved inside each device's card**, leading its button rows exactly as they lead the
+   assignable targets in the in-game screen. That placement is what makes "switch a pad off and its
+   assignments *and* swaps disappear" true without any extra condition — they are in the card that
+   is no longer drawn. They remain global settings displayed in a device's card, which would read
+   oddly with two pads enabled and is exactly right with one.
+4. **Reset moved to the foot of the assignments** and is now "Reset to defaults", because it now
+   clears the global swaps as well as the stored bindings. Leaving the swaps behind would have
+   reset the rows to defaults and then immediately re-swapped two of them, which is not what those
+   words promise.
+5. **In-game, Reset and Copy moved to the bottom** for the same reason — under the assignments they
+   act on. Reset there already drops the whole per-game config, so with inheritance in place the
+   swaps at the top return to following global, matching the device-wide button exactly.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.
