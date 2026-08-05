@@ -5,10 +5,12 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
@@ -106,10 +108,19 @@ private fun HomeScreen(
     // row you were chasing half off the bottom of the screen on the way down.
     val listState = rememberLazyListState()
 
-    Box(modifier = modifier) {
+    // Amber, because the icon is a handheld and this is its screen: the bars keep the colour of
+    // the device's body and the content takes the colour of the display set into it. primaryContainer
+    // rather than a new resource — it is already the amber container tone in both themes, generated
+    // from the same hue, so dark mode gets the deep amber-brown for free.
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(MaterialTheme.colorScheme.primaryContainer),
+    ) {
         // Fixed, so the rows slide over it. That is the whole point of a single large mark rather
         // than a texture: standing still while the library scrolls is what lets it be read.
-        ForkMark(modifier = Modifier.align(Alignment.Center))
+        ForkMark(modifier = Modifier.align(Alignment.Center), alpha = 0.10f)
 
         LazyColumn(
             state = listState,
@@ -229,14 +240,13 @@ private fun HomeRow(
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        // Amber, and the same size and weight the settings page gives its group titles. Amber used
-        // to appear in exactly one place in the whole app — the selected navigation pill — while
-        // the icon is amber-dominant. This puts it down the length of the library, at the rhythm
-        // of the rows.
+        // Dark now the background is amber. These were primary, which read beautifully on cream
+        // and turned into a tint of the background the moment the surface behind them went amber.
+        // onPrimaryContainer is the colour that role is guaranteed to be legible against.
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.primary,
+            color = MaterialTheme.colorScheme.onPrimaryContainer,
             modifier = Modifier.padding(start = 16.dp, end = 16.dp),
         )
         // Margin as layout padding rather than contentPadding. Focus-driven scrolling brings a

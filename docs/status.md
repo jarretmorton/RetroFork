@@ -1538,6 +1538,45 @@ rising underneath. The library's own entrance went to 900ms so it is still arriv
 happens. Durations are set per animator and never on the `AnimatorSet`, whose own duration would
 override its children's and collapse the two back into one length.
 
+## The library becomes the screen (2026-08-05)
+
+**Row order is by generation, not by year.** 8-bits, then 16-bits, then 32s, then 64s, oldest
+first inside each; title is the last tie-break so same-generation, same-year systems cannot swap
+places between reads. `bits` is the number a machine was *sold* as rather than the width of its
+CPU — the TurboGrafx-16 and the Lynx both ran 8-bit processors behind 16-bit graphics and were
+marketed on the larger number, which is the one anyone remembers them by. Arcade sits with the
+8-bits, spanning as it does the whole history; DOS with its 16-bit x86 contemporaries.
+
+This is deliberately **not** chronology: the Nintendo 64 sorts after the DS and the PSP, both
+32-bit machines released years later. Inherent in sorting by bit width, and the point of it.
+
+An earlier pass had dated the Game Boy Color to 1989 with the rest of the Game Boy line rather than
+its own 1998; that reasoning is moot under generation ordering but the date is still right, and
+still what puts it above the Advance.
+
+**The library background is amber.** The structural idea, and the reason it is worth doing at all:
+the icon is a handheld, so the bars keep the colour of the device's body and the content takes the
+colour of the display set into it. The app becomes the thing on its own icon.
+
+Implemented as `primaryContainer` rather than a new colour resource, which answers the human's
+question — *can the same hue serve light and dark?* — by construction. `gen_palette.py` derives
+every role from hue 77, so `primaryContainer` is already `#FFDDB2` light and `#614000` dark: one
+hue, two tones. The section titles moved from `primary` to `onPrimaryContainer` for the same
+reason — `primary` was a *tint of* the new background rather than a colour on it. The fork mark
+went from 0.07 to 0.10, having nearly vanished against amber.
+
+**The navigation bar is a controller's face.** Both destinations sit in a round well drawn inside
+the item's own icon slot, because `NavigationBarItem`'s indicator only exists while its item is
+selected and this has to be there either way — it is moulding, not highlight. Labels are gone,
+which is also what lets the item centre its icon.
+
+**No lit state**, chosen from a mockup pair. The amber-filled well was drawn and declined; the two
+plain wells read more like hardware. Nothing now marks which destination is current beyond
+Material's own slight icon-colour difference, which is acceptable because the top bar names the
+screen anyway. In dark mode `surfaceContainerHighest` sits *above* the bar rather than below it, so
+the well will read as a raised disc rather than a recess — unavoidable when the bar is already
+nearly black, and it still reads as a distinct button.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.
