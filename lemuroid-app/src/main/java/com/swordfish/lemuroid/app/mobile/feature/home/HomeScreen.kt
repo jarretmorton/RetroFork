@@ -110,9 +110,8 @@ private fun HomeScreen(
     val listState = rememberLazyListState()
 
     // Amber, because the icon is a handheld and this is its screen: the bars keep the colour of
-    // the device's body and the content takes the colour of the display set into it. The icon's
-    // own gradient rather than primaryContainer, which was visibly the paler of the two ambers
-    // when the app and the launcher icon were seen together.
+    // the device's body and the content takes the colour of the display set into it. See
+    // IconScreen for how light that amber ended up and why.
     Box(
         modifier =
             modifier
@@ -121,7 +120,7 @@ private fun HomeScreen(
     ) {
         // Fixed, so the rows slide over it. That is the whole point of a single large mark rather
         // than a texture: standing still while the library scrolls is what lets it be read.
-        ForkMark(modifier = Modifier.align(Alignment.Center), alpha = 0.10f)
+        ForkMark(modifier = Modifier.align(Alignment.Center))
 
         LazyColumn(
             state = listState,
@@ -241,13 +240,13 @@ private fun HomeRow(
     }
 
     Column(modifier = Modifier.fillMaxWidth()) {
-        // Dark now the background is amber. These were primary, which read beautifully on cream
-        // and turned into a tint of the background the moment the surface behind them went amber.
-        // onPrimaryContainer is the colour that role is guaranteed to be legible against.
+        // Near-black in both themes, because both backgrounds are now light amber. This was
+        // onPrimaryContainer, which is a *pale* amber in the dark theme — fine over the deep brown
+        // the background used to be there, washed out over the light amber it is now.
         Text(
             text = title,
             style = MaterialTheme.typography.labelLarge,
-            color = MaterialTheme.colorScheme.onPrimaryContainer,
+            color = IconScreen.onScreenColour(),
             modifier = Modifier.padding(start = 16.dp, end = 16.dp),
         )
         // Margin as layout padding rather than contentPadding. Focus-driven scrolling brings a

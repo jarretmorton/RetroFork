@@ -1602,6 +1602,27 @@ again — the amber and the fork would only have shown below the last result.
 these numbers cannot reach: *when* the handoff begins is the system's call, made when the app's
 first frame is ready. All the constants control is how quickly it is over once it starts.
 
+### Lighter, and the mark engraved rather than lit
+
+Both ambers were too heavy on device. Mocked at three steps lighter per theme by shifting each
+background pixel by the difference between the old gradient and the new — which takes the fork
+watermark with it instead of stranding it at the old tone — and the human picked **light a**
+(`#FFCB69` → `#FCB24A`) and **dark c** (`#C8902C` → `#AA741C`).
+
+Note what that gives up: the icon-match this colour was originally chosen for. The resemblance now
+rests on the hue and the top-to-bottom fall, not on the values being equal. Dark is also
+deliberately *lighter* than a dark theme's surface, on the grounds that a lit screen set into a
+dark body should not be the same brightness as the body.
+
+**The fork is darker than the background in both themes now**, which is how the icon draws it — a
+deeper amber over the screen, never a lighter one. The dark theme had been tinting it with
+`primary`, a *bright* amber there, so the mark came out lighter than what it sat on. Alpha went
+0.10 → 0.14 to hold the same visibility against the lighter backgrounds.
+
+**Section titles went near-black in both themes** for the same reason. They were
+`onPrimaryContainer`, which is a pale amber in the dark theme: fine over the deep brown the
+background used to be, washed out over the light amber it is now.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

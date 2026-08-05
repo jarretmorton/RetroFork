@@ -2,7 +2,6 @@ package com.swordfish.lemuroid.app.mobile.shared.compose.ui
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.ColorFilter
@@ -16,7 +15,9 @@ private const val WIDTH_FRACTION = 0.44f
 /**
  * The fork from the app icon, drawn large.
  *
- * Sits behind the library and stands alone in the empty view.
+ * Sits behind the library and behind search, on the amber both of those screens are painted with,
+ * in a deeper amber than the background — engraved on the screen rather than glowing on it, which
+ * is how the icon draws its own.
  *
  * A single mark rather than a repeating texture, and the two were mocked against each other: on a
  * still screenshot the cards cover most of a single glyph and it reads as a smudge, whereas a
@@ -27,7 +28,7 @@ private const val WIDTH_FRACTION = 0.44f
 @Composable
 fun ForkMark(
     modifier: Modifier = Modifier,
-    alpha: Float = 0.07f,
+    alpha: Float = 0.14f,
 ) {
     Image(
         painter = painterResource(id = R.drawable.ic_retrofork_fork),
@@ -35,6 +36,6 @@ fun ForkMark(
         modifier = modifier.fillMaxWidth(WIDTH_FRACTION),
         contentScale = ContentScale.FillWidth,
         alpha = alpha,
-        colorFilter = ColorFilter.tint(MaterialTheme.colorScheme.primary),
+        colorFilter = ColorFilter.tint(IconScreen.markColour()),
     )
 }

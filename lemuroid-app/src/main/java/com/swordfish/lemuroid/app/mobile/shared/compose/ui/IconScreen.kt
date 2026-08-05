@@ -8,29 +8,48 @@ import androidx.compose.ui.graphics.Color
 /**
  * The amber of the screen on the app icon, for the surfaces that are meant to *be* that screen.
  *
- * `primaryContainer` was the first attempt and it was too pale: side by side with the launcher icon
- * the two ambers plainly did not match. These are the icon's own values, the same gradient and the
- * same direction — see `tools/gen_icons.py`, and `CoverUtils`, which uses them for missing cover
- * art.
+ * Started as `primaryContainer`, which was too pale against the launcher icon, then as the icon's
+ * exact values, which were too saturated to sit behind cover art. These are a step lighter than
+ * the icon in both themes — chosen from a mockup — so the resemblance is carried by the hue and the
+ * top-to-bottom fall rather than by an exact match.
  *
- * Dark is the same gradient turned down rather than a different colour, which is what a backlit
- * screen does in the dark. Running the icon's full brightness in dark mode would defeat the point
- * of dark mode; the hue and the top-to-bottom fall are what carry the resemblance.
+ * Dark is genuinely lighter than a dark theme's surface would be. That is deliberate: this is a
+ * lit screen set into a dark body, so the two do not want to be the same brightness.
  */
 object IconScreen {
-    private val LIGHT_TOP = Color(0xFFFFB52E)
-    private val LIGHT_BOTTOM = Color(0xFFF2900C)
-    private val DARK_TOP = Color(0xFF7A5200)
-    private val DARK_BOTTOM = Color(0xFF5E3B00)
+    private val LIGHT_TOP = Color(0xFFFFCB69)
+    private val LIGHT_BOTTOM = Color(0xFFFCB24A)
+    private val DARK_TOP = Color(0xFFC8902C)
+    private val DARK_BOTTOM = Color(0xFFAA741C)
+
+    /**
+     * The watermark, and anything else drawn *on* the screen rather than over it.
+     *
+     * Darker than the background in both themes, which is how the icon draws its own fork — a
+     * deeper amber over the screen, never a lighter one. The dark theme used to take this from
+     * `primary`, which is a *bright* amber there, so the mark came out lighter than what it sat on
+     * and read as a smudge of light rather than as an engraving.
+     */
+    private val LIGHT_MARK = Color(0xFF8A4E00)
+    private val DARK_MARK = Color(0xFF4A2800)
+
+    /** Text on the screen. Near-black in both, the backgrounds now being light enough to need it. */
+    private val ON_SCREEN = Color(0xFF261901)
 
     @Composable
-    fun brush(): Brush {
-        // From the surface's own lightness rather than isSystemInDarkTheme(), because the app has
-        // its own Follow system / Light / Dark setting and this has to agree with whichever won.
-        val dark = MaterialTheme.colorScheme.surface.red < 0.5f
-
-        return Brush.verticalGradient(
-            if (dark) listOf(DARK_TOP, DARK_BOTTOM) else listOf(LIGHT_TOP, LIGHT_BOTTOM),
+    fun brush(): Brush =
+        Brush.verticalGradient(
+            if (isDark()) listOf(DARK_TOP, DARK_BOTTOM) else listOf(LIGHT_TOP, LIGHT_BOTTOM),
         )
-    }
+
+    @Composable
+    fun markColour(): Color = if (isDark()) DARK_MARK else LIGHT_MARK
+
+    @Composable
+    fun onScreenColour(): Color = ON_SCREEN
+
+    // From the surface's own lightness rather than isSystemInDarkTheme(), because the app has its
+    // own Follow system / Light / Dark setting and this has to agree with whichever won.
+    @Composable
+    private fun isDark(): Boolean = MaterialTheme.colorScheme.surface.red < 0.5f
 }
