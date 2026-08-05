@@ -12,6 +12,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 
@@ -25,6 +26,10 @@ fun LemuroidGameListRow(
     onFavoriteToggle: (Boolean) -> Unit,
 ) {
     Surface(
+        // Transparent, so the amber and the fork behind the search screen are actually visible.
+        // These rows are the full width of the screen and were opaque, which meant a page of
+        // results painted the whole background out again.
+        color = Color.Transparent,
         modifier =
             modifier
                 .wrapContentHeight()

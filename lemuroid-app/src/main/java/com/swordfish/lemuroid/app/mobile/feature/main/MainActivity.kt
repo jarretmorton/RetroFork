@@ -97,21 +97,24 @@ import javax.inject.Inject
 /**
  * How the splash hands over to the library. See [MainActivity.openOutOfSplash].
  *
- * The first attempt was 320ms on an accelerate curve, which reads as "starts to grow, then jumps":
- * an accelerating fade holds the splash near-opaque for most of its length and then drops it all at
- * once. Decelerating puts the movement at the front and lets it settle, and the extra length gives
- * the eye something to follow.
+ * The first attempt was on an accelerate curve, which reads as "starts to grow, then jumps": an
+ * accelerating fade holds the splash near-opaque for most of its length and then drops it all at
+ * once. Decelerating puts the movement at the front and lets it settle.
  */
-private const val SPLASH_EXIT_MILLIS = 520L
+private const val SPLASH_EXIT_MILLIS = 420L
 
 /**
  * The fade is deliberately much shorter than the growth. Clearing the splash early is what buys
  * the overlap: the icon carries on growing out through a screen that is already showing the
  * library rising underneath, instead of the two happening one after the other.
+ *
+ * Everything here is shorter than it was, because the handoff was still reading as late. Note what
+ * these numbers cannot touch: *when* the handoff begins is the system's call, made when the app's
+ * first frame is ready. All this controls is how quickly it is over once it starts.
  */
-private const val SPLASH_FADE_MILLIS = 300L
+private const val SPLASH_FADE_MILLIS = 160L
 private const val SPLASH_ICON_GROWTH = 1.5f
-private const val SPLASH_CONTENT_MILLIS = 900
+private const val SPLASH_CONTENT_MILLIS = 620
 private const val SPLASH_CONTENT_START = 0.94f
 
 /** Never leave the library invisible if the exit listener somehow does not arrive. */

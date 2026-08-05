@@ -5,6 +5,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.lazy.LazyColumn
@@ -19,6 +20,7 @@ import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ForkMark
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.IconScreen
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidEmptyView
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameListRow
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -44,7 +46,14 @@ fun SearchScreen(
         viewModel.queryString.value = searchQuery
     }
 
-    Box(modifier = modifier) {
+    // The same screen the library is, so searching does not feel like leaving the app's amber for
+    // somewhere else. The result rows are transparent for the same reason — see LemuroidGameListRow.
+    Box(
+        modifier =
+            modifier
+                .fillMaxSize()
+                .background(IconScreen.brush()),
+    ) {
         // Outside the AnimatedContent on purpose: the mark belongs to the screen, not to any one
         // of its states, so it stays put while suggestions give way to a spinner and then to
         // results rather than fading out and back with each of them. Same weight and same place as

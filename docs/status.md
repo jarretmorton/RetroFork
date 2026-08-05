@@ -1577,6 +1577,31 @@ screen anyway. In dark mode `surfaceContainerHighest` sits *above* the bar rathe
 the well will read as a raised disc rather than a recess — unavoidable when the bar is already
 nearly black, and it still reads as a distinct button.
 
+### Build 109 on device
+
+**Snapping "works great"** — directional edge snapping confirmed. Closes an item open since the
+first attempt at row snapping.
+
+**The two ambers did not match.** Seen side by side with the launcher icon, `primaryContainer` was
+plainly the paler of the two. `IconScreen` now holds the icon's own values — `#FFB52E` to `#F2900C`,
+the same gradient and the same top-to-bottom fall as `tools/gen_icons.py` draws on the screen — and
+the library takes that. Dark is the same gradient turned down (`#7A5200` to `#5E3B00`) rather than a
+different colour, which is what a backlit screen does in the dark; running the icon's full
+brightness in dark mode would defeat dark mode, and it is the hue and the fall that carry the
+resemblance.
+
+Whether the theme is dark is read from `colorScheme.surface.red` rather than
+`isSystemInDarkTheme()`, because the app has its own Follow system / Light / Dark setting and this
+has to agree with whichever of those won.
+
+**Search takes the same screen**, and `LemuroidGameListRow` went transparent to let it. Those rows
+are full-width and were opaque `Surface`, so a page of results painted the whole background out
+again — the amber and the fork would only have shown below the last result.
+
+**Splash shortened again**: fade 300→160, growth 520→420, entrance 900→620. Worth recording what
+these numbers cannot reach: *when* the handoff begins is the system's call, made when the app's
+first frame is ready. All the constants control is how quickly it is over once it starts.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

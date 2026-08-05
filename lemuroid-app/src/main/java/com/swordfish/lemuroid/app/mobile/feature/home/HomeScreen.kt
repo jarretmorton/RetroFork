@@ -32,6 +32,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ForkMark
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.IconScreen
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameCard
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberEdgeSnapFlingBehavior
 import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
@@ -109,14 +110,14 @@ private fun HomeScreen(
     val listState = rememberLazyListState()
 
     // Amber, because the icon is a handheld and this is its screen: the bars keep the colour of
-    // the device's body and the content takes the colour of the display set into it. primaryContainer
-    // rather than a new resource — it is already the amber container tone in both themes, generated
-    // from the same hue, so dark mode gets the deep amber-brown for free.
+    // the device's body and the content takes the colour of the display set into it. The icon's
+    // own gradient rather than primaryContainer, which was visibly the paler of the two ambers
+    // when the app and the launcher icon were seen together.
     Box(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.primaryContainer),
+                .background(IconScreen.brush()),
     ) {
         // Fixed, so the rows slide over it. That is the whole point of a single large mark rather
         // than a texture: standing still while the library scrolls is what lets it be read.
