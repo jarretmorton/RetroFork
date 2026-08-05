@@ -1941,6 +1941,17 @@ Third time focus-driven scrolling has behaved differently from dragging on this 
 earlier one ate the row's content padding. Worth assuming, next time a scroll looks wrong, that
 the answer depends on *which* mechanism scrolled it.
 
+`focusGroup()` was in the first attempt and cost build 121: it lives in
+`androidx.compose.foundation`, not `androidx.compose.ui.focus`. Dropped rather than re-guessed —
+`onFocusChanged` reports a descendant's focus without it.
+
+**Three builds in a row (119, 120, 121) died on imports**, which is the whole cost of having no
+compiler here. The habit that would have caught all three: before importing anything not already
+used somewhere in this repo, confirm the package. `grep -rn` for an existing usage settles it for
+free; failing that, `raw.githubusercontent.com/androidx/androidx/androidx-main/...` is reachable
+from this environment and holds the actual source — that is how `BringIntoViewRequester`'s package
+and the `Modifier.bringIntoViewRequester` extension were verified rather than assumed.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

@@ -32,7 +32,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.focusGroup
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -260,7 +259,6 @@ private fun HomeRow(
             Modifier
                 .fillMaxWidth()
                 .bringIntoViewRequester(bringRowIntoView)
-                .focusGroup()
                 .onFocusChanged { if (it.hasFocus) scope.launch { bringRowIntoView.bringIntoView() } },
     ) {
         // Near-black in both themes, because both backgrounds are now light amber. This was
