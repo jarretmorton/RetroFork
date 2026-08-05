@@ -2082,6 +2082,19 @@ a stable place to hang anything whose lifetime is longer than its own visibility
   is wrong for settings you adjust and then judge by feel, and the tilt slider wants a full width
   to drag along rather than an alert's inset one.
 
+### The two empty states now speak from the same place
+
+**Reported 2026-08-05 with a matched pair of screenshots.** "Search games" was centred, which put
+it squarely across the middle of the fork drawn behind the screen — the two overlapped and read as
+one muddled thing, while the empty library's button sat clear at the top.
+
+`LemuroidEmptyView` now aligns to the top, offset by `16.dp + (40.dp - 24.dp) / 2` — the list's top
+padding plus half a button's height, less half a line of text, so the words line up with the
+button by their middles rather than their tops. Written as that sum rather than as `24.dp` so it
+still lines up if the list padding changes.
+
+No button around it: there is nothing to press there, and a ring would promise otherwise.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.
