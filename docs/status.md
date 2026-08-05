@@ -1679,6 +1679,41 @@ is a *bright* amber sitting on a mid one. Both now come from `IconScreen.onScree
 same near-black the section titles use, so the one thing to do on an empty screen is the clearest
 thing on it.
 
+### STOPPED: the icon fork will not line up (two attempts)
+
+**Attempt 1** (build 112) pivoted the zoom on the icon's screen. Reported "a bit higher than the
+app fork". **Attempt 2** (build 113) translated the icon so its fork sat on the library's fork
+before zooming, and pivoted on the fork. Reported **"splash looks same"**. Per the autonomy
+contract, stopping here rather than guessing a third time.
+
+**The hypothesis that fits every observation.** Both attempts assume the fork sits at 43/108 of
+`iconView`'s height — that is where `gen_icons.py` draws it on the icon's own grid, and it holds
+only if the system maps the full 108-unit viewport onto the view's bounds. If it instead maps the
+*safe zone* (72/108) or the *mask circle* (66/108) onto those bounds, as an adaptive icon would
+normally be scaled, the true fraction is about 0.34 rather than 0.398.
+
+That small error is then multiplied by the zoom. The fork ends up at
+`target + (assumed − true) × height × (scale − 1)`, so a 0.06 error over ~790px of icon at 4×
+becomes roughly 140px — which is the offset actually seen, and it explains why attempt 2 looked
+identical to attempt 1: the pre-translation lands the fork correctly at scale 1 and the zoom then
+undoes it.
+
+Measuring the two frames could not settle it: the fork is a 62%-alpha watermark on amber in a
+lossy screenshot, and the two captures are at different points in the animation.
+
+**What would settle it, in preference order:**
+
+1. **Remove the dependency.** Generate a splash-specific icon whose artwork is shifted so the fork
+   is dead centre of the drawable. Then the fork is at 0.5 of the view under *any* centred mapping,
+   the pivot is the view centre, and no assumption survives. Costs: the handheld would sit slightly
+   low inside the splash icon slot, which is a visible change to what the splash looks like.
+2. **Instrument.** Record `iconView`'s measured size and position, the computed target and the
+   chosen scale into the Diagnostics screen, read them off the device, and correct exactly. One
+   build to certainty, and it also settles whether the *scale* is right, which has never been
+   verified either.
+3. **Guess the constant** — 0.398 → ~0.34 on the safe-zone theory. One line, possibly right, but it
+   is a third guess and would not explain itself if it worked.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.
