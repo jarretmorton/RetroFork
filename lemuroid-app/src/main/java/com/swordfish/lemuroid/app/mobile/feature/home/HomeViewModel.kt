@@ -65,6 +65,7 @@ class HomeViewModel(
     data class SystemRow(
         val id: String,
         val title: String,
+        val bits: Int,
         val releaseYear: Int,
         val games: List<Game>,
     )
@@ -191,12 +192,17 @@ class HomeViewModel(
         PendingOperationsMonitor(appContext).anyLibraryOperationInProgress()
 
     /**
-     * Oldest system first, so the library reads as a timeline. Favorites and Recents above already
-     * answer "what do I want right now", which frees these rows to be ordered by something other
-     * than convenience.
+     * By generation: the 8-bits, then the 16-bits, then the 32s and the 64s, and oldest first
+     * inside each. Favorites and Recents above already answer "what do I want right now", which
+     * frees these rows to be ordered by something other than convenience.
      *
-     * Title is the tie-break, not for any editorial reason but so that two systems from the same
-     * year — the DS and the PSP, both 2004 — cannot swap places between two reads of the same data.
+     * Note this is not the same as pure chronology — the Nintendo 64 lands *after* the DS and the
+     * PSP, both of which are 32-bit machines that came out later. That is inherent in sorting by
+     * bit width and is the point of doing it.
+     *
+     * Title is the last tie-break, not for any editorial reason but so that two systems of the same
+     * generation and year — the DS and the PSP, both 2004 — cannot swap places between two reads of
+     * the same data.
      */
     private fun systemRows(
         retrogradeDb: RetrogradeDatabase,
@@ -211,11 +217,12 @@ class HomeViewModel(
                         SystemRow(
                             id = metaSystem.name,
                             title = appContext.getString(metaSystem.titleResId),
+                            bits = metaSystem.bits,
                             releaseYear = metaSystem.releaseYear,
                             games = systemGames,
                         )
                     }
-                    .sortedWith(compareBy({ it.releaseYear }, { it.title }))
+                    .sortedWith(compareBy({ it.bits }, { it.releaseYear }, { it.title }))
             }
 
     private fun recentGames(retrogradeDb: RetrogradeDatabase) =
