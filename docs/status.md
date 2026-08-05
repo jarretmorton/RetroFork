@@ -1817,6 +1817,67 @@ melonDS can read it, which is the whole reason DeSmuME was kept around this long
 stays in the enum for the same reason, and the save-sync core list now filters to cores some
 system actually runs on so it does not show a row with no system name in front of it.
 
+### Face buttons now map to themselves, and why they did not
+
+**Changed 2026-08-05 on the human's prompt: "shouldn't the controller global default to a equals
+a, b equals b?"** Yes — for this pad, and the probe capture already in this file proves it.
+
+`LemuroidInputDeviceGamePad.getDefaultBindings()` swapped A↔B and X↔Y. That was not arbitrary:
+on an **Xbox-layout** pad `KEYCODE_BUTTON_A` is the *bottom* button, and the bottom button on a
+SNES pad is B, so the swap preserved physical position at the cost of the printed label. It is
+the right default for the pad upstream assumed.
+
+The Pocket Taco is not that pad. See the Gate 7 note above: it is physically SNES-style and its
+labels and key codes agree — the button printed A emits `KEYCODE_BUTTON_A`. Position and label
+therefore want the *same* answer, and the swap inverted both: pressing the button marked A
+produced SNES B.
+
+This also retires a trap. Under the old default, binding A to `RETRO_A` was a *change* and
+binding it to `RETRO_B` was the status quo — which is exactly why four correct-looking per-game
+bindings once produced four invisible outcomes and cost a full Gate 7 attempt to diagnose.
+
+Any per-game config written under the old default still wins, as per-game configs always do. If
+an Xbox-layout pad is ever used with this build, the swap comes back as a fifth global switch
+rather than as a default.
+
+### The strip behind the pad is black now
+
+**Reported 2026-08-05 with a screenshot.** Below the scaffold's clip-on inset the screen was
+`#1A1B20` — a cool grey, sampled from the screenshot, and not a colour in this app's warm palette
+at all. It is the window background showing through where the scaffold stops, and it read as a
+seam under the navigation bar.
+
+A `Box(fillMaxSize).background(Color.Black)` behind the scaffold fixes it without touching
+`windowBackground`, which is deliberately left alone — it is what the Android 12+ splash inherits,
+and forcing it black would make a light-mode launch flash dark. `ControllerProbeActivity` got the
+same treatment, except there the fault was subtler: its `Surface` filled the whole window, so the
+covered strip was painted `surface` — near enough to black in the dark theme to pass unnoticed,
+and cream in the light one.
+
+Black in **both** themes by request, and the reasoning is sound: that part of the screen is behind
+an opaque piece of plastic, and the honest colour for a screen nobody can see is off.
+
+### The probe could not show what it captured
+
+**Reported 2026-08-05 with a screenshot.** With a pad attached, `ProbeScreen`'s fixed `Column`
+had roughly a third of the screen to work with and the instructions alone were taller than that.
+The motion toggle was cut mid-sentence and the list of presses — the entire point of the screen —
+was off the bottom with no way to reach it.
+
+Now a `LazyColumn` holding the header, the toggle and the rows, with the action buttons **pinned
+below it** rather than scrolling. The pinning is not cosmetic: this activity consumes every
+hardware key it can, so Close is the only way out, and a way out that can be scrolled off screen
+is not one.
+
+### Swaps moved above the button list
+
+Same report. The four global swaps were in the General card at the foot of the gamepad settings
+page, below every per-button binding. They are now their own card at the top, with the
+"applies to every game" note leading the card rather than hanging off one row — matching the
+in-game controls screen, where the swaps also sit above the assignable targets. The ordering
+argument is that these four answer "how is this pad wired", which has to be settled before any
+individual button assignment means anything.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

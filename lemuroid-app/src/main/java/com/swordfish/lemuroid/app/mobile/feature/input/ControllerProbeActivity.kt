@@ -9,7 +9,9 @@ import android.view.MotionEvent
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
@@ -33,6 +35,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
@@ -90,20 +93,25 @@ class ControllerProbeActivity : ComponentActivity() {
 
         setContent {
             AppTheme {
-                Surface(modifier = Modifier.fillMaxSize()) {
-                    ProbeScreen(
-                        revision = revision,
-                        rows = recorder.rowsNewestFirst(),
-                        passMotionToSystem = passMotionToSystem,
-                        onTogglePassMotion = { passMotionToSystem = it },
-                        onSave = { saveCapture(share = false) },
-                        onShare = { saveCapture(share = true) },
-                        onClear = {
-                            recorder.clear()
-                            revision++
-                        },
-                        onClose = { finish() },
-                    )
+                // The Surface stops at the pad, and black fills what is left. Filling the whole
+                // window with `surface` painted the covered strip in the theme's colour — near
+                // enough to black in the dark theme to pass unnoticed, and cream in the light one.
+                Box(modifier = Modifier.fillMaxSize().background(Color.Black)) {
+                    Surface(modifier = Modifier.fillMaxSize().clipOnPadPadding()) {
+                        ProbeScreen(
+                            revision = revision,
+                            rows = recorder.rowsNewestFirst(),
+                            passMotionToSystem = passMotionToSystem,
+                            onTogglePassMotion = { passMotionToSystem = it },
+                            onSave = { saveCapture(share = false) },
+                            onShare = { saveCapture(share = true) },
+                            onClear = {
+                                recorder.clear()
+                                revision++
+                            },
+                            onClose = { finish() },
+                        )
+                    }
                 }
             }
         }
@@ -307,24 +315,77 @@ private fun ProbeScreen(
             Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
-                .clipOnPadPadding()
                 .padding(16.dp),
     ) {
-        Text(
-            text = stringResource(id = R.string.probe_title),
-            style = MaterialTheme.typography.titleLarge,
-        )
-        Text(
-            text = stringResource(id = R.string.probe_instructions),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(top = 8.dp),
-        )
+        // Everything except the buttons scrolls. With a clip-on pad attached there is roughly a
+        // third of the screen left, and the instructions alone are taller than that — so the
+        // toggle was cut mid-sentence and the captured presses, the entire point of the screen,
+        // were off the bottom with no way to reach them.
+        //
+        // The actions stay pinned below rather than scrolling with the rest, because this activity
+        // consumes every hardware key it can: Close is the only way out, and a way out that can be
+        // scrolled off screen is not one.
+        LazyColumn(
+            modifier = Modifier.weight(1f).fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            item {
+                Text(
+                    text = stringResource(id = R.string.probe_title),
+                    style = MaterialTheme.typography.titleLarge,
+                )
+                Text(
+                    text = stringResource(id = R.string.probe_instructions),
+                    style = MaterialTheme.typography.bodyMedium,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+
+            item {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Switch(checked = passMotionToSystem, onCheckedChange = onTogglePassMotion)
+                    Text(
+                        text = stringResource(id = R.string.probe_pass_motion),
+                        style = MaterialTheme.typography.bodySmall,
+                        modifier = Modifier.padding(start = 8.dp),
+                    )
+                }
+                Divider(modifier = Modifier.padding(top = 8.dp))
+            }
+
+            if (rows.isEmpty()) {
+                item {
+                    Text(
+                        text = stringResource(id = R.string.probe_waiting),
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(top = 8.dp),
+                    )
+                }
+            } else {
+                // revision is read so a capture on the (non-observable) recorder recomposes the list.
+                item {
+                    Text(
+                        text = stringResource(R.string.probe_count, revision, rows.size),
+                        style = MaterialTheme.typography.labelMedium,
+                    )
+                }
+                items(rows, key = { it.order }) { row ->
+                    ProbeRowText(row)
+                    Divider()
+                }
+            }
+        }
+
+        Divider()
 
         // FlowRow, not Row: four buttons do not fit one line on a phone, and a Row squeezes the
         // last one until its label wraps mid-word. One filled primary and three matching
         // outlined secondaries, rather than three different button styles.
         FlowRow(
-            modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
@@ -339,43 +400,6 @@ private fun ProbeScreen(
             }
             OutlinedButton(onClick = onClose) {
                 Text(text = stringResource(id = R.string.probe_close))
-            }
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Switch(checked = passMotionToSystem, onCheckedChange = onTogglePassMotion)
-            Text(
-                text = stringResource(id = R.string.probe_pass_motion),
-                style = MaterialTheme.typography.bodySmall,
-                modifier = Modifier.padding(start = 8.dp),
-            )
-        }
-
-        Divider()
-
-        if (rows.isEmpty()) {
-            Text(
-                text = stringResource(id = R.string.probe_waiting),
-                style = MaterialTheme.typography.bodyMedium,
-                modifier = Modifier.padding(top = 16.dp),
-            )
-            return@Column
-        }
-
-        // revision is read so a capture on the (non-observable) recorder recomposes the list.
-        Text(
-            text = stringResource(R.string.probe_count, revision, rows.size),
-            style = MaterialTheme.typography.labelMedium,
-            modifier = Modifier.padding(vertical = 8.dp),
-        )
-
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            items(rows, key = { it.order }) { row ->
-                ProbeRowText(row)
-                Divider()
             }
         }
     }

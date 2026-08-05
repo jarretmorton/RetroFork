@@ -56,7 +56,8 @@
     <string name="settings_gamepad_category_enabled">Enabled devices</string>
     <string name="settings_gamepad_category_general">General</string>
     <string name="settings_gamepad_title_reset_bindings">Reset bindings</string>
-    <string name="settings_gamepad_description_global_swap">Applies to every game. A game\'s own controls override it.</string>
+    <string name="settings_gamepad_category_swaps">Swaps</string>
+    <string name="settings_gamepad_description_global_swap">These apply to every game. A game\'s own controls override them.</string>
     <string name="settings_gamepad_title_game_menu">Menu</string>
 
     <string name="settings_title_open_cores_selection">Change Cores</string>
@@ -157,7 +158,7 @@
     <string name="game_menu_controls_press_a_button">Press a button…</string>
     <string name="game_menu_controls_unassigned">—</string>
     <string name="probe_title">Controller probe</string>
-    <string name="probe_instructions">First set your controller\'s companion app back to defaults — any button-swap options there remap the pad before Android sees it, and the capture cannot tell.\n\nThen press each button, about two seconds apart. Every press is listed below with its key code, scan code and the input device it came from. Buttons the system reserves will not appear here; note what they do instead. Hardware keys cannot leave this screen, so use Close.</string>
+    <string name="probe_instructions">First set your controller\'s companion app back to defaults — any button-swap options there remap the pad before Android sees it, and the capture cannot tell.\n\nThen press each button, about two seconds apart. Every press is listed below with its key code, scan code and the input device it came from. Buttons the system reserves will not appear here; note what they do instead. Hardware keys cannot leave this screen, so use Close.\n\nScroll this text with a finger to reach the list of presses below it.</string>
     <string name="probe_waiting">Waiting for a button press…</string>
     <string name="probe_pass_motion">Let the system also handle stick and D-pad motion. Turn this on to check whether Android turns this pad\'s D-pad into DPAD key events, which is what menu navigation needs.</string>
     <string name="probe_count">Revision %1$d · %2$d events captured</string>

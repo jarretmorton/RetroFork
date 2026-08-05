@@ -24,6 +24,8 @@ import androidx.annotation.RequiresApi
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
@@ -40,6 +42,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -471,6 +474,13 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             // it — not just gameplay. Reserved as scaffold padding rather than by moving anything,
             // so every screen inherits it and the bottom navigation bar stays reachable.
             val clipOnPadInset by rememberClipOnPadInset()
+
+            // Black behind everything, so the strip the pad covers is black rather than whatever
+            // the window happens to be painted with — which was a cool grey the app's warm palette
+            // never contains, visible as a seam under the navigation bar. Black in the light theme
+            // too: that part of the screen is behind an opaque piece of plastic, and the honest
+            // colour for a screen nobody can see is off.
+            Box(modifier = Modifier.fillMaxSize().background(Color.Black))
 
             Scaffold(
                 // Scale only, no fade. The library has to be fully opaque underneath while the
