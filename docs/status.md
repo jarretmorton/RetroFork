@@ -2182,6 +2182,28 @@ more than half would leave the picture smaller than the pad hiding it. Computed 
 *long* edge so it does not halve itself when settings is read in landscape, where the inset does
 not apply anyway.
 
+### Portrait is locked while the pad is clipped on
+
+**Asked 2026-08-05: can the app be stopped from rotating when a controller is connected?** It
+could, and it should. Nothing in the manifest declares `screenOrientation`, so every activity was
+following auto-rotate — including with a controller gripping what is the bottom edge in portrait.
+Tip the phone and the pad ends up along a side, held sideways, thumbsticks facing the wrong way.
+There is no landscape posture for a clip-on pad, so auto-rotate could only ever get it wrong.
+
+`ClipOnPadPortraitLock` sets `requestedOrientation` to `SCREEN_ORIENTATION_PORTRAIT` while a
+clip-on pad is attached and back to `SCREEN_ORIENTATION_UNSPECIFIED` when it comes off, so the lock
+is exactly as temporary as the pad. `PORTRAIT` rather than `USER_PORTRAIT`: reverse portrait would
+put the pad at the top of the screen, which is no more usable than sideways.
+
+Scoped to *clip-on* pads, not to gamepads generally — matching `ClipOnPads`, the same vendor and
+product test the inset uses. A controller held separately has no opinion about which way the phone
+is, and landscape is often the better way to play with one; taking that away would be a loss.
+
+It hangs off `AppTheme`, which every mobile activity wraps in, so the library, the game, the menu
+and the dialogs all obey it without each activity remembering to. `findActivity` in `LemuroidTheme`
+went from private to internal to be reachable — it was already the app's one context-to-activity
+walk, and a second copy of it would have been the beginning of a drift.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

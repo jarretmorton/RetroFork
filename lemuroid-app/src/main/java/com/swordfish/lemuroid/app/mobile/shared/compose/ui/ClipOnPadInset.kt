@@ -1,12 +1,14 @@
 package com.swordfish.lemuroid.app.mobile.shared.compose.ui
 
 import android.content.Context
+import android.content.pm.ActivityInfo
 import android.content.res.Configuration
 import android.hardware.input.InputManager
 import android.view.InputDevice
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
@@ -209,6 +211,38 @@ fun rememberClipOnPadInsetMax(): Int {
     val portraitHeightDp = max(configuration.screenHeightDp, configuration.screenWidthDp)
 
     return remember(portraitHeightDp) { ClipOnPadInset.maxDp(portraitHeightDp) }
+}
+
+/**
+ * Holds the app upright while a clip-on pad is attached.
+ *
+ * A clip-on controller grips what is the bottom edge in portrait. Rotate the phone and the pad is
+ * along a side, held sideways, with the thumbsticks facing the wrong way — there is no way to use
+ * one in landscape, so auto-rotate can only ever get it wrong. Releasing the lock when the pad
+ * comes off returns the app to whatever the system wants, rather than leaving it stuck.
+ *
+ * Deliberately scoped to *clip-on* pads rather than to any gamepad. A controller you hold
+ * separately has no opinion about which way the phone is, and landscape is often the better way to
+ * play with one.
+ *
+ * Lives in [AppTheme], which every mobile activity wraps in, so the library, the game, the menu
+ * and the dialogs all obey it without each remembering to.
+ */
+@Composable
+fun ClipOnPadPortraitLock() {
+    val attached = rememberClipOnPadAttached().value
+    val activity = LocalContext.current.findActivity()
+
+    LaunchedEffect(activity, attached) {
+        // Plain PORTRAIT rather than USER_PORTRAIT: reverse portrait would put the pad at the top
+        // of the screen, which is no more usable than landscape.
+        activity?.requestedOrientation =
+            if (attached) {
+                ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+            } else {
+                ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+            }
+    }
 }
 
 /**

@@ -134,6 +134,7 @@ fun AppTheme(content: @Composable () -> Unit) {
         }
 
     SystemBarIcons(darkTheme)
+    ClipOnPadPortraitLock()
 
     MaterialTheme(colorScheme = colors) {
         content()
@@ -162,7 +163,7 @@ private fun SystemBarIcons(darkTheme: Boolean) {
 }
 
 /** The view's context is often a wrapper rather than the activity itself. */
-private tailrec fun Context.findActivity(): Activity? =
+internal tailrec fun Context.findActivity(): Activity? =
     when (this) {
         is Activity -> this
         is ContextWrapper -> baseContext.findActivity()
