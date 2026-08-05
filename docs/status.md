@@ -1652,6 +1652,33 @@ Three details it needs:
 The library's entrance lost its fade and kept only its scale. Fading both at once would have shown
 the window background through the pair of them at the crossover.
 
+### Lining the two forks up
+
+Reported from a mid-transition screenshot, which is the only frame that shows both forks at once
+and was worth more than any description: the icon's fork sat about a hundred pixels above the
+library's.
+
+The cause is that the two are centred on different things. The splash centres its icon on the
+**display**; the library centres its fork on the **content area**, which is what is left once the
+top bar and the navigation bar have taken their share. Pivoting the zoom on the icon's screen kept
+the fork where it started rather than moving it to where it needed to be.
+
+Now the icon is translated so its fork sits on the library's fork *before* the zoom starts, and the
+zoom pivots on the fork itself — so the fork does not travel at all, it only grows. The target is
+computed from `currentWindowMetrics` plus Material's own bar heights.
+
+Known limitation, deliberate: this ignores the clip-on pad inset, which lifts the whole scaffold
+and the fork with it. Accounting for it would mean reading a preference and probing input devices
+from the splash handler to shave one frame of a dissolve.
+
+### The empty-library button on amber
+
+`OutlinedButton` takes its label from `primary` and its ring from `outline`. On the amber screen
+that is a washed-out amber label inside an invisible grey ring — and worse in dark, where `primary`
+is a *bright* amber sitting on a mid one. Both now come from `IconScreen.onScreenColour()`, the
+same near-black the section titles use, so the one thing to do on an empty screen is the clearest
+thing on it.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

@@ -13,6 +13,7 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.WindowInsets
 import android.view.animation.AccelerateDecelerateInterpolator
 import android.window.SplashScreenView
 import androidx.activity.SystemBarStyle
@@ -114,11 +115,20 @@ private const val SPLASH_EXIT_MILLIS = 750L
 private const val SPLASH_FADE_START_MILLIS = 430L
 
 /**
- * Where the screen sits inside the icon, on the 108-unit grid `tools/gen_icons.py` draws it on:
- * centred horizontally, and centred vertically on y=42.5 of 108. The zoom pivots there rather than
- * on the icon's own centre, or the screen would climb off the top of the display as it grew.
+ * Where the fork sits inside the icon, on the 108-unit grid `tools/gen_icons.py` draws it on:
+ * centred horizontally, and centred vertically on y=43 of 108.
+ *
+ * The zoom pivots here so the fork grows *in place* rather than sliding, and the icon is shifted
+ * first so that place is where the library's own fork will be. Pivoting on the icon's centre
+ * instead sent the screen climbing off the top of the display; pivoting here but not shifting left
+ * the fork about a hundred pixels high, because the splash centres the icon on the display while
+ * the library centres its fork between the two bars.
  */
-private const val ICON_SCREEN_CENTRE_Y = 42.5f / 108f
+private const val ICON_FORK_CENTRE_Y = 43f / 108f
+
+/** Material's own heights, which is what the library's bars are. */
+private const val TOP_BAR_DP = 64f
+private const val NAV_BAR_DP = 80f
 
 /** What the fork spans across the icon, same grid: 15.9 units of 108. */
 private const val ICON_FORK_WIDTH_FRACTION = 15.9f / 108f
@@ -247,7 +257,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         }
 
         icon.pivotX = icon.width / 2f
-        icon.pivotY = icon.height * ICON_SCREEN_CENTRE_Y
+        icon.pivotY = icon.height * ICON_FORK_CENTRE_Y
+        icon.translationY = libraryForkCentreY() - forkCentreOnScreen(icon)
 
         // Durations and interpolators are set per animator, never on the set — an AnimatorSet
         // overrides its children's with its own, which would collapse the fade back onto the
@@ -278,6 +289,35 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             )
             start()
         }
+    }
+
+    /** Where the fork moulded into the icon currently is, in screen pixels. */
+    private fun forkCentreOnScreen(icon: View): Float {
+        val position = IntArray(2)
+        icon.getLocationOnScreen(position)
+        return position[1] + icon.height * ICON_FORK_CENTRE_Y
+    }
+
+    /**
+     * Where the library's own fork will be: the middle of what is left of the display once the two
+     * bars have taken their share.
+     *
+     * Ignores the clip-on pad inset, which lifts the whole scaffold and so the fork with it. Adding
+     * that would mean reading a preference and probing the input devices from here to shave a
+     * launch animation, and being a little low for one frame of a dissolve is a small price.
+     */
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun libraryForkCentreY(): Float {
+        val metrics = windowManager.currentWindowMetrics
+        val bars =
+            metrics.windowInsets.getInsets(
+                WindowInsets.Type.statusBars() or WindowInsets.Type.navigationBars(),
+            )
+        val density = resources.displayMetrics.density
+
+        val top = bars.top + TOP_BAR_DP * density
+        val bottom = metrics.bounds.height() - bars.bottom - NAV_BAR_DP * density
+        return (top + bottom) / 2f
     }
 
     /**

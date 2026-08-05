@@ -4,6 +4,7 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -18,6 +19,7 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -161,9 +163,22 @@ private fun HomeScreen(
                         modifier = Modifier.fillMaxWidth(),
                         contentAlignment = Alignment.Center,
                     ) {
+                        // Its own colours, not the theme's. An OutlinedButton takes its label from
+                        // `primary` and its ring from `outline`, and on this amber that is a
+                        // washed-out amber label inside an invisible grey ring — worse in dark,
+                        // where `primary` is a *bright* amber on a mid one. Same near-black the
+                        // section titles use, so the one thing to do on an empty screen is the
+                        // clearest thing on it.
+                        val onScreen = IconScreen.onScreenColour()
                         OutlinedButton(
                             onClick = onSetDirectoryClicked,
                             enabled = !state.indexInProgress,
+                            colors =
+                                ButtonDefaults.outlinedButtonColors(
+                                    contentColor = onScreen,
+                                    disabledContentColor = onScreen.copy(alpha = 0.38f),
+                                ),
+                            border = BorderStroke(1.dp, onScreen.copy(alpha = 0.5f)),
                         ) {
                             Text(stringResource(id = R.string.home_empty_action))
                         }
