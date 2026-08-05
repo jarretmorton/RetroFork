@@ -42,7 +42,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavHostController
@@ -96,6 +95,7 @@ import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
 import javax.inject.Inject
+import androidx.compose.ui.graphics.Color as ComposeColor
 
 /**
  * How the splash hands over to the library: by falling into the icon's screen.
@@ -475,12 +475,15 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             // so every screen inherits it and the bottom navigation bar stays reachable.
             val clipOnPadInset by rememberClipOnPadInset()
 
+            // ComposeColor, not Color: this file already imports `android.graphics.Color` for the
+            // `enableEdgeToEdge` call above, and the two cannot both be `Color` in one file.
+            //
             // Black behind everything, so the strip the pad covers is black rather than whatever
             // the window happens to be painted with — which was a cool grey the app's warm palette
             // never contains, visible as a seam under the navigation bar. Black in the light theme
             // too: that part of the screen is behind an opaque piece of plastic, and the honest
             // colour for a screen nobody can see is off.
-            Box(modifier = Modifier.fillMaxSize().background(Color.Black))
+            Box(modifier = Modifier.fillMaxSize().background(ComposeColor.Black))
 
             Scaffold(
                 // Scale only, no fade. The library has to be fully opaque underneath while the
