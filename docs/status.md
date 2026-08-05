@@ -2076,8 +2076,11 @@ a stable place to hang anything whose lifetime is longer than its own visibility
 - **The viewport row lost the settings cog**, which core options also used — two adjacent rows with
   one icon told you nothing about which was which. `OpenInFull`'s arrows read as "move this".
 - **Rumble, device rumble and tilt sensitivity left Advanced settings** for a "Rumble and tilt"
-  dialog at the foot of the Input section. Advanced is where things go when nobody has decided
-  where they belong; these are input settings, and three rows do not need a page of their own.
+  entry at the foot of the Input section. Advanced is where things go when nobody has decided where
+  they belong; these are input settings. Built as a dialog first and changed to a page on request —
+  the better shape, since a dialog has to be dismissed before anything else can be reached, which
+  is wrong for settings you adjust and then judge by feel, and the tilt slider wants a full width
+  to drag along rather than an alert's inset one.
 
 ## Backlog — raised by the human, not yet scheduled
 

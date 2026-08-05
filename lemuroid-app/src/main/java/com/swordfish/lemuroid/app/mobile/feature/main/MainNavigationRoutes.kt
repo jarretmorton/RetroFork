@@ -75,6 +75,11 @@ enum class MainRoute(
         titleId = R.string.settings_title_diagnostics,
         parent = SETTINGS,
     ),
+    SETTINGS_RUMBLE_AND_TILT(
+        route = "settings/rumbleandtilt",
+        titleId = R.string.settings_title_rumble_and_tilt,
+        parent = SETTINGS,
+    ),
     ;
 
     val root = root()
