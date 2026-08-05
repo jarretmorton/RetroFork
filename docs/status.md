@@ -2016,6 +2016,38 @@ wired:
    act on. Reset there already drops the whole per-game config, so with inheritance in place the
    swaps at the top return to following global, matching the device-wide button exactly.
 
+### The reset cleared the swaps and the switches did not notice
+
+**Reported 2026-08-05: Reset to defaults moved the button assignments but left the D-pad and
+shoulder switches on.** The preference *was* cleared — `resetAllBindings` removes all four keys.
+What did not happen was the switch looking again.
+
+`rememberSafePreferenceBooleanSettingState` caches its value in a `mutableStateOf` and never
+listens for outside writes. Fine for a switch that only ever changes by being tapped, wrong for one
+a Reset button can clear from underneath. Added `liveBooleanPreferenceState`, which registers a
+`SharedPreferences` change listener — the same fix, for the same reason, as
+`rememberClipOnPadInsetSetting`.
+
+**That is the third time a stale cached preference has been mistaken for a write that did not
+happen.** The rule worth remembering: if anything other than the control itself can change a
+preference, the control has to observe it, not sample it once.
+
+### The device card became the whole story of a pad
+
+Same round of notes. The clip-on inset slider moved out of its own General card and into the
+device's, above the swaps — it is a fact about *that pad*, and it is the setting that changes what
+the rest of the app looks like, so it leads. The "Swaps" heading went; the scope note introduces
+them and now reads "These settings apply to every game. In game settings override."
+
+`CUSTOMIZABLE_KEYS` was reordered to follow `RemapTarget`, so the device-wide list and the in-game
+list read the same way down. The visible effect is that shoulders pair by side — L1, R1, then
+L2, R2 — rather than by hand, which is how they sit on the hardware.
+
+**One consequence to keep in mind:** with the slider inside the device card, switching a pad off in
+settings hides its inset control, while the inset itself keeps applying — it keys off whether a
+clip-on pad is physically *attached*, not whether it is enabled. Switching the pad back on is the
+way out of that, but it is a corner worth knowing about.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

@@ -96,20 +96,27 @@ class LemuroidInputDeviceGamePad(private val device: InputDevice) : LemuroidInpu
                     KeyEvent.KEYCODE_BUTTON_SELECT,
                 )
 
+        /**
+         * In `RemapTarget`'s order, so this list and the in-game one read the same way down.
+         *
+         * Which means shoulders pair by side — L1, R1, then L2, R2 — rather than by hand. They are
+         * two rows of two on the hardware and that is how the eye checks them; L1, L2, R1, R2 made
+         * the two lists disagree about a pad that had not changed.
+         */
         private val CUSTOMIZABLE_KEYS: List<RetroKey> =
             retroKeysOf(
                 KeyEvent.KEYCODE_BUTTON_A,
                 KeyEvent.KEYCODE_BUTTON_B,
                 KeyEvent.KEYCODE_BUTTON_X,
                 KeyEvent.KEYCODE_BUTTON_Y,
-                KeyEvent.KEYCODE_BUTTON_START,
-                KeyEvent.KEYCODE_BUTTON_SELECT,
                 KeyEvent.KEYCODE_BUTTON_L1,
-                KeyEvent.KEYCODE_BUTTON_L2,
                 KeyEvent.KEYCODE_BUTTON_R1,
+                KeyEvent.KEYCODE_BUTTON_L2,
                 KeyEvent.KEYCODE_BUTTON_R2,
                 KeyEvent.KEYCODE_BUTTON_THUMBL,
                 KeyEvent.KEYCODE_BUTTON_THUMBR,
+                KeyEvent.KEYCODE_BUTTON_START,
+                KeyEvent.KEYCODE_BUTTON_SELECT,
                 KeyEvent.KEYCODE_BUTTON_MODE,
             )
     }

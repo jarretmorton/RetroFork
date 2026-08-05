@@ -56,8 +56,7 @@
     <string name="settings_gamepad_category_enabled">Enabled devices</string>
     <string name="settings_gamepad_category_general">General</string>
     <string name="settings_gamepad_title_reset_bindings">Reset to defaults</string>
-    <string name="settings_gamepad_category_swaps">Swaps</string>
-    <string name="settings_gamepad_description_global_swap">These apply to every game. A game\'s own controls override them.</string>
+    <string name="settings_gamepad_description_global_swap">These settings apply to every game. In game settings override.</string>
     <string name="settings_gamepad_title_game_menu">Menu</string>
 
     <string name="settings_title_open_cores_selection">Change Cores</string>
@@ -153,7 +152,7 @@
     <string name="game_menu_controls_swap_r">Swap R1 and R2</string>
     <string name="game_menu_controls_reset">Reset to defaults</string>
     <string name="game_menu_controls_cancel">Cancel</string>
-    <string name="game_menu_controls_copy">Copy from another game</string>
+    <string name="game_menu_controls_copy">Copy from other game</string>
     <string name="game_menu_controls_copy_empty">No other game has a saved control config yet.</string>
     <string name="game_menu_controls_press_a_button">Press a button…</string>
     <string name="game_menu_controls_unassigned">—</string>
@@ -162,7 +161,7 @@
     <string name="probe_waiting">Waiting for a button press…</string>
     <string name="probe_pass_motion">Let the system also handle stick and D-pad motion. Turn this on to check whether Android turns this pad\'s D-pad into DPAD key events, which is what menu navigation needs.</string>
     <string name="probe_count">Revision %1$d · %2$d events captured</string>
-    <string name="probe_share">Share capture</string>
+    <string name="probe_share">Share</string>
     <string name="probe_save">Save</string>
     <string name="probe_clear">Clear</string>
     <string name="probe_close">Close</string>
