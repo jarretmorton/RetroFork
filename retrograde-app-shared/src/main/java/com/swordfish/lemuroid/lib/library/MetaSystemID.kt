@@ -48,7 +48,12 @@ enum class MetaSystemID(
         R.string.game_system_title_gbc,
         R.drawable.game_system_gbc,
         listOf(SystemID.GBC),
-        releaseYear = 1998,
+        // 1998 on its own box, but dated with the line it belongs to. The Color is a colour
+        // revision of the 1989 Game Boy — same architecture, same carts, plays the whole back
+        // catalogue — so listing it after the Nintendo 64 put a fourth-generation handheld two
+        // rows below a console that outlived it. The Advance keeps its own 2001, being a new
+        // 32-bit design rather than a revision of this one.
+        releaseYear = 1989,
     ),
     GBA(
         R.string.game_system_title_gba,
