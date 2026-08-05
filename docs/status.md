@@ -1501,6 +1501,43 @@ twenty locales, rather than removing a default that every one of those files ove
 **The fork itself reads fine while scrolling** — the human's hypothesis was right and the still
 screenshot was the misleading evidence.
 
+### Search gets the same mark
+
+The fork now sits behind the search screen at the library's weight and in the library's place, and
+**outside** the `AnimatedContent` — so it holds still while suggestions give way to a spinner and
+then to results, rather than fading out and back with each state. `LemuroidEmptyView` gave up its
+own stronger fork at the same time: its only remaining caller is search, which now has one behind
+the whole screen, and two forks at two strengths is one too many.
+
+### Row snapping: to the edge you are travelling towards
+
+Foundation's `rememberSnapFlingBehavior` snaps to the same edge whichever way you came, which left
+the row you were chasing half off the bottom on the way down. `EdgeSnapFlingBehavior` snaps a row's
+bottom to the bottom of the screen going down and a row's top to the top going up.
+
+**Hand-rolled rather than configured**, and that was a deliberate call: `SnapLayoutInfoProvider`
+takes a `positionInLayout` lambda in the Compose version pinned here and a `SnapPosition` in the
+one `androidx-main` documents, `dl.google.com` is blocked by the proxy, and Maven Central does not
+mirror androidx — so the signature could not be verified, and an unverifiable signature is a build
+wasted. `FlingBehavior`, `ScrollScope.scrollBy` and `LazyListLayoutInfo` have all been stable for
+years.
+
+What *was* verified from androidx source: **positive velocity means forward**, towards later rows.
+Foundation's own snapping gives its scroll offset the sign of the velocity and maps its "next item"
+to the positive-offset bound, which settles it. That sign is the one thing in this file that could
+not be reasoned out from first principles.
+
+Still one motion, not two: the target is computed before anything moves and animated to directly.
+The settle-afterwards approach is what read as "moves, then moves a little" the first time.
+
+### Splash: more overlap
+
+The fade and the growth now have **separate durations** — 300ms and 520ms — so the splash clears
+early and the icon carries on growing out through a screen that is already showing the library
+rising underneath. The library's own entrance went to 900ms so it is still arriving while that
+happens. Durations are set per animator and never on the `AnimatorSet`, whose own duration would
+override its children's and collapse the two back into one length.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

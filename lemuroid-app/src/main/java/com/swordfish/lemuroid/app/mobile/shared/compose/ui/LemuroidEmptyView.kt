@@ -1,8 +1,6 @@
 package com.swordfish.lemuroid.app.mobile.shared.compose.ui
 
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -10,9 +8,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
 
+/**
+ * Just the words. The fork used to be drawn here too, but its only caller now puts one behind the
+ * whole screen at the library's weight, and two forks at two strengths is one too many.
+ */
 @Composable
 fun LemuroidEmptyView(
     modifier: Modifier = Modifier,
@@ -22,17 +23,9 @@ fun LemuroidEmptyView(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
-        Column(
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(24.dp),
-        ) {
-            // Stronger here than behind the library: there is nothing else on the screen for it to
-            // sit behind, so at watermark weight it would read as a rendering fault.
-            ForkMark(alpha = 0.35f)
-            Text(
-                text = text,
-                textAlign = TextAlign.Center,
-            )
-        }
+        Text(
+            text = text,
+            textAlign = TextAlign.Center,
+        )
     }
 }

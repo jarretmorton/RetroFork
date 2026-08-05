@@ -5,7 +5,6 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.gestures.snapping.rememberSnapFlingBehavior
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -32,6 +31,7 @@ import androidx.lifecycle.Lifecycle
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ForkMark
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameCard
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberEdgeSnapFlingBehavior
 import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
 import com.swordfish.lemuroid.common.displayDetailsSettingsScreen
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -101,10 +101,9 @@ private fun HomeScreen(
     // what makes snapping possible: with a clip-on pad the screen is short enough that a row would
     // otherwise sit half-visible below the one above it.
     //
-    // A real fling behaviour rather than the settle this used to do. The settle waited for the
-    // fling to stop and then animated, which is precisely the "moves, then moves a little" it was
-    // reported as — inherent to the approach, not a bug in it. Snapping inside the fling is one
-    // motion because it is one gesture.
+    // Snapping to the edge you are travelling towards rather than always to the same one. See
+    // rememberEdgeSnapFlingBehavior; the short version is that Foundation's own snapping left the
+    // row you were chasing half off the bottom of the screen on the way down.
     val listState = rememberLazyListState()
 
     Box(modifier = modifier) {
@@ -114,7 +113,7 @@ private fun HomeScreen(
 
         LazyColumn(
             state = listState,
-            flingBehavior = rememberSnapFlingBehavior(listState),
+            flingBehavior = rememberEdgeSnapFlingBehavior(listState),
             modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {

@@ -18,6 +18,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.paging.compose.LazyPagingItems
 import androidx.paging.compose.collectAsLazyPagingItems
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ForkMark
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidEmptyView
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameListRow
 import com.swordfish.lemuroid.lib.library.db.entity.Game
@@ -43,32 +44,39 @@ fun SearchScreen(
         viewModel.queryString.value = searchQuery
     }
 
-    AnimatedContent(
-        targetState = searchState.value,
-        label = "SearchContent",
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
-    ) { state ->
-        when {
-            state == SearchViewModel.UIState.Idle -> {
-                SearchEmptyView(modifier, stringResource(R.string.game_page_search_suggestion))
-            }
+    Box(modifier = modifier) {
+        // Outside the AnimatedContent on purpose: the mark belongs to the screen, not to any one
+        // of its states, so it stays put while suggestions give way to a spinner and then to
+        // results rather than fading out and back with each of them. Same weight and same place as
+        // the one behind the library.
+        ForkMark(modifier = Modifier.align(Alignment.Center))
 
-            state == SearchViewModel.UIState.Loading -> {
-                SearchLoadingView(modifier)
-            }
+        AnimatedContent(
+            targetState = searchState.value,
+            label = "SearchContent",
+            transitionSpec = { fadeIn() togetherWith fadeOut() },
+        ) { state ->
+            when {
+                state == SearchViewModel.UIState.Idle -> {
+                    SearchEmptyView(stringResource(R.string.game_page_search_suggestion))
+                }
 
-            state == SearchViewModel.UIState.Ready && searchGames.itemCount == 0 -> {
-                SearchEmptyView(modifier, stringResource(id = R.string.empty_view_default))
-            }
+                state == SearchViewModel.UIState.Loading -> {
+                    SearchLoadingView()
+                }
 
-            else -> {
-                SearchResultsView(
-                    modifier,
-                    searchGames,
-                    onGameClick,
-                    onGameLongClick,
-                    onGameFavoriteToggle,
-                )
+                state == SearchViewModel.UIState.Ready && searchGames.itemCount == 0 -> {
+                    SearchEmptyView(stringResource(id = R.string.empty_view_default))
+                }
+
+                else -> {
+                    SearchResultsView(
+                        searchGames,
+                        onGameClick,
+                        onGameLongClick,
+                        onGameFavoriteToggle,
+                    )
+                }
             }
         }
     }
@@ -77,13 +85,12 @@ fun SearchScreen(
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun SearchResultsView(
-    modifier: Modifier,
     games: LazyPagingItems<Game>,
     onGameClick: (Game) -> Unit,
     onGameLongClick: (Game) -> Unit,
     onGameFavoriteToggle: (Game, Boolean) -> Unit,
 ) {
-    LazyColumn(modifier = modifier) {
+    LazyColumn(modifier = Modifier.fillMaxSize()) {
         items(games.itemCount, key = { games[it]?.id ?: it }) { index ->
             val game = games[index] ?: return@items
 
@@ -101,20 +108,14 @@ private fun SearchResultsView(
 }
 
 @Composable
-private fun SearchEmptyView(
-    modifier: Modifier,
-    text: String,
-) {
-    LemuroidEmptyView(
-        modifier = modifier,
-        text = text,
-    )
+private fun SearchEmptyView(text: String) {
+    LemuroidEmptyView(text = text)
 }
 
 @Composable
-private fun SearchLoadingView(modifier: Modifier) {
+private fun SearchLoadingView() {
     Box(
-        modifier = modifier.fillMaxSize(),
+        modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         CircularProgressIndicator()

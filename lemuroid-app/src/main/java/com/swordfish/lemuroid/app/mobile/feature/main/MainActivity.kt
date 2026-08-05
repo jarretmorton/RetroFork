@@ -102,8 +102,16 @@ import javax.inject.Inject
  * once. Decelerating puts the movement at the front and lets it settle, and the extra length gives
  * the eye something to follow.
  */
-private const val SPLASH_EXIT_MILLIS = 500L
+private const val SPLASH_EXIT_MILLIS = 520L
+
+/**
+ * The fade is deliberately much shorter than the growth. Clearing the splash early is what buys
+ * the overlap: the icon carries on growing out through a screen that is already showing the
+ * library rising underneath, instead of the two happening one after the other.
+ */
+private const val SPLASH_FADE_MILLIS = 300L
 private const val SPLASH_ICON_GROWTH = 1.5f
+private const val SPLASH_CONTENT_MILLIS = 900
 private const val SPLASH_CONTENT_START = 0.94f
 
 /** Never leave the library invisible if the exit listener somehow does not arrive. */
@@ -213,13 +221,21 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             return
         }
 
-        AnimatorSet().apply {
-            playTogether(
+        // Durations are set per animator, never on the set — an AnimatorSet duration overrides its
+        // children's and would collapse the fade and the growth back into one length.
+        val grow =
+            listOf(
                 ObjectAnimator.ofFloat(icon, View.SCALE_X, 1f, SPLASH_ICON_GROWTH),
                 ObjectAnimator.ofFloat(icon, View.SCALE_Y, 1f, SPLASH_ICON_GROWTH),
-                ObjectAnimator.ofFloat(view, View.ALPHA, 1f, 0f),
-            )
-            duration = SPLASH_EXIT_MILLIS
+            ).onEach { it.duration = SPLASH_EXIT_MILLIS }
+
+        val fade =
+            ObjectAnimator.ofFloat(view, View.ALPHA, 1f, 0f).apply {
+                duration = SPLASH_FADE_MILLIS
+            }
+
+        AnimatorSet().apply {
+            playTogether(grow + fade)
             interpolator = DecelerateInterpolator()
             addListener(
                 object : AnimatorListenerAdapter() {
@@ -318,8 +334,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 if (splashHandedOver.value) {
                     appearance.animateTo(
                         targetValue = 1f,
-                        animationSpec =
-                            tween(SPLASH_EXIT_MILLIS.toInt(), easing = LinearOutSlowInEasing),
+                        animationSpec = tween(SPLASH_CONTENT_MILLIS, easing = LinearOutSlowInEasing),
                     )
                 }
             }
