@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameTexts
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidSmallGameImage
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.clipOnPadPadding
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -69,6 +70,7 @@ fun MainGameContextActions(
 
     if (selectedGame != null) {
         ModalBottomSheet(
+            modifier = Modifier.clipOnPadPadding(),
             sheetState = modalSheetState,
             onDismissRequest = { selectedGameState.value = null },
         ) {

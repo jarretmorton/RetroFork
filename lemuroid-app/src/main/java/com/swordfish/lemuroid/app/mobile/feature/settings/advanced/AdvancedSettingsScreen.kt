@@ -132,6 +132,7 @@ private fun FactoryResetDialog(
         factoryResetDialogState.value = false
     }
     AlertDialog(
+        modifier = Modifier.clipOnPadPadding(),
         title = { Text(stringResource(id = R.string.reset_settings_warning_message_title)) },
         text = { Text(stringResource(id = R.string.reset_settings_warning_message_description)) },
         onDismissRequest = onDismiss,

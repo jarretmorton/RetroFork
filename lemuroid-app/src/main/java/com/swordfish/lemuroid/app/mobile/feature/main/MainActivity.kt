@@ -68,6 +68,7 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSetti
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppTheme
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.IconScreen
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.clipOnPadPadding
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInset
 import com.swordfish.lemuroid.app.shared.GameInteractor
 import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
@@ -655,6 +656,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     }
 
                 AlertDialog(
+                    modifier = Modifier.clipOnPadPadding(),
                     text = { HtmlText(text = message) },
                     onDismissRequest = { infoDialogDisplayed.value = false },
                     confirmButton = { },

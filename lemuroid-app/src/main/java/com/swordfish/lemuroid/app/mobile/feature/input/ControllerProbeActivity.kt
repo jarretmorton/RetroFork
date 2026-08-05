@@ -40,6 +40,7 @@ import androidx.core.content.FileProvider
 import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppTheme
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.clipOnPadPadding
 import com.swordfish.lemuroid.lib.input.ProbeCapture
 import com.swordfish.lemuroid.lib.input.ProbeDevice
 import com.swordfish.lemuroid.lib.input.ProbeRecorder
@@ -306,6 +307,7 @@ private fun ProbeScreen(
             Modifier
                 .fillMaxSize()
                 .safeDrawingPadding()
+                .clipOnPadPadding()
                 .padding(16.dp),
     ) {
         Text(

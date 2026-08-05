@@ -4,6 +4,7 @@ import android.content.SharedPreferences
 import android.content.res.Configuration
 import android.hardware.input.InputManager
 import android.view.InputDevice
+import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.MutableState
@@ -11,6 +12,7 @@ import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -81,6 +83,17 @@ fun rememberClipOnPadInset(): State<Dp> {
         }
     }
 }
+
+/**
+ * Bottom padding that lifts something out from behind a clip-on pad.
+ *
+ * For dialogs, sheets and the activities that open on top of the app — none of which are inside the
+ * scaffold, so none of which inherit its padding. A dialog is centred in its window, so padding
+ * equal to the inset moves it up by half of that, which is exactly the distance between the centre
+ * of the screen and the centre of what is left of it.
+ */
+@Composable
+fun Modifier.clipOnPadPadding(): Modifier = this.padding(bottom = rememberClipOnPadInset().value)
 
 /**
  * The stored inset, readable and writable, and **live in both directions**.

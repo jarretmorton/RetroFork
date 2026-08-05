@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import com.alorma.compose.settings.storage.base.SettingValueState
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.clipOnPadPadding
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -78,6 +79,10 @@ fun LemuroidSettingsList(
     }
 
     AlertDialog(
+        // Dialogs live in their own window and inherit nothing from the scaffold, so a clip-on pad
+        // hides the bottom of a list of options — and a list of two happens to fit, which is why
+        // this looked fine on the icon and theme pickers and broken on the longer ones.
+        modifier = Modifier.clipOnPadPadding(),
         title = title,
         text = {
             Column(
