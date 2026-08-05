@@ -12,7 +12,8 @@ import android.os.Bundle
 import android.view.InputDevice
 import android.view.KeyEvent
 import android.view.View
-import android.view.animation.DecelerateInterpolator
+import android.view.ViewGroup
+import android.view.animation.AccelerateDecelerateInterpolator
 import android.window.SplashScreenView
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
@@ -37,7 +38,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -66,6 +66,7 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSetti
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppTheme
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.IconScreen
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInset
 import com.swordfish.lemuroid.app.shared.GameInteractor
 import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
@@ -95,29 +96,42 @@ import kotlinx.coroutines.delay
 import javax.inject.Inject
 
 /**
- * How the splash hands over to the library. See [MainActivity.openOutOfSplash].
+ * How the splash hands over to the library: by falling into the icon's screen.
  *
- * The first attempt was on an accelerate curve, which reads as "starts to grow, then jumps": an
- * accelerating fade holds the splash near-opaque for most of its length and then drops it all at
- * once. Decelerating puts the movement at the front and lets it settle.
+ * The icon grows until the fork moulded into its screen is the size the fork behind the library
+ * is, and only then dissolves. Because the icon's screen is the same amber the library is painted
+ * with, the dissolve happens between two things that already look alike — the screen you were
+ * looking at simply becomes the screen you are now in.
+ *
+ * Two earlier attempts read as a cut rather than a transition. The first faded on an accelerating
+ * curve, which holds the splash opaque and then drops it all at once. The second — trying to start
+ * the transition sooner — gave the fade a *shorter* duration than the growth, which made it worse
+ * for a reason that should have been obvious: the splash was gone by 38% and the rest of the
+ * growth happened behind an already-invisible view. The fade has to be the **last** part of the
+ * motion, not the first.
  */
-private const val SPLASH_EXIT_MILLIS = 420L
+private const val SPLASH_EXIT_MILLIS = 750L
+private const val SPLASH_FADE_START_MILLIS = 430L
 
 /**
- * The fade is deliberately much shorter than the growth. Clearing the splash early is what buys
- * the overlap: the icon carries on growing out through a screen that is already showing the
- * library rising underneath, instead of the two happening one after the other.
- *
- * Everything here is shorter than it was, because the handoff was still reading as late. Note what
- * these numbers cannot touch: *when* the handoff begins is the system's call, made when the app's
- * first frame is ready. All this controls is how quickly it is over once it starts.
+ * Where the screen sits inside the icon, on the 108-unit grid `tools/gen_icons.py` draws it on:
+ * centred horizontally, and centred vertically on y=42.5 of 108. The zoom pivots there rather than
+ * on the icon's own centre, or the screen would climb off the top of the display as it grew.
  */
-private const val SPLASH_FADE_MILLIS = 160L
-private const val SPLASH_ICON_GROWTH = 1.5f
-private const val SPLASH_CONTENT_MILLIS = 620
-private const val SPLASH_CONTENT_START = 0.94f
+private const val ICON_SCREEN_CENTRE_Y = 42.5f / 108f
 
-/** Never leave the library invisible if the exit listener somehow does not arrive. */
+/** What the fork spans across the icon, same grid: 15.9 units of 108. */
+private const val ICON_FORK_WIDTH_FRACTION = 15.9f / 108f
+
+/** Used only if the icon reports no width; and sanity bounds on what the sum can ask for. */
+private const val SPLASH_FALLBACK_GROWTH = 3.5f
+private const val SPLASH_MIN_GROWTH = 1.5f
+private const val SPLASH_MAX_GROWTH = 6f
+
+private const val SPLASH_CONTENT_MILLIS = 750
+private const val SPLASH_CONTENT_START = 0.98f
+
+/** Never leave the library sitting at its entrance scale if the exit listener does not arrive. */
 private const val SPLASH_HANDOFF_TIMEOUT_MILLIS = 1500L
 
 @OptIn(DelicateCoroutinesApi::class)
@@ -203,9 +217,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
      * The icon opens into the library.
      *
      * Taking the exit animation over means the system holds the splash until [SplashScreenView.remove]
-     * is called, so this owns the handoff: the icon grows and fades while the library, which is
-     * already laid out underneath, comes up from slightly small. The two halves are timed to match
-     * — see the entrance in [MainScreen].
+     * is called, so this owns the handoff: the icon falls towards its own screen, and only once
+     * that screen is about the size of the library's does it dissolve into it.
      *
      * Android 12 and later only. Below that there is no system splash to animate out of, and a
      * cold start goes straight to the library as it always did.
@@ -224,22 +237,40 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             return
         }
 
-        // Durations are set per animator, never on the set — an AnimatorSet duration overrides its
-        // children's and would collapse the fade and the growth back into one length.
+        // Without this the icon is clipped to the bounds it started at, and a zoom of three or four
+        // times would look like the drawable being cropped rather than the icon coming closer.
+        view.clipChildren = false
+        view.clipToPadding = false
+        (icon.parent as? ViewGroup)?.let {
+            it.clipChildren = false
+            it.clipToPadding = false
+        }
+
+        icon.pivotX = icon.width / 2f
+        icon.pivotY = icon.height * ICON_SCREEN_CENTRE_Y
+
+        // Durations and interpolators are set per animator, never on the set — an AnimatorSet
+        // overrides its children's with its own, which would collapse the fade back onto the
+        // growth's timing and undo the whole point of staggering them.
+        val growth = zoomToMatchTheLibrarysFork(icon)
         val grow =
             listOf(
-                ObjectAnimator.ofFloat(icon, View.SCALE_X, 1f, SPLASH_ICON_GROWTH),
-                ObjectAnimator.ofFloat(icon, View.SCALE_Y, 1f, SPLASH_ICON_GROWTH),
-            ).onEach { it.duration = SPLASH_EXIT_MILLIS }
+                ObjectAnimator.ofFloat(icon, View.SCALE_X, 1f, growth),
+                ObjectAnimator.ofFloat(icon, View.SCALE_Y, 1f, growth),
+            ).onEach {
+                it.duration = SPLASH_EXIT_MILLIS
+                it.interpolator = AccelerateDecelerateInterpolator()
+            }
 
+        // Last, and overlapping the end of the zoom. This is the fix for both earlier attempts.
         val fade =
             ObjectAnimator.ofFloat(view, View.ALPHA, 1f, 0f).apply {
-                duration = SPLASH_FADE_MILLIS
+                startDelay = SPLASH_FADE_START_MILLIS
+                duration = SPLASH_EXIT_MILLIS - SPLASH_FADE_START_MILLIS
             }
 
         AnimatorSet().apply {
             playTogether(grow + fade)
-            interpolator = DecelerateInterpolator()
             addListener(
                 object : AnimatorListenerAdapter() {
                     override fun onAnimationEnd(animation: Animator) = view.remove()
@@ -247,6 +278,23 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             )
             start()
         }
+    }
+
+    /**
+     * How far to zoom so the fork on the icon's screen ends up the size of the fork behind the
+     * library.
+     *
+     * Both forks are a known fraction of what contains them, so this is just the ratio of those
+     * two widths. Measured off the view at runtime rather than assumed, because how large the
+     * system draws a splash icon is the system's business and has changed between releases.
+     */
+    @RequiresApi(Build.VERSION_CODES.S)
+    private fun zoomToMatchTheLibrarysFork(icon: View): Float {
+        val forkOnTheIcon = icon.width * ICON_FORK_WIDTH_FRACTION
+        if (forkOnTheIcon <= 0f) return SPLASH_FALLBACK_GROWTH
+
+        val forkInTheLibrary = resources.displayMetrics.widthPixels * IconScreen.FORK_WIDTH_FRACTION
+        return (forkInTheLibrary / forkOnTheIcon).coerceIn(SPLASH_MIN_GROWTH, SPLASH_MAX_GROWTH)
     }
 
     /**
@@ -390,9 +438,11 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             val clipOnPadInset by rememberClipOnPadInset()
 
             Scaffold(
+                // Scale only, no fade. The library has to be fully opaque underneath while the
+                // splash dissolves into it, or the crossfade shows the window background through
+                // both of them at once.
                 modifier =
                     Modifier
-                        .alpha(appearance.value)
                         .scale(SPLASH_CONTENT_START + (1f - SPLASH_CONTENT_START) * appearance.value)
                         .padding(bottom = clipOnPadInset),
                 // Drop the bottom inset once the pad's own padding is in play. Scaffold otherwise

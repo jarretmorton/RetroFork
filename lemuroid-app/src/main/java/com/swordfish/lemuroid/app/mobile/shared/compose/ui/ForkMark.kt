@@ -9,9 +9,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
 import com.swordfish.lemuroid.R
 
-/** What the fork spans across the icon's screen, so it is the same size relative to its container. */
-private const val WIDTH_FRACTION = 0.44f
-
 /**
  * The fork from the app icon, drawn large.
  *
@@ -33,7 +30,7 @@ fun ForkMark(
     Image(
         painter = painterResource(id = R.drawable.ic_retrofork_fork),
         contentDescription = null,
-        modifier = modifier.fillMaxWidth(WIDTH_FRACTION),
+        modifier = modifier.fillMaxWidth(IconScreen.FORK_WIDTH_FRACTION),
         contentScale = ContentScale.FillWidth,
         alpha = alpha,
         colorFilter = ColorFilter.tint(IconScreen.markColour()),

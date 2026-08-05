@@ -1623,6 +1623,35 @@ deeper amber over the screen, never a lighter one. The dark theme had been tinti
 `onPrimaryContainer`, which is a pale amber in the dark theme: fine over the deep brown the
 background used to be, washed out over the light amber it is now.
 
+### The splash falls into its own screen
+
+Third attempt, and the first two failed for the same reason stated two different ways: the fade was
+never the *last* part of the motion. Attempt one accelerated it, which holds the splash opaque and
+then drops it all at once. Attempt two — reacting to "start the transition sooner" — gave the fade a
+**shorter duration than the growth**, so the splash was gone by 38% and the rest of the growth
+happened behind an already-invisible view. That is worse, not better, and it should have been
+obvious when it was written.
+
+**The design the human asked for:** the icon keeps growing until the fork moulded into its screen
+is about the size of the fork behind the library, then fades. It works because the icon's screen is
+painted the same amber the library is, so the dissolve happens between two things that already look
+alike — the screen you were looking at becomes the screen you are in.
+
+Three details it needs:
+
+- **The zoom is measured, not guessed.** Both forks are a known fraction of what contains them —
+  15.9 of the icon's 108 units, `FORK_WIDTH_FRACTION` of the library's width — so the scale is the
+  ratio of those two, taken off `iconView.width` at runtime because how large the system draws a
+  splash icon is the system's business and has changed between releases. Clamped to 1.5–6.
+- **It pivots on the screen, not the icon.** The screen is centred on y=42.5 of 108, above the
+  icon's own centre, so scaling about the default pivot would have sent it climbing off the top of
+  the display.
+- **`clipChildren = false`** on the splash view and the icon's parent. Without it a 3–4× zoom reads
+  as the drawable being cropped rather than as the icon coming closer.
+
+The library's entrance lost its fade and kept only its scale. Fading both at once would have shown
+the window background through the pair of them at the crossover.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

@@ -17,6 +17,14 @@ import androidx.compose.ui.graphics.Color
  * lit screen set into a dark body, so the two do not want to be the same brightness.
  */
 object IconScreen {
+    /**
+     * What the fork spans across the width it is drawn in.
+     *
+     * Shared with the splash handoff, which zooms the icon until the fork moulded into it is this
+     * size too — so the number has to be one number.
+     */
+    const val FORK_WIDTH_FRACTION = 0.44f
+
     private val LIGHT_TOP = Color(0xFFFFCB69)
     private val LIGHT_BOTTOM = Color(0xFFFCB24A)
     private val DARK_TOP = Color(0xFFC8902C)
