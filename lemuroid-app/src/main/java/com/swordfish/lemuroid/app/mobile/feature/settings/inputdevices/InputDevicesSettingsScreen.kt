@@ -4,6 +4,7 @@ import android.content.Context
 import android.content.Intent
 import android.view.InputDevice
 import android.view.KeyEvent
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Divider
@@ -19,6 +20,7 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.input.GamePadBindingActivity
 import com.swordfish.lemuroid.app.mobile.feature.input.GamePadShortcutBindingActivity
 import com.swordfish.lemuroid.app.shared.input.InputBindingUpdater
+import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.input.InputKey
 import com.swordfish.lemuroid.app.shared.input.ShortcutBindingUpdater
 import com.swordfish.lemuroid.app.shared.input.lemuroiddevice.getLemuroidInputDevice
@@ -40,17 +42,55 @@ fun InputDevicesSettingsScreen(
             .collectAsState(InputDevicesSettingsViewModel.State())
             .value
 
-    // Which pads count, then everything about each one that does: its screen inset, how it is
-    // wired, what each button does, and the reset that undoes all of it.
+    // The inset first and on its own: it describes the phone-and-pad pair rather than any one
+    // device, and it is the setting that changes what the rest of the app looks like.
     //
-    // One card per pad rather than settings scattered across several, which is what makes
-    // switching a pad off take its whole configuration off screen with it. They are global
-    // settings shown in a device's card — odd with two pads enabled, exactly right with one.
+    // Then one card per pad, each headed by its own switch. Everything below that switch is what
+    // the pad *does*, so turning it off collapses the card to the switch alone — a disabled pad
+    // has nothing worth configuring, and leaving its rows on screen invited edits that would do
+    // nothing.
     LemuroidSettingsPage(modifier = modifier.fillMaxSize()) {
-        EnabledDeviceCategory(state)
-        state.bindings.forEach { (device, bindings) ->
-            DeviceBindingCategory(device, bindings, viewModel)
+        ClipOnInsetCategory()
+
+        state.devices.forEach { deviceView ->
+            // `bindings` only ever holds enabled devices, so a missing entry *is* "switched off".
+            val enabled =
+                state.bindings.entries.firstOrNull {
+                    InputDeviceManager.computeEnabledGamePadPreference(it.key) == deviceView.key
+                }
+
+            DeviceCategory(deviceView, enabled?.key, enabled?.value, viewModel)
         }
+    }
+}
+
+@Composable
+private fun ClipOnInsetCategory() {
+    LemuroidCardSettingsGroup {
+        ClipOnInsetSetting()
+    }
+}
+
+@Composable
+private fun DeviceCategory(
+    deviceView: InputDevicesSettingsViewModel.DeviceView,
+    device: InputDevice?,
+    bindings: InputDevicesSettingsViewModel.BindingsView?,
+    viewModel: InputDevicesSettingsViewModel,
+) {
+    LemuroidCardSettingsGroup {
+        LemuroidSettingsSwitch(
+            state = booleanPreferenceState(key = deviceView.key, default = deviceView.enabledByDefault),
+            title = { Text(text = deviceView.name) },
+        )
+
+        if (device == null || bindings == null) {
+            return@LemuroidCardSettingsGroup
+        }
+
+        Divider(modifier = Modifier.padding(vertical = 8.dp))
+
+        DeviceBindingCategory(device, bindings, viewModel)
     }
 }
 
@@ -63,14 +103,7 @@ private fun DeviceBindingCategory(
     val context = LocalContext.current
     val customizableKeys = device.getLemuroidInputDevice().getCustomizableKeys()
 
-    LemuroidCardSettingsGroup(title = { Text(text = device.name) }) {
-        // How much screen this pad covers is a fact about this pad, so it belongs in its card
-        // rather than in a General group above — and it is the one setting here that changes what
-        // the rest of the app looks like, so it leads.
-        ClipOnInsetSetting()
-
-        Divider(modifier = Modifier.padding(vertical = 8.dp))
-
+    Column {
         // Swaps lead the assignments, as they do in the in-game screen. They answer "how is this
         // pad wired", and until that is settled no individual assignment below means much — the
         // rows underneath already show the swap folded in, so the two have to be read together.
@@ -128,19 +161,6 @@ private fun DeviceShortcutBinding(
             context.startActivity(intent)
         },
     )
-}
-
-/** No heading: a name and a switch say what this is, and a title only pushed the pads further down. */
-@Composable
-private fun EnabledDeviceCategory(state: InputDevicesSettingsViewModel.State) {
-    LemuroidCardSettingsGroup {
-        state.devices.forEach { device ->
-            LemuroidSettingsSwitch(
-                state = booleanPreferenceState(key = device.key, default = device.enabledByDefault),
-                title = { Text(text = device.name) },
-            )
-        }
-    }
 }
 
 /**

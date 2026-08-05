@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Sensors
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -163,30 +164,8 @@ fun GameMenuHomeScreen(
             )
         }
 
-        LemuroidSettingsMenuLink(
-            title = { Text(text = stringResource(id = R.string.game_menu_viewport)) },
-            icon = {
-                Icon(
-                    painterResource(R.drawable.ic_menu_settings),
-                    contentDescription = stringResource(id = R.string.game_menu_viewport),
-                )
-            },
-            onClick = { navController.navigateToRoute(GameMenuRoute.VIEWPORT) },
-        )
-
-        if (gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) {
-            LemuroidSettingsMenuLink(
-                title = { Text(text = stringResource(id = R.string.game_menu_settings)) },
-                icon = {
-                    Icon(
-                        painterResource(R.drawable.ic_menu_settings),
-                        contentDescription = stringResource(id = R.string.game_menu_settings),
-                    )
-                },
-                onClick = { navController.navigateToRoute(GameMenuRoute.OPTIONS) },
-            )
-        }
-
+        // Next to the controls it belongs with — it is an input setting, not a display one, and
+        // sitting under the core options had it reading as an afterthought.
         if (gameMenuRequest.allTiltConfigurations.isNotEmpty()) {
             val tiltConfigurationEntries =
                 gameMenuRequest.allTiltConfigurations
@@ -215,6 +194,31 @@ fun GameMenuHomeScreen(
                         )
                     }
                 },
+            )
+        }
+        LemuroidSettingsMenuLink(
+            title = { Text(text = stringResource(id = R.string.game_menu_viewport)) },
+            icon = {
+                // Not the settings cog: core options used the same one, so two adjacent rows were
+                // telling you nothing about which was which. Arrows read as "move this".
+                Icon(
+                    imageVector = Icons.Default.OpenInFull,
+                    contentDescription = stringResource(id = R.string.game_menu_viewport),
+                )
+            },
+            onClick = { navController.navigateToRoute(GameMenuRoute.VIEWPORT) },
+        )
+
+        if (gameMenuRequest.advancedCoreOptions.isNotEmpty() || gameMenuRequest.coreOptions.isNotEmpty()) {
+            LemuroidSettingsMenuLink(
+                title = { Text(text = stringResource(id = R.string.game_menu_settings)) },
+                icon = {
+                    Icon(
+                        painterResource(R.drawable.ic_menu_settings),
+                        contentDescription = stringResource(id = R.string.game_menu_settings),
+                    )
+                },
+                onClick = { navController.navigateToRoute(GameMenuRoute.OPTIONS) },
             )
         }
     }

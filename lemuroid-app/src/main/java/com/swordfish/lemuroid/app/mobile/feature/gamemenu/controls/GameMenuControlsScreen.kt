@@ -17,6 +17,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +36,8 @@ import com.swordfish.lemuroid.lib.input.remap.DeviceRemap
 import com.swordfish.lemuroid.lib.input.remap.GameRemapConfig
 import com.swordfish.lemuroid.lib.input.remap.RemapStore
 import com.swordfish.lemuroid.lib.input.remap.RemapTarget
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Per-game controls, edited from inside the game menu with the pad in hand.
@@ -113,6 +116,38 @@ fun GameMenuControlsScreen(
         persist(config.copy(devices = config.devices + (deviceKey to existing.copy(bindings = bindings))))
     }
 
+    // Outside the list, deliberately. It used to live inside the header item, and once Copy moved
+    // to the foot of the page that item was scrolled away — and therefore disposed — by the time
+    // the button was reachable, so the dialog often simply never appeared.
+    //
+    // The listing walks the configs tree, so it runs off the main thread and starts empty rather
+    // than blocking the frame that opens the dialog.
+    var copySources by remember { mutableStateOf(emptyList<RemapStore.ConfiguredGame>()) }
+
+    LaunchedEffect(showCopyPicker) {
+        if (showCopyPicker) {
+            copySources =
+                withContext(Dispatchers.IO) {
+                    // Excludes this game: copying a config onto itself is a no-op that looks like a bug.
+                    store.listConfigured()
+                        .filterNot { it.systemId == systemId && it.gameFileName == gameFileName }
+                }
+        }
+    }
+
+    if (showCopyPicker) {
+        CopyFromDialog(
+            sources = copySources,
+            onDismiss = { showCopyPicker = false },
+            onPick = { source ->
+                showCopyPicker = false
+                if (store.copy(source.systemId, source.gameFileName, systemId, gameFileName)) {
+                    config = store.load(systemId, gameFileName) ?: GameRemapConfig()
+                }
+            },
+        )
+    }
+
     // One LazyColumn for the whole screen. The header and the swaps used to sit in a fixed Column
     // above it, so once the swaps were added there was more content than height and the top of the
     // page could not be reached.
@@ -145,26 +180,6 @@ fun GameMenuControlsScreen(
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
-                )
-            }
-
-            if (showCopyPicker) {
-                // Excludes this game: copying a config onto itself is a no-op that looks like a bug.
-                val sources =
-                    remember {
-                        store.listConfigured()
-                            .filterNot { it.systemId == systemId && it.gameFileName == gameFileName }
-                    }
-
-                CopyFromDialog(
-                    sources = sources,
-                    onDismiss = { showCopyPicker = false },
-                    onPick = { source ->
-                        showCopyPicker = false
-                        if (store.copy(source.systemId, source.gameFileName, systemId, gameFileName)) {
-                            config = store.load(systemId, gameFileName) ?: GameRemapConfig()
-                        }
-                    },
                 )
             }
         }

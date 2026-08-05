@@ -49,6 +49,7 @@
     <string name="settings_description_immersive_mode">Dynamically colors the background based on game visuals</string>
 
     <string name="settings_title_gamepad_settings">External devices</string>
+    <string name="settings_title_rumble_and_tilt">Rumble and tilt</string>
     <string name="settings_description_gamepad_settings">Configure external gamepads and keyboards</string>
 
     <string name="settings_retropad_button_name">RetroPad %1$s</string>
@@ -152,7 +153,7 @@
     <string name="game_menu_controls_swap_r">Swap R1 and R2</string>
     <string name="game_menu_controls_reset">Reset to defaults</string>
     <string name="game_menu_controls_cancel">Cancel</string>
-    <string name="game_menu_controls_copy">Copy from other game</string>
+    <string name="game_menu_controls_copy">Copy from game</string>
     <string name="game_menu_controls_copy_empty">No other game has a saved control config yet.</string>
     <string name="game_menu_controls_press_a_button">Press a button…</string>
     <string name="game_menu_controls_unassigned">—</string>

@@ -3,9 +3,13 @@ package com.swordfish.lemuroid.app.mobile.feature.settings.general
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.compose.foundation.layout.Column
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -20,6 +24,7 @@ import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
 import com.swordfish.lemuroid.app.mobile.feature.main.navigateToRoute
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LauncherIcon
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ThemeMode
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.clipOnPadPadding
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberDynamicColour
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberThemeMode
 import com.swordfish.lemuroid.app.shared.library.LibraryIndexScheduler
@@ -140,7 +145,64 @@ private fun InputSettings(navController: NavController) {
             // can, which would trap the shared navigation host it sits in.
             onClick = { context.startActivity(Intent(context, ControllerProbeActivity::class.java)) },
         )
+
+        // Last in the section, and a dialog rather than a page. These three were buried in
+        // Advanced settings, which is where things go when nobody has decided where they belong —
+        // they are input settings, so they belong under Input. Small enough that a whole screen
+        // would be mostly empty.
+        val rumbleAndTiltShown = remember { mutableStateOf(false) }
+
+        LemuroidSettingsMenuLink(
+            title = { Text(text = stringResource(id = R.string.settings_title_rumble_and_tilt)) },
+            onClick = { rumbleAndTiltShown.value = true },
+        )
+
+        if (rumbleAndTiltShown.value) {
+            RumbleAndTiltDialog(onDismiss = { rumbleAndTiltShown.value = false })
+        }
     }
+}
+
+@Composable
+private fun RumbleAndTiltDialog(onDismiss: () -> Unit) {
+    val rumbleEnabled = booleanPreferenceState(R.string.pref_key_enable_rumble, false)
+
+    AlertDialog(
+        modifier = Modifier.clipOnPadPadding(),
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(id = R.string.settings_title_rumble_and_tilt)) },
+        text = {
+            Column {
+                LemuroidSettingsSwitch(
+                    state = rumbleEnabled,
+                    title = { Text(text = stringResource(id = R.string.settings_title_enable_rumble)) },
+                )
+                LemuroidSettingsSwitch(
+                    enabled = rumbleEnabled.value,
+                    state = booleanPreferenceState(R.string.pref_key_enable_device_rumble, false),
+                    title = { Text(text = stringResource(id = R.string.settings_title_enable_device_rumble)) },
+                    subtitle = {
+                        Text(text = stringResource(id = R.string.settings_description_enable_device_rumble))
+                    },
+                )
+                LemuroidSettingsSlider(
+                    state =
+                        intPreferenceState(
+                            key = stringResource(id = R.string.pref_key_tilt_sensitivity_index),
+                            default = 6,
+                        ),
+                    steps = 10,
+                    valueRange = 0f..10f,
+                    title = { Text(text = stringResource(R.string.settings_title_tilt_sensitivity)) },
+                )
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(id = R.string.ok))
+            }
+        },
+    )
 }
 
 /** Everything that changes how the app or the picture looks. Autosave lives with the saves. */

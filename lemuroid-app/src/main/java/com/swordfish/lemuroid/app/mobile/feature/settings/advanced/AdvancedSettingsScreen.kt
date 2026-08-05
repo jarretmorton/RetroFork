@@ -20,11 +20,9 @@ import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGro
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsPage
-import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSlider
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
 import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.app.utils.android.settings.indexPreferenceState
-import com.swordfish.lemuroid.app.utils.android.settings.intPreferenceState
 
 @Composable
 fun AdvancedSettingsScreen(
@@ -44,39 +42,7 @@ fun AdvancedSettingsScreen(
             return@LemuroidSettingsPage
         }
 
-        InputSettings()
         GeneralSettings(uiState.cache, viewModel, navController)
-    }
-}
-
-@Composable
-private fun InputSettings() {
-    LemuroidCardSettingsGroup(
-        title = { Text(text = stringResource(id = R.string.settings_category_input)) },
-    ) {
-        val rumbleEnabled = booleanPreferenceState(R.string.pref_key_enable_rumble, false)
-        LemuroidSettingsSwitch(
-            state = rumbleEnabled,
-            title = { Text(text = stringResource(id = R.string.settings_title_enable_rumble)) },
-            subtitle = { Text(text = stringResource(id = R.string.settings_description_enable_rumble)) },
-        )
-        LemuroidSettingsSwitch(
-            enabled = rumbleEnabled.value,
-            state = booleanPreferenceState(R.string.pref_key_enable_device_rumble, false),
-            title = { Text(text = stringResource(id = R.string.settings_title_enable_device_rumble)) },
-            subtitle = { Text(text = stringResource(id = R.string.settings_description_enable_device_rumble)) },
-        )
-        LemuroidSettingsSlider(
-            state =
-                intPreferenceState(
-                    key = stringResource(id = R.string.pref_key_tilt_sensitivity_index),
-                    default = 6,
-                ),
-            steps = 10,
-            valueRange = 0f..10f,
-            enabled = true,
-            title = { Text(text = stringResource(R.string.settings_title_tilt_sensitivity)) },
-        )
     }
 }
 

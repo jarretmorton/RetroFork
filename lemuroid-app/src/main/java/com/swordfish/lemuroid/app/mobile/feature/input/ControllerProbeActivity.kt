@@ -389,7 +389,13 @@ private fun ProbeScreen(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Button(onClick = onShare) {
+            // Close carries the filled emphasis, not Share. This screen swallows every hardware
+            // key it can, so Close is the only way out of it — the one button a stranger to the
+            // screen has to be able to find without reading the others.
+            Button(onClick = onClose) {
+                Text(text = stringResource(id = R.string.probe_close))
+            }
+            OutlinedButton(onClick = onShare) {
                 Text(text = stringResource(id = R.string.probe_share))
             }
             OutlinedButton(onClick = onSave) {
@@ -397,9 +403,6 @@ private fun ProbeScreen(
             }
             OutlinedButton(onClick = onClear) {
                 Text(text = stringResource(id = R.string.probe_clear))
-            }
-            OutlinedButton(onClick = onClose) {
-                Text(text = stringResource(id = R.string.probe_close))
             }
         }
     }

@@ -2048,6 +2048,37 @@ settings hides its inset control, while the inset itself keeps applying — it k
 clip-on pad is physically *attached*, not whether it is enabled. Switching the pad back on is the
 way out of that, but it is a corner worth knowing about.
 
+### The copy picker that sometimes never appeared
+
+**Reported 2026-08-05 as "this button takes a long time to load / sometimes doesn't load", and it
+was a bug I had introduced two rounds earlier.** `CopyFromDialog` was composed inside the header
+`item {}` of the controls list. Moving Reset and Copy to the foot of that list meant the header was
+scrolled off — and therefore **disposed** — by the time the button was reachable, so setting
+`showCopyPicker` had nothing composed to react to it. Intermittent because it depended entirely on
+whether the header happened to still be within the LazyColumn's retained window.
+
+Now composed as a sibling of the list, where nothing can recycle it. The listing walks the configs
+tree, so it also moved off the main thread — that was the "takes a long time" half.
+
+**Worth generalising: a dialog belongs outside the lazy list, always.** A `LazyColumn` item is not
+a stable place to hang anything whose lifetime is longer than its own visibility.
+
+### Smaller notes from the same round
+
+- **Inset back to its own card at the top**, and each pad's card is now headed by its own enable
+  switch, with everything below it collapsing when the switch is off. A disabled pad has nothing
+  worth configuring, and leaving its rows on screen invited edits that would do nothing.
+- **The probe's filled button is Close, not Share.** That screen swallows every hardware key it
+  can, so Close is the only way out of it — the one control a stranger to the screen has to be able
+  to find without reading the others first.
+- **Tilt moved next to the controls entry** in the game menu. It is an input setting, and sitting
+  under the core options had it reading as an afterthought.
+- **The viewport row lost the settings cog**, which core options also used — two adjacent rows with
+  one icon told you nothing about which was which. `OpenInFull`'s arrows read as "move this".
+- **Rumble, device rumble and tilt sensitivity left Advanced settings** for a "Rumble and tilt"
+  dialog at the foot of the Input section. Advanced is where things go when nobody has decided
+  where they belong; these are input settings, and three rows do not need a page of their own.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.
