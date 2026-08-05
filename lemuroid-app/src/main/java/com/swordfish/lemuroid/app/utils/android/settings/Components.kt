@@ -1,9 +1,11 @@
 package com.swordfish.lemuroid.app.utils.android.settings
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -23,6 +25,7 @@ import com.alorma.compose.settings.storage.base.SettingValueState
 import com.alorma.compose.settings.ui.SettingsMenuLink
 import com.alorma.compose.settings.ui.SettingsSlider
 import com.alorma.compose.settings.ui.SettingsSwitch
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.IconScreen
 import kotlin.math.roundToInt
 
 @Composable
@@ -30,15 +33,25 @@ fun LemuroidSettingsPage(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(
+    // The library's amber, so settings is the same screen rather than somewhere else. The Box
+    // carries it instead of the Column because a short page would otherwise paint only as far as
+    // its content reached, leaving the theme's surface below it.
+    Box(
         modifier =
             modifier
-                .fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(top = 16.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+                .fillMaxSize()
+                .background(IconScreen.brush()),
     ) {
-        content()
+        Column(
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(top = 16.dp, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            content()
+        }
     }
 }
 
@@ -109,19 +122,20 @@ fun LemuroidCardSettingsGroup(
     title: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Surface {
-        Column(
-            modifier =
-                modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp),
-        ) {
-            OutlinedCard {
-                if (title != null) {
-                    SettingsGroupTitleSmall(title)
-                }
-                content()
-            }
+    // Title above the card, not inside it — the same shape as a library shelf, where the heading
+    // labels the row from outside rather than sitting in a box with it. No Surface either: it
+    // painted the theme's own colour over the amber this page is now drawn on.
+    Column(
+        modifier =
+            modifier
+                .fillMaxWidth()
+                .padding(start = 16.dp, end = 16.dp),
+    ) {
+        if (title != null) {
+            SettingsGroupTitle(title)
+        }
+        OutlinedCard {
+            content()
         }
     }
 }
@@ -170,6 +184,31 @@ private fun SettingsGroupTitleSmall(title: @Composable () -> Unit) {
     ) {
         val primary = MaterialTheme.colorScheme.primary
         val titleStyle = MaterialTheme.typography.labelLarge.copy(color = primary)
+        ProvideTextStyle(value = titleStyle) { title() }
+    }
+}
+
+/**
+ * A card's heading, written on the amber above it.
+ *
+ * Same style and same near-black as the library's shelf titles, because they are the same thing:
+ * a word naming what is under it. `primary` was right when this sat inside a surface-coloured
+ * card and is a washed-out amber on amber.
+ */
+@Composable
+private fun SettingsGroupTitle(title: @Composable () -> Unit) {
+    Box(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .wrapContentHeight()
+                // Flush with the card below it, which puts it 16dp from the screen edge — exactly
+                // where the library's shelf headings sit, so the two pages share one left margin.
+                .padding(bottom = 8.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        val titleStyle =
+            MaterialTheme.typography.labelLarge.copy(color = IconScreen.onScreenColour())
         ProvideTextStyle(value = titleStyle) { title() }
     }
 }

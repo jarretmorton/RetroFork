@@ -2088,12 +2088,99 @@ a stable place to hang anything whose lifetime is longer than its own visibility
 it squarely across the middle of the fork drawn behind the screen — the two overlapped and read as
 one muddled thing, while the empty library's button sat clear at the top.
 
-`LemuroidEmptyView` now aligns to the top, offset by `16.dp + (40.dp - 24.dp) / 2` — the list's top
+`LemuroidEmptyView` now aligns to the top, offset by `16.dp + (40.dp - 20.dp) / 2` — the list's top
 padding plus half a button's height, less half a line of text, so the words line up with the
 button by their middles rather than their tops. Written as that sum rather than as `24.dp` so it
 still lines up if the list padding changes.
 
 No button around it: there is nothing to press there, and a ring would promise otherwise.
+
+### The empty text now matches the button it stands in for
+
+**Reported 2026-08-05 on an annotated screenshot, a round after the alignment above.** Position was
+right; everything else about the words was not. They were the theme's default body text — a size
+and a colour the button beside them never used — and on the dark theme that default went pale over
+amber while the button's own label stayed dark.
+
+`LemuroidEmptyView` now takes both from the button: `labelLarge`, and `IconScreen.onScreenColour()`,
+which is a fixed near-black in both themes because both backgrounds are amber. The offset arithmetic
+moved with it — `labelLarge` has a 20dp line, not the 24dp assumed a round earlier, so the constant
+is now `16.dp + (40.dp - 20.dp) / 2` and the two line up exactly rather than nearly.
+
+Lesson, small but repeated: "match that" means match the *style*, not eyeball the result. Copying a
+position while leaving the type and the colour to the theme is how something ends up right in one
+theme and wrong in the other.
+
+### Sentence case, everywhere
+
+**Reported 2026-08-05.** The app mixed Title Case and sentence case at random — "Manual Sync" next
+to "Cloud saves", "Select ROM Directory" next to "Select ROMs directory". Upstream Lemuroid was
+inconsistent about it and every string added since had guessed.
+
+Swept all four English `values/strings.xml` files (app, free ext, touchinput, shared) to sentence
+case: first word capitalised, everything after it lower unless it is an acronym (ROM, BIOS, HD, LCD,
+CRT, JIT, DS) or a proper noun (OneDrive, melonDS, RetroFork, DualShock, RetroPad, Pak). Mid-sentence
+offenders went too — "Back up and Sync your saves", "This Core is not supported", "Check that All
+Files access is granted".
+
+No hardcoded UI strings exist in Kotlin to sweep — checked; the only string literal in a `Text` is a
+clipboard label. Translations were left alone: they are other languages' conventions, not this one's.
+
+### The selected tab stopped changing colour
+
+**Reported 2026-08-05.** The bottom bar's selected item took `primary` for its glyph, so selection
+changed two things at once — the well behind the icon *and* the icon's hue. Against amber the tinted
+glyph read as a different control rather than the same one, lit.
+
+Both `selectedIconColor` and `unselectedIconColor` are now `onSurfaceVariant`. The only thing
+selection changes is the glyph's fill — outline to solid — which is the distinction the icons were
+drawn to carry in the first place.
+
+### Settings became the same screen as the library
+
+**Reported 2026-08-05 with an annotated screenshot marking the card border and the title
+separately.** Settings was still a stock Material page: theme `surface` behind it, and each group's
+heading inside the card it headed. The library is amber with its shelf titles floating above the
+cards. Two pages, two languages.
+
+`LemuroidSettingsPage` now paints `IconScreen.brush()` — on the `Box`, not the scrolling `Column`,
+because a short page would otherwise paint only as far as its content reached and leave the theme's
+surface showing below it. `LemuroidCardSettingsGroup` dropped its `Surface` (which was painting the
+theme's colour back over the amber) and moved the title above the `OutlinedCard`, styled
+`labelLarge` in `IconScreen.onScreenColour()` and flush with the card's left edge — which is 16dp
+from the screen, exactly where the library's shelf headings sit.
+
+`LemuroidSettingsGroup` and `SettingsGroupTitleSmall` were left as they were. They are used only by
+the in-game core-options screen, which is a sheet over a game and not this page.
+
+### The clip-on inset became testable without the clip-on
+
+**Reported 2026-08-05.** The inset could only be judged while the pad was attached, which is the
+one situation where the bottom of the screen is awkward to reach — you had to drag a slider under
+the controller that was the reason for the slider.
+
+Split into two numbers. The **preset** is a preference, default 300, and is what a pad is worth.
+The **live** value is what is reserved at this moment; it is a plain process-global, free to be
+dragged anywhere. The hardware overrules the live value at exactly two moments — a pad appears and
+it becomes the preset, a pad leaves (or was never there when the process started) and it becomes
+zero. Between those, the slider owns it, and where it is let go is written back as the preset.
+
+Two things this got right by construction:
+
+- **Only transitions move it.** The first version keyed a `LaunchedEffect` on attachment, which
+  re-fires whenever the composable is disposed and recreated — navigating between screens would
+  have silently reset whatever was being tested. The arbiter compares against its own last-known
+  attachment instead, so unrelated device events and recompositions do nothing.
+- **A global, not a preference.** A preference would be visible to the game process too, and the
+  two processes disagree about the hardware whenever one is backgrounded — they would have taken
+  turns resetting each other. Each process resolving its own from the pad it can see is simpler
+  and right: in-game with a pad attached it still resolves to the preset, which is the only case
+  that matters there.
+
+The ceiling is now half the screen, to the nearest 10dp, rather than a hardcoded 320 — reserving
+more than half would leave the picture smaller than the pad hiding it. Computed from the screen's
+*long* edge so it does not halve itself when settings is read in landscape, where the inset does
+not apply anyway.
 
 ## Backlog — raised by the human, not yet scheduled
 

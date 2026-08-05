@@ -85,8 +85,14 @@ fun MainNavigationBar(
                 // face rather than as two labelled tabs.
                 label = null,
                 selected = isSelected,
+                // Selected and unselected share one colour, so the only thing that changes is
+                // whether the glyph is filled. A face button does not light up when you press it;
+                // it is the same moulding either way, and the D-pad's solid centre says plainly
+                // enough which of the two you are on.
                 colors =
                     NavigationBarItemDefaults.colors(
+                        selectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
                         indicatorColor = Color.Transparent,
                     ),
                 onClick = {

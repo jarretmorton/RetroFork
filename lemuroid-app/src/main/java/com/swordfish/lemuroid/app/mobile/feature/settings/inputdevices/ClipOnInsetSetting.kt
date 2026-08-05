@@ -26,7 +26,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ClipOnPadInset
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInsetSetting
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInsetLive
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInsetMax
 import kotlin.math.roundToInt
 
 /**
@@ -41,14 +42,20 @@ import kotlin.math.roundToInt
  * slider in a list row that takes no focus, so a D-pad could never reach it — and the point of
  * this setting is a controller that makes touching the bottom of the screen awkward. The row owns
  * the focus and handles left/right itself, so it works the same by thumb or by pad.
+ *
+ * Drags the *live* inset, which is why it is worth dragging with nothing clipped on: the screen
+ * behind it moves as it moves. Where it is let go is remembered, and is what the pad will be worth
+ * the next time one appears — but a pad appearing or leaving, or the app starting without one,
+ * overrules whatever was left here.
  */
 @Composable
 fun ClipOnInsetSetting() {
-    var value by rememberClipOnPadInsetSetting()
+    var value by rememberClipOnPadInsetLive()
+    val maxDp = rememberClipOnPadInsetMax()
     var focused by remember { mutableStateOf(false) }
 
     fun nudge(deltaDp: Int) {
-        value = ClipOnPadInset.snap(value + deltaDp)
+        value = ClipOnPadInset.snap(value + deltaDp, maxDp)
     }
 
     Column(
@@ -96,9 +103,9 @@ fun ClipOnInsetSetting() {
             value = value.toFloat(),
             // Snap rather than truncate: `toInt()` on a stop of 247.99998 gives 247, and the float
             // error differs by drag direction, so the same thumb position produced two values.
-            onValueChange = { value = ClipOnPadInset.snap(it.roundToInt()) },
-            valueRange = 0f..ClipOnPadInset.MAX_DP.toFloat(),
-            steps = ClipOnPadInset.SLIDER_STEPS,
+            onValueChange = { value = ClipOnPadInset.snap(it.roundToInt(), maxDp) },
+            valueRange = 0f..maxDp.toFloat(),
+            steps = ClipOnPadInset.sliderSteps(maxDp),
         )
     }
 }

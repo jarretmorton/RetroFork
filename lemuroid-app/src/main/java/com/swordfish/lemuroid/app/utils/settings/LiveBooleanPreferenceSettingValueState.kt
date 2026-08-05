@@ -20,7 +20,7 @@ import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
  * tapped. It is wrong for one that a Reset button can clear: the preference went to false and the
  * switch stayed on, because nothing told it to look again.
  *
- * The same trap, and the same fix, as `rememberClipOnPadInsetSetting` — the third time a stale
+ * The same trap, and the same fix, as the clip-on inset's own state — the third time a stale
  * cached preference has been mistaken for a write that did not happen.
  */
 @Composable

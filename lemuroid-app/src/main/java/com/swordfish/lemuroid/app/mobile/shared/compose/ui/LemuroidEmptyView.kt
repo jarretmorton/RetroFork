@@ -3,6 +3,7 @@ package com.swordfish.lemuroid.app.mobile.shared.compose.ui
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -13,12 +14,13 @@ import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
 
 /**
- * Where the library puts "Select ROM Directory": 16dp of list padding plus half a button's height,
- * less half a line of text to line the two up by their middles rather than their tops.
+ * Where the library puts its "Select ROM directory" button: 16dp of list padding plus half a
+ * button's height, less half a line of `labelLarge` — the style a button's label uses, so the two
+ * line up by their middles and the arithmetic is exact rather than approximate.
  *
  * Written as the sum it is, so it still lines up if the list padding is ever changed.
  */
-private val EMPTY_TEXT_TOP = 16.dp + (40.dp - 24.dp) / 2
+private val EMPTY_TEXT_TOP = 16.dp + (40.dp - 20.dp) / 2
 
 /**
  * Just the words, at the top of the screen rather than the middle of it.
@@ -41,6 +43,11 @@ fun LemuroidEmptyView(
         Text(
             text = text,
             textAlign = TextAlign.Center,
+            // The button's own style and colour, not the theme's. `onScreenColour` is a fixed
+            // near-black in both themes, which is what the amber needs — the default text colour
+            // follows the theme and went pale on the dark one, where the button did not.
+            style = MaterialTheme.typography.labelLarge,
+            color = IconScreen.onScreenColour(),
             modifier = Modifier.padding(top = EMPTY_TEXT_TOP, start = 16.dp, end = 16.dp),
         )
     }

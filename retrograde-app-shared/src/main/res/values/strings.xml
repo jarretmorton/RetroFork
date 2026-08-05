@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="local_storage">Local Storage</string>
+    <string name="local_storage">Local storage</string>
 
     <string name="controller_arcade_4">Default (4 buttons)</string>
     <string name="controller_arcade_6">Default (6 buttons)</string>
@@ -15,8 +15,8 @@
     <string name="controller_portrait">Portrait</string>
 
     <string name="controller_dos_auto">Auto</string>
-    <string name="controller_dos_mouse_left">Mouse with Left Stick</string>
-    <string name="controller_dos_mouse_right">Mouse with Right Stick</string>
+    <string name="controller_dos_mouse_left">Mouse with left stick</string>
+    <string name="controller_dos_mouse_right">Mouse with right stick</string>
 
     <!-- Core settings titles -->
     <string name="setting_stella_filter">TV effect</string>
@@ -70,15 +70,15 @@
     <!-- Core settings values. Duplicated here to ease the translation process. -->
     <string name="value_gambatte_mix_frames_disabled">Disabled</string>
     <string name="value_gambatte_mix_frames_mix">Simple</string>
-    <string name="value_gambatte_mix_frames_lcd_ghosting">LCD Ghosting (Accurate)</string>
-    <string name="value_gambatte_mix_frames_lcd_ghosting_fast">LCD Ghosting (Fast)</string>
+    <string name="value_gambatte_mix_frames_lcd_ghosting">LCD ghosting (accurate)</string>
+    <string name="value_gambatte_mix_frames_lcd_ghosting_fast">LCD ghosting (fast)</string>
     <string name="value_gambatte_gbc_color_correction_always">Enabled</string>
     <string name="value_gambatte_gbc_color_correction_disabled">Disabled</string>
 
     <string name="value_mgba_interframe_blending_off">Disabled</string>
     <string name="value_mgba_interframe_blending_mix">Simple</string>
-    <string name="value_mgba_interframe_blending_lcd_ghosting">LCD Ghosting (Accurate)</string>
-    <string name="value_mgba_interframe_blending_lcd_ghosting_fast">LCD Ghosting (Fast)</string>
+    <string name="value_mgba_interframe_blending_lcd_ghosting">LCD ghosting (accurate)</string>
+    <string name="value_mgba_interframe_blending_lcd_ghosting_fast">LCD ghosting (fast)</string>
 
     <string name="value_mgba_frameskip_disabled">Disabled</string>
     <string name="value_mgba_frameskip_auto">Auto</string>
@@ -108,7 +108,7 @@
     <string name="value_mupen64plus_cpucore_cachedinterpreter">Cached interpreter</string>
 
     <string name="value_mupen64plus_bilinearmode_standard">Standard</string>
-    <string name="value_mupen64plus_bilinearmode_3point">3-Point</string>
+    <string name="value_mupen64plus_bilinearmode_3point">3-point</string>
 
     <string name="value_mupen64plus_mupen64plus_pak1_memory">Memory</string>
     <string name="value_mupen64plus_mupen64plus_pak1_rumble">Rumble</string>
@@ -119,8 +119,8 @@
 
     <string name="value_melonds_screen_layout_topbottom">Top - Bottom</string>
     <string name="value_melonds_screen_layout_leftright">Left - Right</string>
-    <string name="value_melonds_screen_layout_hybridtop">Hybrid Top</string>
-    <string name="value_melonds_screen_layout_hybridbottom">Hybrid Bottom</string>
+    <string name="value_melonds_screen_layout_hybridtop">Hybrid top</string>
+    <string name="value_melonds_screen_layout_hybridbottom">Hybrid bottom</string>
     <string name="value_melonds_mic_input_microphone">Real microphone</string>
     <string name="value_melonds_mic_input_blow">Simulate blow sounds</string>
 
