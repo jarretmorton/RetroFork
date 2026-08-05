@@ -192,6 +192,8 @@ private fun RumbleAndTiltDialog(onDismiss: () -> Unit) {
                             default = 6,
                         ),
                     steps = 10,
+                    // No default on this parameter, unlike the switches above it.
+                    enabled = true,
                     valueRange = 0f..10f,
                     title = { Text(text = stringResource(R.string.settings_title_tilt_sensitivity)) },
                 )
