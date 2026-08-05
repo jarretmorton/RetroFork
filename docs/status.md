@@ -1908,6 +1908,39 @@ hat presenting as an axis does not get captured as a trigger.
 a second path is a value no amount of correct remapping logic can govern. The remap resolves; the
 other path just does not ask.
 
+### Two screens disagreed about whether L2 exists
+
+**Reported 2026-08-05, with screenshots showing the in-game controls screen offering L2 and R2
+while the device-wide page did not.** The previous note here was wrong to treat that as
+justifiable: it explained *why* the device page hid them without noticing that the other screen
+does not, and inconsistency between two screens editing the same thing is the defect.
+
+`getCustomizableKeys()` dropped any key the pad reports through `AXES_MAP`, on the grounds that
+you cannot press an axis to assign it. The in-game screen lists every `RemapTarget` regardless of
+hardware, so a button that was rebindable per game vanished from the page that sets the default.
+The filter is gone.
+
+What is genuinely limited, on **both** screens equally, is using the trigger *as the source* of a
+binding: `GamePadBindingActivity` has no `dispatchGenericMotionEvent`, so pressing an analog
+trigger while it waits for a key produces nothing. Assigning some other button to `RETRO_L2` works
+fine, which is the direction that matters.
+
+### The D-pad stopped a row short of its title
+
+**Reported 2026-08-05 with a matched pair of screenshots — one after scrolling up on the D-pad
+showing only cover art, one after the same move with a finger showing the heading.** That pair is
+what identified it: two different scroll mechanisms, two different resting positions, so the fling
+snapping was never involved.
+
+Focus-driven scrolling brings the *focused card* into view, and a card's bounds stop at the card.
+Arriving at a row from below therefore parked its title just above the fold. `HomeRow` now holds a
+`BringIntoViewRequester` and asks for the whole row whenever anything inside it takes focus, so
+the title travels with the cards.
+
+Third time focus-driven scrolling has behaved differently from dragging on this screen — the
+earlier one ate the row's content padding. Worth assuming, next time a scroll looks wrong, that
+the answer depends on *which* mechanism scrolled it.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

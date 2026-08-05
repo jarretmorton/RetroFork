@@ -19,6 +19,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ElevatedCard
 import androidx.compose.material3.MaterialTheme
@@ -26,8 +28,12 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.focusGroup
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -40,6 +46,7 @@ import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberEdgeSnapFling
 import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
 import com.swordfish.lemuroid.common.displayDetailsSettingsScreen
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import kotlinx.coroutines.launch
 
 @Composable
 fun HomeScreen(
@@ -241,7 +248,21 @@ private fun HomeRow(
         return
     }
 
-    Column(modifier = Modifier.fillMaxWidth()) {
+    // D-pad navigation scrolls the *focused card* into view, and a card's bounds stop at the card —
+    // so arriving at a row from below parked its title just above the fold, which is why a flick
+    // with a finger showed the heading and the same move on the pad did not. Asking for the whole
+    // row instead brings the title along with the cards.
+    val bringRowIntoView = remember { BringIntoViewRequester() }
+    val scope = rememberCoroutineScope()
+
+    Column(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .bringIntoViewRequester(bringRowIntoView)
+                .focusGroup()
+                .onFocusChanged { if (it.hasFocus) scope.launch { bringRowIntoView.bringIntoView() } },
+    ) {
         // Near-black in both themes, because both backgrounds are now light amber. This was
         // onPrimaryContainer, which is a *pale* amber in the dark theme — fine over the deep brown
         // the background used to be there, washed out over the light amber it is now.

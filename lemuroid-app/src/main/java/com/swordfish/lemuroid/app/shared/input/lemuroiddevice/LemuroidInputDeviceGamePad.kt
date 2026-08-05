@@ -7,7 +7,6 @@ import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.input.InputKey
 import com.swordfish.lemuroid.app.shared.input.RetroKey
 import com.swordfish.lemuroid.app.shared.input.inputKeysOf
-import com.swordfish.lemuroid.app.shared.input.inputclass.getInputClass
 import com.swordfish.lemuroid.app.shared.input.retroKeysOf
 import com.swordfish.lemuroid.app.shared.input.supportsAllKeys
 import com.swordfish.lemuroid.app.shared.settings.GameShortcutType
@@ -65,21 +64,21 @@ class LemuroidInputDeviceGamePad(private val device: InputDevice) : LemuroidInpu
         ).all { it }
     }
 
-    override fun getCustomizableKeys(): List<RetroKey> {
-        val deviceAxis =
-            device.motionRanges
-                .map { it.axis }
-                .toSet()
-
-        val keysMappedToAxis =
-            device.getInputClass().getAxesMap()
-                .filter { it.key in deviceAxis }
-                .map { it.value }
-                .toSet()
-
-        return CUSTOMIZABLE_KEYS
-            .filter { it.keyCode !in keysMappedToAxis }
-    }
+    /**
+     * Every key, including the ones this pad delivers as axes.
+     *
+     * Upstream hid any key the device reports through `AXES_MAP` — L2 and R2 on a pad with analog
+     * triggers — reasoning that you cannot press an axis to assign it. True, but it made the two
+     * remap screens disagree about whether L2 exists at all: the in-game controls screen lists
+     * every `RemapTarget` regardless of the hardware, so a button you could rebind per game
+     * vanished from the device-wide page.
+     *
+     * The useful direction works either way: assigning some *other* button to `RETRO_L2` is an
+     * ordinary key capture. What still does not work is pressing the trigger itself as the source,
+     * because `GamePadBindingActivity` listens for key events only — the same limitation the
+     * in-game screen has, so at least the two are now honest about it together.
+     */
+    override fun getCustomizableKeys(): List<RetroKey> = CUSTOMIZABLE_KEYS
 
     companion object {
         private val MINIMAL_SUPPORTED_KEYS =
