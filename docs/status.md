@@ -1878,6 +1878,36 @@ in-game controls screen, where the swaps also sit above the assignable targets. 
 argument is that these four answer "how is this pad wired", which has to be settled before any
 individual button assignment means anything.
 
+### Triggers were the one input no remap could reach
+
+**Reported 2026-08-05: "when I toggle the L1/L2 swap globally, L1 and L2 both do the same thing."**
+Correct, and the cause explains the other half of the same report — that L2 and R2 are missing from
+the per-device button list.
+
+On this pad the triggers are **axes, not buttons**. `InputClassGamePad.AXES_MAP` turns
+`AXIS_LTRIGGER`/`AXIS_BRAKE` into `KEYCODE_BUTTON_L2` and the right-hand pair into
+`KEYCODE_BUTTON_R2` — but `initializeVirtualGamePadMotionsFlow` sent the result **straight to the
+emulator** with `sendKeyEvent`, bypassing `remapSession.targetFor`, the device bindings and
+`GlobalRemap` alike. So the swap rewired L1 → `RETRO_L2` and left the physical L2 still sending
+`RETRO_L2`. Both buttons, one result. Exactly as reported.
+
+Fixed by routing that flow through a shared `sendGamePadKey`, which applies per-game remap, then
+device binding, then the key code as it arrived — the same order the key-event path uses. Kept
+separate from that path rather than merged into it, because a trigger cannot be half of a shortcut
+chord: it never enters `pressedKeys`.
+
+**Why L2/R2 are absent from the button list is the same fact, and is not fixed.**
+`getCustomizableKeys()` deliberately drops any key the device reports as an axis, because the
+assign-by-pressing screen (`GamePadBindingActivity`) only listens for key events — it has no
+`dispatchGenericMotionEvent` at all. Listing the rows without teaching that screen to capture
+motion would give a row that opens a dialog nothing can satisfy. Making triggers assignable is a
+separate change: motion capture in the binding activity, plus a threshold, plus care that a D-pad
+hat presenting as an axis does not get captured as a trigger.
+
+**Lesson, and it is the third time this shape has appeared:** a value that reaches the emulator by
+a second path is a value no amount of correct remapping logic can govern. The remap resolves; the
+other path just does not ask.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

@@ -19,6 +19,7 @@ import com.swordfish.lemuroid.app.shared.settings.GameShortcutType
 import com.swordfish.lemuroid.common.coroutines.launchOnState
 import com.swordfish.lemuroid.common.coroutines.safeCollect
 import com.swordfish.lemuroid.common.kotlin.NTuple2
+import com.swordfish.lemuroid.common.kotlin.NTuple3
 import com.swordfish.lemuroid.common.kotlin.NTuple4
 import com.swordfish.lemuroid.common.kotlin.filterNotNullValues
 import com.swordfish.lemuroid.common.kotlin.toIndexedMap
@@ -42,10 +43,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.mapNotNull
 import kotlinx.coroutines.flow.onCompletion
 import kotlinx.coroutines.flow.onStart
-import kotlinx.coroutines.flow.scan
 import kotlinx.coroutines.launch
 import timber.log.Timber
 import kotlin.math.abs
@@ -454,38 +453,78 @@ class GameViewModelInput(
             }
     }
 
+    /**
+     * Triggers that arrive as axes rather than as buttons.
+     *
+     * `AXIS_LTRIGGER`/`AXIS_BRAKE` and their right-hand twins become `BUTTON_L2`/`BUTTON_R2` here.
+     * This used to send them **straight to the emulator**, which made a trigger the one input no
+     * remap could reach: turning on the global L1/L2 swap rewired L1 to L2 and left the physical
+     * L2 still sending L2, so both buttons did the same thing. Now they go through
+     * [sendGamePadKey], the same resolution real key events get, so a swap swaps both halves and
+     * a per-game binding on a trigger is honoured like any other.
+     *
+     * Collected with a local `pressed` rather than `scan`, because the dispatch now needs the
+     * device and its bindings, and threading those through an accumulator obscured what the
+     * accumulator is actually for: an axis reports continuously, so a press is the *edge* between
+     * one reading and the next.
+     */
     private suspend fun initializeVirtualGamePadMotionsFlow() {
-        val events =
-            combine(
-                inputDeviceManager.getGamePadsPortMapperObservable(),
-                motionEventsFlow,
-                ::NTuple2,
-            )
+        var pressed = emptySet<SingleAxisEvent>()
 
-        events
-            .mapNotNull { (ports, event) ->
-                ports(event.device)?.let { it to event }
-            }
-            .map { (port, event) ->
-                val axes = event.device.getInputClass().getAxesMap().entries
+        combine(
+            inputDeviceManager.getGamePadsPortMapperObservable(),
+            inputDeviceManager.getInputBindingsObservable(),
+            motionEventsFlow,
+            ::NTuple3,
+        ).safeCollect { (ports, bindings, event) ->
+            val port = ports(event.device) ?: return@safeCollect
+            val deviceBindings = bindings(event.device)
 
-                axes.map { (axis, button) ->
-                    val action =
-                        if (event.getAxisValue(axis) > 0.5) {
-                            KeyEvent.ACTION_DOWN
-                        } else {
-                            KeyEvent.ACTION_UP
-                        }
-                    SingleAxisEvent(axis, action, button, port)
-                }.toSet()
+            val current =
+                event.device.getInputClass().getAxesMap().entries
+                    .map { (axis, button) ->
+                        val action =
+                            if (event.getAxisValue(axis) > 0.5) {
+                                KeyEvent.ACTION_DOWN
+                            } else {
+                                KeyEvent.ACTION_UP
+                            }
+                        SingleAxisEvent(axis, action, button, port)
+                    }.toSet()
+
+            current.minus(pressed).forEach {
+                sendGamePadKey(event.device, it.keyCode, it.action, port, deviceBindings)
             }
-            .scan(emptySet<SingleAxisEvent>()) { prev, next ->
-                next.minus(prev).forEach {
-                    retroGameView.retroGameView?.sendKeyEvent(it.action, it.keyCode, it.port)
-                }
-                next
-            }
-            .safeCollect { }
+
+            pressed = current
+        }
+    }
+
+    /**
+     * One button press, resolved and sent: per-game remap first, then the device binding, then the
+     * key code as it arrived — the same order the key-event path uses. Separate from that path
+     * because it carries no shortcut or menu handling: a trigger cannot be half of a shortcut
+     * chord, since it never appears in `pressedKeys`.
+     */
+    private fun sendGamePadKey(
+        device: InputDevice?,
+        keyCode: Int,
+        action: Int,
+        port: Int,
+        deviceBindings: Map<InputKey, RetroKey>,
+    ) {
+        val target = remapSession.targetFor(device, keyCode, deviceBindings)
+
+        if (target != null && consumeRemapTarget(target, device, keyCode, action, port)) {
+            return
+        }
+
+        val bindKeyCode =
+            target?.let { RemapBridge.keyCodeFor(it) }
+                ?: deviceBindings[InputKey(keyCode)]?.keyCode
+                ?: keyCode
+
+        retroGameView.retroGameView?.sendKeyEvent(action, bindKeyCode, port)
     }
 
     private suspend fun initializeGamePadMotionsFlow() {
