@@ -246,7 +246,7 @@ class GameMenuActivity : RetrogradeComponentActivity() {
                         LaunchedEffect(Unit) {
                             deviceDefaults =
                                 connectedGamePad()
-                                    ?.let { inputDeviceManager.getCurrentBindings(it) }
+                                    ?.let { inputDeviceManager.getEffectiveBindings(it) }
                                     .orEmpty()
                         }
 

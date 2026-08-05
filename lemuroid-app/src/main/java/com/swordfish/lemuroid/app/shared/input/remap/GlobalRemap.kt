@@ -3,7 +3,8 @@ package com.swordfish.lemuroid.app.shared.input.remap
 import android.content.Context
 import android.view.KeyEvent
 import com.swordfish.lemuroid.R
-import com.swordfish.lemuroid.lib.input.remap.RemapTarget
+import com.swordfish.lemuroid.app.shared.input.InputKey
+import com.swordfish.lemuroid.app.shared.input.RetroKey
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
 
 /**
@@ -32,25 +33,27 @@ data class GlobalRemap(
         get() = !dpadDrivesLeftStick && !dpadDrivesRightStick && !swapShoulderL && !swapShoulderR
 
     /**
-     * The device's own bindings with the shoulder swaps folded in.
+     * A device's bindings with the shoulder swaps folded in.
      *
-     * Written as an override of the target rather than an exchange of whatever the two keys
-     * currently do, which is what the in-game version writes into a config — one meaning, one
-     * result, whichever way in was used.
+     * Applied here, in the device-binding space, rather than later against the remap targets —
+     * which is the whole point of this class living where it does now. `InputDeviceManager` is the
+     * one map that gamepad settings, the in-game controls screen and the running game all read, so
+     * folding the swap in here is what makes those three agree. Applied on top of the stored
+     * preference rather than written into it, so turning the switch off restores what was there.
      */
-    fun applyTo(defaults: Map<Int, RemapTarget>): Map<Int, RemapTarget> {
-        var result = defaults
+    fun applyTo(bindings: Map<InputKey, RetroKey>): Map<InputKey, RetroKey> {
+        var result = bindings
 
         if (swapShoulderL) {
             result = result +
-                (KeyEvent.KEYCODE_BUTTON_L1 to RemapTarget.RETRO_L2) +
-                (KeyEvent.KEYCODE_BUTTON_L2 to RemapTarget.RETRO_L)
+                (InputKey(KeyEvent.KEYCODE_BUTTON_L1) to RetroKey(KeyEvent.KEYCODE_BUTTON_L2)) +
+                (InputKey(KeyEvent.KEYCODE_BUTTON_L2) to RetroKey(KeyEvent.KEYCODE_BUTTON_L1))
         }
 
         if (swapShoulderR) {
             result = result +
-                (KeyEvent.KEYCODE_BUTTON_R1 to RemapTarget.RETRO_R2) +
-                (KeyEvent.KEYCODE_BUTTON_R2 to RemapTarget.RETRO_R)
+                (InputKey(KeyEvent.KEYCODE_BUTTON_R1) to RetroKey(KeyEvent.KEYCODE_BUTTON_R2)) +
+                (InputKey(KeyEvent.KEYCODE_BUTTON_R2) to RetroKey(KeyEvent.KEYCODE_BUTTON_R1))
         }
 
         return result

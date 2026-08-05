@@ -7,7 +7,9 @@ import android.view.InputDevice
 import android.view.KeyEvent
 import androidx.core.content.edit
 import com.fredporciuncula.flow.preferences.FlowSharedPreferences
+import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.shared.input.lemuroiddevice.getLemuroidInputDevice
+import com.swordfish.lemuroid.app.shared.input.remap.GlobalRemap
 import com.swordfish.lemuroid.app.shared.settings.GameShortcut
 import com.swordfish.lemuroid.app.shared.settings.GameShortcutType
 import dagger.Lazy
@@ -65,12 +67,31 @@ class InputDeviceManager(
         }
     }
 
+    /**
+     * The bindings as everything downstream should see them: what is stored, plus the global
+     * shoulder swaps laid on top.
+     *
+     * The swaps used to be applied much later, inside `RemapSession`, which only the running game
+     * consults — so the switch was on, the game obeyed it, and both screens that claim to list
+     * what the buttons do quietly disagreed. Applying them here instead means gamepad settings,
+     * the in-game controls screen and the emulator all read one map.
+     *
+     * Laid on top rather than written into the preference, which is what makes the switch
+     * reversible and keeps a game's own config free of anything the global setting drove.
+     */
     private fun getBindingsFlow(inputDevice: InputDevice): Flow<Map<InputKey, RetroKey>> {
-        return flowSharedPreferences.getString(computeKeyBindingGamePadPreference(inputDevice))
-            .asFlow()
-            .map { parseBindingsPreference(it, inputDevice) }
-            .flowOn(Dispatchers.IO)
+        return combine(
+            flowSharedPreferences.getString(computeKeyBindingGamePadPreference(inputDevice)).asFlow(),
+            globalFlagFlow(R.string.pref_key_global_swap_shoulder_l),
+            globalFlagFlow(R.string.pref_key_global_swap_shoulder_r),
+        ) { preference, swapShoulderL, swapShoulderR ->
+            GlobalRemap(swapShoulderL = swapShoulderL, swapShoulderR = swapShoulderR)
+                .applyTo(parseBindingsPreference(preference, inputDevice))
+        }.flowOn(Dispatchers.IO)
     }
+
+    private fun globalFlagFlow(keyResourceId: Int): Flow<Boolean> =
+        flowSharedPreferences.getBoolean(context.getString(keyResourceId), false).asFlow()
 
     private fun getShortcutBindingsFlow(device: InputDevice): Flow<List<GameShortcut>> {
         val flows =
@@ -100,6 +121,13 @@ class InputDeviceManager(
         }
     }
 
+    /**
+     * What is *stored* for this device, with no global swap applied.
+     *
+     * Deliberately raw: [updateBinding] reads this, adds one entry and writes the lot back, so a
+     * swapped view here would bake the global setting into the preference and survive the switch
+     * being turned off.
+     */
     suspend fun getCurrentBindings(inputDevice: InputDevice): Map<InputKey, RetroKey> {
         return withContext(Dispatchers.IO) {
             val preference =
@@ -108,6 +136,13 @@ class InputDeviceManager(
                     "",
                 )
             parseBindingsPreference(preference, inputDevice)
+        }
+    }
+
+    /** As [getCurrentBindings], but as the player experiences it — for anything that displays. */
+    suspend fun getEffectiveBindings(inputDevice: InputDevice): Map<InputKey, RetroKey> {
+        return withContext(Dispatchers.IO) {
+            GlobalRemap.read(context).applyTo(getCurrentBindings(inputDevice))
         }
     }
 

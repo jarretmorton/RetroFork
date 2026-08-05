@@ -165,15 +165,14 @@ class RemapSession(
         deviceDefaults: Map<InputKey, RetroKey>,
     ): RemapResolver.Resolved =
         resolvedByDescriptor.getOrPut(descriptor) {
-            // The global swaps go in as defaults, not as overrides, so a per-game config that
-            // rebinds one of these four buttons still wins — which is what makes the settings
-            // switch a starting point rather than something to fight.
+            // No global swap applied here any more: `deviceDefaults` arrives from
+            // InputDeviceManager with it already folded in, which is what stopped the two settings
+            // screens disagreeing with the game. Per-game overrides still win, because
+            // RemapResolver merges them over these defaults.
             val defaults =
-                globals.applyTo(
-                    deviceDefaults.entries.mapNotNull { (inputKey, retroKey) ->
-                        RemapBridge.targetForKeyCode(retroKey.keyCode)?.let { inputKey.keyCode to it }
-                    }.toMap(),
-                )
+                deviceDefaults.entries.mapNotNull { (inputKey, retroKey) ->
+                    RemapBridge.targetForKeyCode(retroKey.keyCode)?.let { inputKey.keyCode to it }
+                }.toMap()
 
             RemapResolver.resolve(defaults, config, descriptor, RemapBridge::keyCodeFromName)
                 .also { resolved ->

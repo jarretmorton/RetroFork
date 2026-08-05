@@ -1952,6 +1952,47 @@ free; failing that, `raw.githubusercontent.com/androidx/androidx/androidx-main/.
 from this environment and holds the actual source — that is how `BringIntoViewRequester`'s package
 and the `Modifier.bringIntoViewRequester` extension were verified rather than assumed.
 
+### Global swaps became the baseline, per-game stores only disagreement
+
+**Asked 2026-08-05: "should the global and/or per-game controls show when an L1/2 or R1/2 swap has
+been made?"** They should, and neither did — for a *global* swap. A per-game swap was already
+visible, because it is written as ordinary bindings and the target rows show effective values.
+A global swap was applied in `RemapSession`, which only the running game consults, so the switch
+was on, the game obeyed, and both screens that claim to list what the buttons do disagreed.
+
+The fix was not to decorate two screens. It was to move where the swap is applied:
+`InputDeviceManager.getBindingsFlow` now lays the global shoulder swaps over the stored
+preference, reactively, from the same four preference keys. That flow is what gamepad settings,
+the in-game controls screen and the emulator already read, so all three agree by construction
+rather than by three separate pieces of display code staying in sync.
+
+Two deliberate details:
+
+- **Laid on top, never written in.** `getCurrentBindings` stays raw because `updateBinding` reads
+  it, adds one entry and writes the lot back — a swapped view there would bake the global setting
+  into the stored preference and outlive the switch. `getEffectiveBindings` is the display variant,
+  and the in-game screen uses it.
+- **`RemapSession` no longer applies the swap at all.** It arrives already folded into
+  `deviceDefaults`. Applying it twice would have been harmless but would have left two places to
+  keep honest.
+
+**Inheritance, which is what makes a global reset behave.** All four per-game switches now show
+`per-game ?: global`, and writing one stores *nothing* when it agrees with global. So:
+
+- Per-game Reset returns a game to the global answer, not to bare identity.
+- Turning a global switch off undoes it everywhere at once, because no game ever recorded it.
+- A game that deliberately differs from global stores that disagreement and keeps it. For the
+  shoulder pairs, disagreement is written the identity way round on purpose — absence means
+  inherit, so "not swapped while global says swapped" has to be stated explicitly.
+- The D-pad flags work the same way, `null` meaning inherit, which is what they already stored.
+
+One thing this does not do: a per-game swap set under the *old* model is still a stored binding,
+so it survives a global reset. That is arguably right — it was an explicit per-game choice — but
+it is worth knowing that pre-existing configs behave differently from ones written from now on.
+
+**The general shape, third time it has come up in this project:** when two views of the same thing
+disagree, the fix is to delete one of the sources, not to synchronise them.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.
