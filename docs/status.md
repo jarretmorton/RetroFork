@@ -1714,6 +1714,109 @@ lossy screenshot, and the two captures are at different points in the animation.
 3. **Guess the constant** — 0.398 → ~0.34 on the safe-zone theory. One line, possibly right, but it
    is a third guess and would not explain itself if it worked.
 
+### The clip-on pad, dialogs, and everything that opens on top of the app
+
+**Reported 2026-08-05.** Nine menus were listed as not clearing the pad. The diagnosis is one
+thing, not nine: `MainActivity`'s scaffold reserves the inset, and **nothing that opens in its own
+window inherits that** — dialogs, modal sheets and separate activities all render over it. A list
+of two options happened to fit inside what was left, which is why the theme and app-icon pickers
+looked fine while the longer lists were cut off, and why this read as an arbitrary set of screens
+rather than a category.
+
+Fixed by `Modifier.clipOnPadPadding()` in `ClipOnPadInset.kt`, applied at the five places that
+open outside the scaffold: `LemuroidSettingsList`, `LemuroidSettingsListMultiSelect`, the factory
+reset dialog, `MainActivity`'s info dialog, `MainGameContextActions`' sheet, and
+`ControllerProbeActivity`'s root. A dialog is centred in its window, so padding equal to the inset
+moves it up by half of that — exactly the distance between the centre of the screen and the centre
+of what is left of it.
+
+**Two of the nine cannot be fixed from this app, and never will be:**
+
+- **The ROM directory chooser** is the system SAF picker — `StorageFrameworkPickerLauncher` fires
+  `ACTION_OPEN_DOCUMENT_TREE` and DocumentsUI, a different app, draws what appears.
+- **Configure OneDrive** is a Custom Tab. `ActivateOneDriveActivity` has no UI of its own; it
+  launches Chrome at the Microsoft sign-in page and waits for the redirect.
+
+Both are external activities in another process. There is no inset to set and no window to pad.
+Worth remembering before the next round of "this menu doesn't clear the pad": check whether the
+menu is ours first.
+
+### Cloud saves looked disconnected right after connecting
+
+**Reported 2026-08-05, fixed same day.** After finishing OneDrive sign-in the sub-options stayed
+greyed out until the user left the screen and came back — while a "signed in" toast said the
+opposite.
+
+**Cause: a race, not a stale read.** `ActivateOneDriveActivity.onResume` finishes the activity as
+soon as it sees "the browser has been in front and we are back", which is how a cancelled sign-in
+is detected. But the redirect arrives *through* that same resume, and `completeAuthorization`
+redeems it on a scope of its own — so the activity finished while the token exchange was still in
+flight. The settings screen underneath resumed, ran its `ON_RESUME` refresh, read
+`isConfigured() == false`, and had nothing left to tell it otherwise when the tokens landed a
+moment later.
+
+Two changes, either of which would have been enough, both worth having:
+
+- `SaveSyncManager.configurationKeys()` — a new open method, overridden in the free flavour to
+  return OneDrive's refresh-token and account keys — lets `SaveSyncSettingsViewModel` watch the
+  preferences that decide the answer instead of sampling them at moments that happen to be
+  convenient. Harmony-backed, so this works across processes too.
+- `authorizationCompleting` in the sign-in activity, so a resume that lands mid-exchange is no
+  longer mistaken for the user giving up.
+
+Also: the screen seeded `saveSyncInProgress` with `true`, and the flow behind it is debounced, so
+every visit began with the whole page greyed out for a few frames — the same look as "not
+connected", on the one screen where that is the question being asked. Now seeded `false`.
+
+**Lesson, and it is the same one as the remap configs and the notification cards: the state was
+never wrong, we just looked at the wrong moment.** Watching the source of truth beats sampling it
+on a lifecycle event that has no causal relationship to when it changes.
+
+### Global pad swaps, and why they were per-game first
+
+**Requested 2026-08-05.** The in-game controls screen has four quick swaps — D-pad drives the left
+stick, D-pad drives the right stick, swap L1/L2, swap R1/R2. Three of the four are properties of
+the *hardware*, not of a game: a pad with no sticks has none in any game, and shoulders that are
+the wrong way round are wrong everywhere. Answering them per game meant re-answering them per ROM.
+
+Now also in gamepad settings, backed by four preferences and read by `GlobalRemap`. Precedence is
+deliberate and the two flags work differently:
+
+- **The D-pad flags** fall back rather than override: `config?.dpadDrivesLeftStick ?: true.takeIf
+  { global }`. A global "off" must stay null, not false, because null means "leave the controller
+  config's own `mergeDPADAndLeftStickEvents` alone" and false would silently override the systems
+  that merge by design.
+- **The shoulder swaps** go in as device *defaults*, before `RemapResolver` applies the per-game
+  overrides — so a game that rebinds one of those four buttons still wins. One mechanism, two ways
+  in, same as the in-game version writing ordinary bindings underneath.
+
+`RemapSession` caches the globals alongside the config and drops both in `invalidate()`, so a
+change made in settings applies on the next game resume without a relaunch.
+
+### melonDS is now the only DS core
+
+**Requested 2026-08-05.** DeSmuME removed from `SystemID.NDS`, which made the NDS the *last*
+system with a choice of cores — so the core-selection screen, its route, its viewmodel and the
+settings entry that opened it all went with it. The DeSmuME deprecation card on the library went
+too; there is nothing left for it to warn about.
+
+Three things that would have broken quietly and did not:
+
+1. **`combine` of an empty list emits nothing** — not an empty list. `CoresSelection.getSelectedCores()`
+   builds one flow per configurable system, and with none left, everything downstream would simply
+   never produce a value. Now short-circuits to `flowOf(emptyList())`.
+2. **A stored core name outlives the core.** Anyone who had picked DeSmuME still has `desmume` in
+   preferences, and `systemCoreConfigs.first { it.coreID.coreName == coreName }` throws on a list
+   that no longer contains it — on the path to launching a game. Now falls back.
+3. **The microphone card asked the wrong question.** It consulted the core-selection list, which
+   only ever held systems with a *choice* — so with the list empty it could never appear again,
+   even though melonDS is exactly the core that wants a microphone. Now asks the system directly.
+
+`DesmumeMigrationHandler` stays: it still converts a `.dsv` save left behind by the old core so
+melonDS can read it, which is the whole reason DeSmuME was kept around this long. `CoreID.DESMUME`
+stays in the enum for the same reason, and the save-sync core list now filters to cores some
+system actually runs on so it does not show a row with no system name in front of it.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.
