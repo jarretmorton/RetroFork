@@ -1,5 +1,6 @@
 package com.swordfish.lemuroid.app.shared.input.remap
 
+import android.content.Context
 import android.view.InputDevice
 import com.swordfish.lemuroid.app.shared.input.InputKey
 import com.swordfish.lemuroid.app.shared.input.RetroKey
@@ -30,6 +31,7 @@ class RemapSession(
     private val systemId: String,
     private val gameFileName: String,
     private val store: RemapStore,
+    private val readGlobals: () -> GlobalRemap = { GlobalRemap() },
 ) {
     private val revisionFlow = MutableStateFlow(0)
 
@@ -87,6 +89,13 @@ class RemapSession(
             return cachedConfig
         }
 
+    private var cachedGlobals: GlobalRemap? = null
+
+    /** Cached alongside the config, and dropped with it, so both are re-read when a game resumes. */
+    private val globals: GlobalRemap
+        @Synchronized
+        get() = cachedGlobals ?: readGlobals().also { cachedGlobals = it }
+
     private val resolvedByDescriptor = mutableMapOf<String, RemapResolver.Resolved>()
 
     /**
@@ -101,6 +110,7 @@ class RemapSession(
     fun invalidate() {
         loaded = false
         cachedConfig = null
+        cachedGlobals = null
         resolvedByDescriptor.clear()
         analogState.releaseAll()
         revisionFlow.value += 1
@@ -108,11 +118,16 @@ class RemapSession(
 
     val analogState = AnalogStickState()
 
+    /**
+     * Null still means "leave the controller config's own `mergeDPADAndLeftStickEvents` alone", so
+     * the global flag can only turn this on — switching it off would be a third state the callers
+     * below do not have, and would silently override a system that merges by design.
+     */
     val dpadDrivesLeftStick: Boolean?
-        get() = config?.dpadDrivesLeftStick
+        get() = config?.dpadDrivesLeftStick ?: true.takeIf { globals.dpadDrivesLeftStick }
 
     val dpadDrivesRightStick: Boolean?
-        get() = config?.dpadDrivesRightStick
+        get() = config?.dpadDrivesRightStick ?: true.takeIf { globals.dpadDrivesRightStick }
 
     /**
      * The viewport for an orientation, or null to leave the layout's own placement alone.
@@ -125,7 +140,7 @@ class RemapSession(
 
     /** True when there is nothing to apply, so callers can skip the remap path entirely. */
     val isEmpty: Boolean
-        get() = config == null
+        get() = config == null && globals.isEmpty
 
     /**
      * @param deviceDefaults the device's existing bindings, which the per-game config overrides
@@ -150,10 +165,15 @@ class RemapSession(
         deviceDefaults: Map<InputKey, RetroKey>,
     ): RemapResolver.Resolved =
         resolvedByDescriptor.getOrPut(descriptor) {
+            // The global swaps go in as defaults, not as overrides, so a per-game config that
+            // rebinds one of these four buttons still wins — which is what makes the settings
+            // switch a starting point rather than something to fight.
             val defaults =
-                deviceDefaults.entries.mapNotNull { (inputKey, retroKey) ->
-                    RemapBridge.targetForKeyCode(retroKey.keyCode)?.let { inputKey.keyCode to it }
-                }.toMap()
+                globals.applyTo(
+                    deviceDefaults.entries.mapNotNull { (inputKey, retroKey) ->
+                        RemapBridge.targetForKeyCode(retroKey.keyCode)?.let { inputKey.keyCode to it }
+                    }.toMap(),
+                )
 
             RemapResolver.resolve(defaults, config, descriptor, RemapBridge::keyCodeFromName)
                 .also { resolved ->
@@ -176,6 +196,7 @@ class RemapSession(
 
     companion object {
         fun create(
+            context: Context,
             directoriesManager: DirectoriesManager,
             systemId: String,
             gameFileName: String,
@@ -184,6 +205,7 @@ class RemapSession(
                 systemId = systemId,
                 gameFileName = gameFileName,
                 store = RemapStore(directoriesManager.getConfigsDirectory()),
+                readGlobals = { GlobalRemap.read(context) },
             )
     }
 }

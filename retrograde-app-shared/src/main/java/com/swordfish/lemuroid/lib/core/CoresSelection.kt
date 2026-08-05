@@ -7,7 +7,6 @@ import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemCoreConfig
 import com.swordfish.lemuroid.lib.library.SystemID
-import com.swordfish.lemuroid.lib.migration.DesmumeMigrationHandler
 import dagger.Lazy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -15,13 +14,13 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.emitAll
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 class CoresSelection(
     private val sharedPreferencesFactory: Lazy<SharedPreferences>,
-    private val desmumeMigrationHandler: DesmumeMigrationHandler,
 ) {
     private val sharedPreferences by lazy { sharedPreferencesFactory.get() }
 
@@ -36,6 +35,13 @@ class CoresSelection(
         val configurableSystems =
             GameSystem.all()
                 .filter { it.systemCoreConfigs.size > 1 }
+
+        // `combine` of nothing emits nothing — it does not emit an empty list — so anything
+        // downstream would simply never produce a value. Now that every system ships exactly one
+        // core this is the ordinary case, not a corner one.
+        if (configurableSystems.isEmpty()) {
+            return flowOf(emptyList())
+        }
 
         val configurationFlows =
             configurableSystems.map { system ->
@@ -59,10 +65,18 @@ class CoresSelection(
         return getSelectedCoreConfigForSystem(system).first()
     }
 
+    /**
+     * Falls back rather than throwing when the stored name is not one this build offers.
+     *
+     * A preference written by an earlier build outlives the core it names — someone who had picked
+     * DeSmuME still has `desmume` on disk — and `first { }` on a list that no longer contains it
+     * threw on the way to launching a game.
+     */
     private fun getSelectedCoreConfigForSystem(system: GameSystem): Flow<SystemCoreConfig> {
         return getSelectedCoreNameForSystem(system)
             .map { coreName ->
-                system.systemCoreConfigs.first { it.coreID.coreName == coreName }
+                system.systemCoreConfigs.firstOrNull { it.coreID.coreName == coreName }
+                    ?: system.systemCoreConfigs.first()
             }
     }
 
@@ -88,15 +102,7 @@ class CoresSelection(
         }.flowOn(Dispatchers.IO)
     }
 
-    // TODO Also get rid of this when desmume is gone
     private fun getDefaultCoreForSystem(system: GameSystem): String {
-        if (system.id == SystemID.NDS) {
-            return if (desmumeMigrationHandler.hasPendingDesmumeSaves()) {
-                CoreID.DESMUME.coreName
-            } else {
-                CoreID.MELONDS.coreName
-            }
-        }
         return system.systemCoreConfigs.first().coreID.coreName
     }
 

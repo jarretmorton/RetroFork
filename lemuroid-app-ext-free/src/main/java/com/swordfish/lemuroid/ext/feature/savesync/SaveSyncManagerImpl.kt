@@ -49,6 +49,8 @@ class SaveSyncManagerImpl(
 
     override fun isConfigured(): Boolean = auth.isConfigured() && auth.isSignedIn()
 
+    override fun configurationKeys(): Set<String> = OneDriveAuth.CONFIGURATION_KEYS
+
     override fun getLastSyncInfo(): String {
         val timestamp = preferences.getLong(PREF_LAST_SYNC, 0L)
         val dateString =

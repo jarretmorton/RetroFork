@@ -40,9 +40,12 @@ fun SaveSyncSettingsScreen(
             .collectAsState()
             .value
 
+    // False until told otherwise. The flow behind this is debounced, so seeding it with `true`
+    // greyed the whole page out for the first frames of every visit — the same look as "not
+    // connected yet", on a screen where that is exactly the thing being questioned.
     val isSyncInProgress =
         viewModel.saveSyncInProgress
-            .collectAsState(true)
+            .collectAsState(false)
             .value
 
     LemuroidSettingsPage(modifier = modifier.fillMaxSize()) {

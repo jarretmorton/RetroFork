@@ -269,6 +269,13 @@ class OneDriveAuth(
         private const val PREF_CODE_VERIFIER = "retrofork_onedrive_code_verifier"
         private const val PREF_STATE = "retrofork_onedrive_state"
 
+        /**
+         * The keys that decide whether this account counts as connected, for callers that want to
+         * watch the connection rather than poll it. The two in-flight ones are deliberately absent:
+         * they change in the middle of a sign-in that has not succeeded yet.
+         */
+        val CONFIGURATION_KEYS = setOf(PREF_REFRESH_TOKEN, PREF_ACCOUNT)
+
         private const val CODE_VERIFIER_BYTES = 64
         private const val EXPIRY_MARGIN_MS = 60_000L
         private const val HTTP_BAD_REQUEST = 400

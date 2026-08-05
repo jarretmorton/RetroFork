@@ -296,10 +296,7 @@ abstract class LemuroidApplicationModule {
         @Provides
         @PerApp
         @JvmStatic
-        fun coresSelection(
-            sharedPreferences: Lazy<SharedPreferences>,
-            desmumeMigrationHandler: DesmumeMigrationHandler,
-        ) = CoresSelection(sharedPreferences, desmumeMigrationHandler)
+        fun coresSelection(sharedPreferences: Lazy<SharedPreferences>) = CoresSelection(sharedPreferences)
 
         @Provides
         @PerApp

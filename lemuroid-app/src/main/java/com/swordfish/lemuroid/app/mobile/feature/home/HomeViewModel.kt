@@ -12,8 +12,6 @@ import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.app.shared.settings.StorageAccessLauncher
 import com.swordfish.lemuroid.app.shared.settings.StorageFrameworkPickerLauncher
 import com.swordfish.lemuroid.common.coroutines.combine
-import com.swordfish.lemuroid.lib.core.CoresSelection
-import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
@@ -25,7 +23,6 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
@@ -38,7 +35,6 @@ import kotlinx.coroutines.launch
 class HomeViewModel(
     appContext: Context,
     retrogradeDb: RetrogradeDatabase,
-    private val coresSelection: CoresSelection,
 ) : ViewModel() {
     companion object {
         const val CAROUSEL_MAX_ITEMS = 10
@@ -48,10 +44,9 @@ class HomeViewModel(
     class Factory(
         val appContext: Context,
         val retrogradeDb: RetrogradeDatabase,
-        val coresSelection: CoresSelection,
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return HomeViewModel(appContext, retrogradeDb, coresSelection) as T
+            return HomeViewModel(appContext, retrogradeDb) as T
         }
     }
 
@@ -78,7 +73,6 @@ class HomeViewModel(
         val showNoNotificationPermissionCard: Boolean = false,
         val showNoMicrophonePermissionCard: Boolean = false,
         val showNoGamesCard: Boolean = false,
-        val showDesmumeDeprecatedCard: Boolean = false,
         val showNoStorageAccessCard: Boolean = false,
     )
 
@@ -148,7 +142,6 @@ class HomeViewModel(
         indexInProgress: Boolean,
         permissions: PermissionsState,
         showMicrophoneCard: Boolean,
-        showDesmumeWarning: Boolean,
     ): UIState {
         // Every game belongs to a system, so no rows means no games — a stronger test than the
         // three-way check this replaced, which could only ever have been true at the same time.
@@ -162,7 +155,6 @@ class HomeViewModel(
             showNoNotificationPermissionCard = !permissions.notificationsEnabled,
             showNoMicrophonePermissionCard = showMicrophoneCard,
             showNoGamesCard = noGames,
-            showDesmumeDeprecatedCard = showDesmumeWarning,
             showNoStorageAccessCard = !permissions.storageAccessGranted,
         )
     }
@@ -177,7 +169,6 @@ class HomeViewModel(
                     indexingInProgress(appContext),
                     permissionsState,
                     microphoneNotification(retrogradeDb),
-                    desmumeWarningNotification(),
                     ::buildViewState,
                 )
 
@@ -242,28 +233,28 @@ class HomeViewModel(
             .distinctUntilChanged()
     }
 
+    /**
+     * Asked of the system rather than of the core-selection list.
+     *
+     * That list only ever held systems with a *choice* of cores, so with the DS down to melonDS
+     * alone it is empty and this card could never appear again — even though melonDS is precisely
+     * the core that wants a microphone.
+     */
     @OptIn(ExperimentalCoroutinesApi::class)
     private fun microphoneNotification(db: RetrogradeDatabase): Flow<Boolean> {
+        val dsWantsMicrophone =
+            GameSystem.findById(SystemID.NDS.dbname)
+                .systemCoreConfigs
+                .any { it.supportsMicrophone }
+
         return microphonePermissionEnabledState
             .flatMapLatest { isMicrophoneEnabled ->
-                if (isMicrophoneEnabled) {
+                if (isMicrophoneEnabled || !dsWantsMicrophone) {
                     flowOf(false)
                 } else {
-                    combine(
-                        coresSelection.getSelectedCores(),
-                        dsGamesCount(db),
-                    ) { cores, dsCount ->
-                        cores.any { it.coreConfig.supportsMicrophone } &&
-                            dsCount > 0
-                    }
+                    dsGamesCount(db).map { it > 0 }
                 }
                     .distinctUntilChanged()
             }
-    }
-
-    private fun desmumeWarningNotification(): Flow<Boolean> {
-        return coresSelection.getSelectedCores()
-            .map { cores -> cores.any { it.coreConfig.coreID == CoreID.DESMUME } }
-            .distinctUntilChanged()
     }
 }

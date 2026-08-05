@@ -18,6 +18,18 @@ abstract class SaveSyncManager {
 
     abstract fun getConfigInfo(): String
 
+    /**
+     * Preference keys whose values change what [isConfigured] and [getConfigInfo] report.
+     *
+     * Settings watches these so its state follows the connection rather than sampling it at
+     * moments that happen to be convenient — sign-in completes asynchronously, and the screen it
+     * returns to can easily be resumed before the tokens have landed.
+     *
+     * Empty by default: a provider whose configuration lives somewhere other than preferences
+     * simply has nothing to offer here.
+     */
+    open fun configurationKeys(): Set<String> = emptySet()
+
     abstract suspend fun sync(cores: Set<CoreID>)
 
     abstract fun computeSavesSpace(): String

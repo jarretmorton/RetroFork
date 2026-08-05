@@ -115,7 +115,7 @@ class BaseGameScreenViewModel(
      * remap and the viewport, and reading the file twice would let the two drift apart.
      */
     private val remapSession =
-        RemapSession.create(DirectoriesManager(appContext), game.systemId, game.fileName)
+        RemapSession.create(appContext, DirectoriesManager(appContext), game.systemId, game.fileName)
 
     private val inputs =
         GameViewModelInput(

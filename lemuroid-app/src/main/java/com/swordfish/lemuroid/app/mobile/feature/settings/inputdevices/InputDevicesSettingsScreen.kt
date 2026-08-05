@@ -112,9 +112,39 @@ private fun EnabledDeviceCategory(state: InputDevicesSettingsViewModel.State) {
 private fun GeneralOptionsCategory(viewModel: InputDevicesSettingsViewModel) {
     LemuroidCardSettingsGroup(title = { Text(text = stringResource(R.string.settings_gamepad_category_general)) }) {
         ClipOnInsetSetting()
+        GlobalSwaps()
         LemuroidSettingsMenuLink(
             title = { Text(text = stringResource(R.string.settings_gamepad_title_reset_bindings)) },
             onClick = { viewModel.resetAllBindings() },
         )
     }
+}
+
+/**
+ * The in-game quick swaps, answered once for every game.
+ *
+ * Same four switches and the same wording as the in-game controls screen, because they are the
+ * same question — a pad with no sticks has none in any game, and shoulder buttons that are the
+ * wrong way round on the hardware are wrong everywhere. Making that per-game meant re-making it
+ * for every ROM; a per-game config still overrides whatever is set here.
+ */
+@Composable
+private fun GlobalSwaps() {
+    LemuroidSettingsSwitch(
+        state = booleanPreferenceState(R.string.pref_key_global_dpad_left_stick, false),
+        title = { Text(text = stringResource(R.string.game_menu_controls_dpad_left_stick)) },
+        subtitle = { Text(text = stringResource(R.string.settings_gamepad_description_global_swap)) },
+    )
+    LemuroidSettingsSwitch(
+        state = booleanPreferenceState(R.string.pref_key_global_dpad_right_stick, false),
+        title = { Text(text = stringResource(R.string.game_menu_controls_dpad_right_stick)) },
+    )
+    LemuroidSettingsSwitch(
+        state = booleanPreferenceState(R.string.pref_key_global_swap_shoulder_l, false),
+        title = { Text(text = stringResource(R.string.game_menu_controls_swap_l)) },
+    )
+    LemuroidSettingsSwitch(
+        state = booleanPreferenceState(R.string.pref_key_global_swap_shoulder_r, false),
+        title = { Text(text = stringResource(R.string.game_menu_controls_swap_r)) },
+    )
 }

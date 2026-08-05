@@ -32,6 +32,17 @@ class ActivateOneDriveActivity : Activity() {
     /** Set once the browser has actually been in front of us, so a bare resume is meaningful. */
     private var browserWasShown = false
 
+    /**
+     * Set while a redirect is being redeemed for tokens.
+     *
+     * Without it the resume that immediately follows the redirect saw "browser was shown, we are
+     * back, the user must have given up" and finished — while the token exchange was still in
+     * flight. The exchange itself survived that, since it runs on its own scope, but the settings
+     * screen underneath resumed and re-read the connection state a moment too early, and then sat
+     * there greyed out while a "signed in" toast appeared over it.
+     */
+    private var authorizationCompleting = false
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -83,8 +94,10 @@ class ActivateOneDriveActivity : Activity() {
 
         // Only a resume *after* the browser has been in front means the user backed out without
         // finishing. onResume also runs immediately after onCreate, before the Custom Tab is on
-        // screen, and finishing there would tear this activity down mid-flow.
-        if (authorizationStarted && browserWasShown) {
+        // screen, and finishing there would tear this activity down mid-flow. A resume that lands
+        // while a redirect is being redeemed is not a give-up either, however much it looks like
+        // one from here.
+        if (authorizationStarted && browserWasShown && !authorizationCompleting) {
             finish()
         }
     }
@@ -112,6 +125,7 @@ class ActivateOneDriveActivity : Activity() {
     private fun completeAuthorization(redirect: Uri) {
         // Clear it so a configuration change does not redeem the same code twice.
         intent?.data = null
+        authorizationCompleting = true
 
         CoroutineScope(Dispatchers.IO).launch {
             val result = auth.handleRedirect(redirect)

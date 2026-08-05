@@ -60,11 +60,6 @@ enum class MainRoute(
         titleId = R.string.settings_title_display_bios_info,
         parent = SETTINGS,
     ),
-    SETTINGS_CORES_SELECTION(
-        route = "settings/cores",
-        titleId = R.string.settings_title_open_cores_selection,
-        parent = SETTINGS,
-    ),
     SETTINGS_INPUT_DEVICES(
         route = "settings/inputdevices",
         titleId = R.string.settings_title_gamepad_settings,
