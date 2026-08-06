@@ -8,6 +8,8 @@ import android.bluetooth.BluetoothDevice
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Build
 import android.view.InputDevice
 import androidx.core.app.NotificationCompat
@@ -114,11 +116,29 @@ class ClipOnPadConnectReceiver : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
 
+        // Three things make the banner taller, none of them a custom layout: an action row, an
+        // app-icon block down the right, and an expanded body for when it is pulled open. The
+        // system caps a collapsed notification's height, so this is as large as one gets without
+        // a full-screen intent — which takes over the screen only while the phone is locked, and
+        // needs its own special-access grant to do even that.
         val notification =
             NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(R.drawable.ic_lemuroid_tiny)
+                .setLargeIcon(appIconBitmap(context))
                 .setContentTitle(context.getString(R.string.controller_connected_notification_title))
                 .setContentText(context.getString(R.string.controller_connected_notification_message))
+                .setStyle(
+                    NotificationCompat
+                        .BigTextStyle()
+                        .bigText(context.getString(R.string.controller_connected_notification_expanded)),
+                )
+                .addAction(
+                    NotificationCompat.Action(
+                        null,
+                        context.getString(R.string.controller_connected_notification_open),
+                        contentIntent,
+                    ),
+                )
                 .setPriority(NotificationCompat.PRIORITY_HIGH)
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
                 .setAutoCancel(true)
@@ -131,6 +151,28 @@ class ClipOnPadConnectReceiver : BroadcastReceiver() {
             NotificationManagerCompat.from(context).notify(NOTIFICATION_ID, notification)
         }
     }
+
+    /**
+     * The launcher icon, rasterised.
+     *
+     * `decodeResource` cannot be used: from API 26 the icon resolves to the adaptive XML in
+     * `mipmap-anydpi-v26` rather than to any of the PNGs beside it, and `BitmapFactory` returns
+     * null for a drawable it has to inflate. Drawing it into a bitmap works for both kinds, so
+     * there is no version branch to get wrong.
+     */
+    private fun appIconBitmap(context: Context): Bitmap? =
+        runCatching {
+            val drawable = checkNotNull(ContextCompat.getDrawable(context, R.mipmap.ic_retrofork_dark))
+            val size =
+                context.resources.getDimensionPixelSize(
+                    android.R.dimen.notification_large_icon_width,
+                )
+
+            val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+            drawable.setBounds(0, 0, size, size)
+            drawable.draw(Canvas(bitmap))
+            bitmap
+        }.getOrNull()
 
     /**
      * Its own channel, at high importance.

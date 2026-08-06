@@ -37,6 +37,8 @@
     <string name="notification_channel_controller_name">Controller connected</string>
     <string name="controller_connected_notification_title">Controller connected</string>
     <string name="controller_connected_notification_message">Tap to open RetroFork</string>
+    <string name="controller_connected_notification_expanded">Your controller is connected. Tap to open RetroFork and pick a game.</string>
+    <string name="controller_connected_notification_open">Open</string>
     <string name="settings_title_clip_on_inset">Clip-on controller screen inset</string>
     <string name="settings_description_clip_on_inset">How much of the bottom of the screen a clipped-on pad covers. Applies to the library, the menus and the picture. %1$d dp</string>
     <string name="settings_title_theme">Theme</string>

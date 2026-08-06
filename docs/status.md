@@ -2268,6 +2268,17 @@ evidence available at that moment, not a second opinion about it.
 app wants Bluetooth, so asking earlier would be asking for no reason. A refusal turns the switch
 back off: a setting that is on and does nothing is worse than one that is off.
 
+**Making it bigger, 2026-08-06.** Asked whether the banner could be larger. Three levers, none of
+them a custom layout: an action row, an app-icon block down the right, and a `BigTextStyle` body for
+when it is pulled open. The system caps a collapsed notification's height, so that is as large as
+one gets — the only thing beyond it is a full-screen intent, which takes over the screen *only while
+the phone is locked* and needs its own special-access grant to do even that.
+
+The large icon has to be rasterised rather than decoded: from API 26 the launcher icon resolves to
+the adaptive XML in `mipmap-anydpi-v26`, and `BitmapFactory.decodeResource` returns null for
+anything it has to inflate. Drawing the drawable into a bitmap handles both kinds, so there is no
+version branch to get wrong.
+
 **Two limits worth knowing.** The switch lives under the pad's own enable toggle, as asked, which
 means it is only reachable while that pad is connected and enabled — turning the feature off later
 requires reconnecting the pad. And the foreground check only sees the main process, so connecting a
