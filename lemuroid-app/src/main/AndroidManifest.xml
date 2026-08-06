@@ -46,14 +46,6 @@
     <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
 
     <!--
-      Lets the controller-connected notification take over a locked screen rather than being a row
-      in the shade. Since API 34 it does nothing until the user enables RetroFork under
-      Settings > Apps > Special app access > Full screen intents; without that the notification
-      simply falls back to the banner it already was, so declaring it costs nothing.
-    -->
-    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
-
-    <!--
         The application icon is NOT redundant with the activity-alias icons below. The launcher
         reads the alias, but the package installer, Settings > Apps, notifications, the share
         sheet and the recents header all read this one — which is why an upgrade installed from a

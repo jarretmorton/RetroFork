@@ -2284,12 +2284,16 @@ showed otherwise — the large icon was on the right and the expand chevron besi
 was being looked at was the *collapsed* row, whose height the system fixes. No notification content
 can change that. The action row and the longer body are real, they are just behind the chevron.
 
-So the honest answer to "make it larger" was the one thing left: `setFullScreenIntent`. On a locked
-phone it takes over the whole screen and opens straight into the library, which is precisely the
-moment it is wanted — a phone picked up with the pad already clipped on. Unlocked, the system
-demotes it to the banner it already was, so it is never worse than not setting it. It needs
-`USE_FULL_SCREEN_INTENT` plus, from API 34, the user enabling RetroFork under
-Settings > Apps > Special app access > Full screen intents.
+`setFullScreenIntent` was tried and **removed the same day**, unbuilt, at the human's call: it takes
+over the screen only while the phone is *locked*, and the system demotes it to the same banner once
+the phone is in use. A feature that works in one state and silently does nothing in the other is
+worse than not having it — it teaches you to expect something that usually will not happen, and it
+costs a special-access grant to be unreliable. Removed rather than shipped-and-explained.
+
+That leaves the collapsed row as the ceiling for anything notification-shaped. The only remaining
+way to open the app without a tap, locked or not, is the `SYSTEM_ALERT_WINDOW` grant, which was
+declined when the feature was first scoped. Still declined; noted here so the option is not
+rediscovered as if it were new.
 
 Lesson worth keeping: "I see no difference" is a report about perception, not about the code. The
 screenshot settled in one look what a second round of restyling would have chased in the wrong
