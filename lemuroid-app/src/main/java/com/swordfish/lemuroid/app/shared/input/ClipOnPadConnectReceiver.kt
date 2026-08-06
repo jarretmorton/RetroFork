@@ -143,6 +143,12 @@ class ClipOnPadConnectReceiver : BroadcastReceiver() {
                 .setCategory(NotificationCompat.CATEGORY_EVENT)
                 .setAutoCancel(true)
                 .setContentIntent(contentIntent)
+                // The only thing that makes this bigger than a row in the shade, and it does so
+                // exactly when it is most wanted: a locked phone, picked up with the pad already
+                // clipped on, opens straight into the library. Unlocked, the system demotes it back
+                // to the banner — so this is never worse than not setting it, only sometimes
+                // better. Needs the special access named in the manifest to do anything at all.
+                .setFullScreenIntent(contentIntent, true)
                 .build()
 
         // Throws rather than returns if POST_NOTIFICATIONS was refused, and there is nothing to do

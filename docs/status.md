@@ -2279,6 +2279,22 @@ the adaptive XML in `mipmap-anydpi-v26`, and `BitmapFactory.decodeResource` retu
 anything it has to inflate. Drawing the drawable into a bitmap handles both kinds, so there is no
 version branch to get wrong.
 
+**And the collapsed row cannot grow, 2026-08-06.** Reported as "no difference"; the screenshot
+showed otherwise — the large icon was on the right and the expand chevron beside it, both new. What
+was being looked at was the *collapsed* row, whose height the system fixes. No notification content
+can change that. The action row and the longer body are real, they are just behind the chevron.
+
+So the honest answer to "make it larger" was the one thing left: `setFullScreenIntent`. On a locked
+phone it takes over the whole screen and opens straight into the library, which is precisely the
+moment it is wanted — a phone picked up with the pad already clipped on. Unlocked, the system
+demotes it to the banner it already was, so it is never worse than not setting it. It needs
+`USE_FULL_SCREEN_INTENT` plus, from API 34, the user enabling RetroFork under
+Settings > Apps > Special app access > Full screen intents.
+
+Lesson worth keeping: "I see no difference" is a report about perception, not about the code. The
+screenshot settled in one look what a second round of restyling would have chased in the wrong
+direction — the change had shipped and was visible; the wrong part of it was being looked at.
+
 **Two limits worth knowing.** The switch lives under the pad's own enable toggle, as asked, which
 means it is only reachable while that pad is connected and enabled — turning the feature off later
 requires reconnecting the pad. And the foreground check only sees the main process, so connecting a
