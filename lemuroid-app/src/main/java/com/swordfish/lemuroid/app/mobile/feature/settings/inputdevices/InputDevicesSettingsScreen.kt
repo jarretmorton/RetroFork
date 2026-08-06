@@ -1,9 +1,14 @@
 package com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.os.Build
 import android.view.InputDevice
 import android.view.KeyEvent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -16,6 +21,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.input.GamePadBindingActivity
 import com.swordfish.lemuroid.app.mobile.feature.input.GamePadShortcutBindingActivity
@@ -31,6 +37,7 @@ import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsPage
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsSwitch
 import com.swordfish.lemuroid.app.utils.android.settings.booleanPreferenceState
 import com.swordfish.lemuroid.app.utils.settings.liveBooleanPreferenceState
+import com.swordfish.lemuroid.lib.input.remap.ClipOnPads
 
 @Composable
 fun InputDevicesSettingsScreen(
@@ -84,6 +91,12 @@ private fun DeviceCategory(
             title = { Text(text = deviceView.name) },
         )
 
+        // Directly under the pad's own switch, and only for a pad that clips on: a controller you
+        // put down somewhere is not one you want summoning the app every time it wakes up.
+        if (device != null && ClipOnPads.isClipOn(device.vendorId, device.productId)) {
+            LaunchOnConnectSetting()
+        }
+
         if (device == null || bindings == null) {
             return@LemuroidCardSettingsGroup
         }
@@ -93,6 +106,42 @@ private fun DeviceCategory(
         DeviceBindingCategory(device, bindings, viewModel)
     }
 }
+
+/**
+ * Offers to open the app when this pad connects.
+ *
+ * The switch asks for `BLUETOOTH_CONNECT` the moment it is turned on rather than at startup —
+ * nothing else in the app wants Bluetooth, so asking before there is a reason would be asking for
+ * no reason. A refusal turns the switch back off, because a setting that is on and does nothing is
+ * worse than one that is off.
+ */
+@Composable
+private fun LaunchOnConnectSetting() {
+    val state = booleanPreferenceState(R.string.pref_key_launch_on_controller_connect, false)
+    val context = LocalContext.current
+
+    val permissionRequest =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            state.value = granted
+        }
+
+    LemuroidSettingsSwitch(
+        state = state,
+        title = { Text(text = stringResource(R.string.settings_title_launch_on_connect)) },
+        subtitle = { Text(text = stringResource(R.string.settings_description_launch_on_connect)) },
+        onCheckedChange = { checked ->
+            if (checked && !hasBluetoothConnectPermission(context)) {
+                permissionRequest.launch(Manifest.permission.BLUETOOTH_CONNECT)
+            }
+        },
+    )
+}
+
+/** Below API 31 the permission does not exist and the broadcast arrives without it. */
+private fun hasBluetoothConnectPermission(context: Context): Boolean =
+    Build.VERSION.SDK_INT < Build.VERSION_CODES.S ||
+        ContextCompat.checkSelfPermission(context, Manifest.permission.BLUETOOTH_CONNECT) ==
+        PackageManager.PERMISSION_GRANTED
 
 @Composable
 private fun DeviceBindingCategory(

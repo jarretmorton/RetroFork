@@ -2238,6 +2238,42 @@ background, where there may be no composition left holding a listener at all.
 *written* on an event can be stranded by a missed event; a value that is *derived* cannot. Prefer
 deriving. Keep written state only for what genuinely has no source to derive from.
 
+### Opening the app when the pad clips on
+
+**Asked 2026-08-06: can the app launch itself when the controller connects?** It can be offered,
+not taken. Since Android 10 an app cannot start an activity from the background, and a broadcast
+receiver *is* the background. The documented exemption is the "Display over other apps" grant —
+asked for once, it applies forever and to everything, which is a lot to hand over to save a tap.
+Put to the human as a choice; they picked the notification.
+
+`ClipOnPadConnectReceiver` is a manifest-declared receiver on `ACL_CONNECTED`. Manifest-declared
+rather than an `InputManager` listener because the whole point is to work when the app is *not*
+running: a listener needs a live process to hold it, and a receiver is what the system will start a
+process for. It posts a high-importance notification that opens the library on tap.
+
+Its own notification channel. The app's default one is `IMPORTANCE_MIN` — correct for a background
+sync, useless for something whose entire value is appearing in front of whatever is on screen at
+the moment the pad clips on. A separate channel can also be silenced on its own.
+
+**Two ways to recognise the pad, because at that instant either can be the only one available.**
+`ACL_CONNECTED` arrives before the HID device has finished registering, so there may be no
+`InputDevice` to read a vendor and product from; the Bluetooth advertised name is there instead,
+but reading it needs the `BLUETOOTH_CONNECT` grant. Whichever answers first is enough.
+`ClipOnPads` therefore carries a second key — a name prefix, "GameSir-Pocket" — against its own
+documented advice about single keys. Justified because a Bluetooth name identifies the *model*,
+which is the property vendor-and-product was chosen for; it is the same question asked of the only
+evidence available at that moment, not a second opinion about it.
+
+`BLUETOOTH_CONNECT` is requested when the switch is turned on, not at startup — nothing else in the
+app wants Bluetooth, so asking earlier would be asking for no reason. A refusal turns the switch
+back off: a setting that is on and does nothing is worse than one that is off.
+
+**Two limits worth knowing.** The switch lives under the pad's own enable toggle, as asked, which
+means it is only reachable while that pad is connected and enabled — turning the feature off later
+requires reconnecting the pad. And the foreground check only sees the main process, so connecting a
+pad *during* a game (which runs in `:game`) would still post. Both are accepted rather than
+overlooked; say so if either bites.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

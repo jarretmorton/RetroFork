@@ -23,8 +23,26 @@ object ClipOnPads {
     private val KNOWN: Set<Pair<Int, Int>> =
         setOf(GAMESIR_VENDOR to GAMESIR_POCKET_PRODUCT)
 
+    /** As advertised over Bluetooth — "GameSir-Pocket 1" in the Gate 6 capture. */
+    private val KNOWN_NAME_PREFIXES = listOf("GameSir-Pocket")
+
     fun isClipOn(
         vendorId: Int,
         productId: Int,
     ): Boolean = (vendorId to productId) in KNOWN
+
+    /**
+     * The Bluetooth advertised name, for the one moment vendor and product are not available yet.
+     *
+     * A second key for the same question, which is normally a mistake — but `ACL_CONNECTED` arrives
+     * before the HID device is registered, so at that instant there is no `InputDevice` to read a
+     * vendor and product from. A Bluetooth name still identifies the *model* rather than the unit,
+     * which is the property [isClipOn] is chosen for, so the two keys agree about what they are
+     * asking. Everywhere an `InputDevice` exists, use [isClipOn] instead.
+     *
+     * Prefix rather than equality: the pad advertises as "GameSir-Pocket 1", the trailing number
+     * being a pairing slot rather than part of the model.
+     */
+    fun isClipOnBluetoothName(name: String?): Boolean =
+        name != null && KNOWN_NAME_PREFIXES.any { name.startsWith(it, ignoreCase = true) }
 }

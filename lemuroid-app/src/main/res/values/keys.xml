@@ -12,6 +12,7 @@
     <string name="pref_key_haptic_feedback_mode" translatable="false">haptic_feedback_mode</string>
     <string name="pref_key_tilt_sensitivity_index" translatable="false">tilt_sensitivity_index</string>
     <string name="pref_key_clip_on_inset" translatable="false">clip_on_inset_dp</string>
+    <string name="pref_key_launch_on_controller_connect" translatable="false">launch_on_controller_connect</string>
     <string name="pref_key_global_dpad_left_stick" translatable="false">global_dpad_left_stick</string>
     <string name="pref_key_global_dpad_right_stick" translatable="false">global_dpad_right_stick</string>
     <string name="pref_key_global_swap_shoulder_l" translatable="false">global_swap_shoulder_l</string>

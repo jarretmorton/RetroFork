@@ -32,6 +32,11 @@
     <string name="settings_description_enable_autosave">Save state when exiting via game menu</string>
     <string name="settings_title_enable_touch_feedback">Vibrate on touch</string>
     <string name="settings_title_tilt_sensitivity">Tilt sensor sensitivity</string>
+    <string name="settings_title_launch_on_connect">Open RetroFork on connect</string>
+    <string name="settings_description_launch_on_connect">Post a notification to open the app when this controller connects</string>
+    <string name="notification_channel_controller_name">Controller connected</string>
+    <string name="controller_connected_notification_title">Controller connected</string>
+    <string name="controller_connected_notification_message">Tap to open RetroFork</string>
     <string name="settings_title_clip_on_inset">Clip-on controller screen inset</string>
     <string name="settings_description_clip_on_inset">How much of the bottom of the screen a clipped-on pad covers. Applies to the library, the menus and the picture. %1$d dp</string>
     <string name="settings_title_theme">Theme</string>

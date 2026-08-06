@@ -39,6 +39,13 @@
     <uses-permission android:name="android.permission.RECORD_AUDIO"/>
 
     <!--
+      Only to be told when a Bluetooth device connects, so the clip-on pad can offer to open the
+      app. Required to receive ACL_CONNECTED at all since API 31, and required again to read the
+      device's name from it. Requested at the moment that setting is switched on, not at startup.
+    -->
+    <uses-permission android:name="android.permission.BLUETOOTH_CONNECT" />
+
+    <!--
         The application icon is NOT redundant with the activity-alias icons below. The launcher
         reads the alias, but the package installer, Settings > Apps, notifications, the share
         sheet and the recents header all read this one — which is why an upgrade installed from a
@@ -219,6 +226,18 @@
         <activity
             android:name=".app.shared.gamecrash.GameCrashActivity"
             android:theme="@style/LemuroidMaterialTheme.Game" />
+
+        <!--
+          Exported because the sender is the system. The receiver does nothing at all unless its
+          setting is on and the device that connected is a known clip-on pad.
+        -->
+        <receiver
+            android:name=".app.shared.input.ClipOnPadConnectReceiver"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.bluetooth.device.action.ACL_CONNECTED" />
+            </intent-filter>
+        </receiver>
 
         <receiver android:name=".app.shared.library.LibraryIndexBroadcastReceiver" />
         <receiver android:name=".app.shared.library.CoreUpdateBroadcastReceiver" />
