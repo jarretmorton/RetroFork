@@ -2177,6 +2177,12 @@ Two things this got right by construction:
   and right: in-game with a pad attached it still resolves to the preset, which is the only case
   that matters there.
 
+**Zero is not a preference.** Clarified 2026-08-06: the remembered number is the last *non-zero*
+value the slider was left at. Dragging all the way down is how you look at the full screen — it is
+not a claim that the pad covers nothing — so a zero moves the live value and is then forgotten.
+Without that, testing against the bottom of the range would erase the number being tested, and
+clipping the pad on afterwards would reserve nothing.
+
 The ceiling is now half the screen, to the nearest 10dp, rather than a hardcoded 320 — reserving
 more than half would leave the picture smaller than the pad hiding it. Computed from the screen's
 *long* edge so it does not halve itself when settings is read in landscape, where the inset does

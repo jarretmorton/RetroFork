@@ -40,13 +40,13 @@ import kotlin.math.roundToInt
  * Portrait only. The pad clips to what is the bottom edge in portrait; rotate the phone and that
  * edge becomes a side, where a bottom inset would help nothing.
  *
- * **Two numbers, not one.** The *preset* is what the pad is worth and is remembered; the *live*
- * value is what is reserved at this moment. They are separate because the setting has to be
- * adjustable with no pad attached — otherwise the only way to see the inset move is to be holding
- * the thing that makes the bottom of the screen hard to touch. So the live value is free to be
- * dragged anywhere while the app is running, and the hardware overrules it at exactly two moments:
- * a pad appears, and it is worth the preset; a pad goes away — or was never there when the process
- * started — and it is worth nothing.
+ * **Two numbers, not one.** The *preset* is the last non-zero value the slider was left at, and is
+ * what a pad is worth; the *live* value is what is reserved at this moment. They are separate
+ * because the setting has to be adjustable with no pad attached — otherwise the only way to see the
+ * inset move is to be holding the thing that makes the bottom of the screen hard to touch. So the
+ * live value is free to be dragged anywhere while the app is running, and the hardware overrules it
+ * at exactly two moments: a pad appears, and it is worth the preset; a pad goes away — or was never
+ * there when the process started — and it is worth nothing.
  */
 object ClipOnPadInset {
     /**
@@ -107,10 +107,21 @@ object ClipOnPadInset {
             .getSharedPreferences(context)
             .getInt(context.getString(R.string.pref_key_clip_on_inset), DEFAULT_DP)
 
+    /**
+     * Remembers a value as what a pad is worth — **unless it is zero**.
+     *
+     * Zero is the state of having no pad, not an opinion about one. Dragging the slider down to
+     * the bottom is how you look at the full screen; it is not a claim that the controller covers
+     * nothing. Letting a zero through would erase the number the moment it was tested against, and
+     * connecting the pad afterwards would reserve nothing at all.
+     */
     internal fun storePreset(
         context: Context,
         dp: Int,
     ) {
+        if (dp == 0) {
+            return
+        }
         SharedPreferencesHelper
             .getSharedPreferences(context)
             .edit { putInt(context.getString(R.string.pref_key_clip_on_inset), dp) }
@@ -174,8 +185,9 @@ fun Modifier.clipOnPadPadding(): Modifier = this.padding(bottom = rememberClipOn
 /**
  * The live inset, for the one control that sets it.
  *
- * Reading gives what is reserved right now; writing moves it *and* records it as the preset, so
- * whatever was dialled in with no pad attached is what the pad is worth the next time it clips on.
+ * Reading gives what is reserved right now; writing moves it, and records it as the preset if it
+ * is not zero — so whatever was dialled in with no pad attached is what the pad is worth the next
+ * time it clips on, and dragging all the way down to look at the full screen costs nothing.
  */
 @Composable
 fun rememberClipOnPadInsetLive(): MutableState<Int> {
