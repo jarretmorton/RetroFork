@@ -2210,6 +2210,34 @@ and the dialogs all obey it without each activity remembering to. `findActivity`
 went from private to internal to be reachable — it was already the app's one context-to-activity
 walk, and a second copy of it would have been the beginning of a drift.
 
+### The inset went shrunk and stayed shrunk
+
+**Reported 2026-08-06 on build 131.** Starting with no pad gave a full screen, clipping the pad on
+shrank it correctly — and unclipping did nothing. Only restarting the app restored the full screen,
+which proves the enumeration is right at startup and that the *detach* path specifically was not
+landing.
+
+The design was the fault, not any one line of it. The previous version **wrote** the inset on each
+attach and detach and kept a `lastAttached` flag to tell transitions from noise. That is
+accumulated state: any event that is missed, arrives out of order, or lands while the composition
+holding the listener is being torn down leaves a number that nothing will ever correct. It had
+exactly one recovery path — restart the process — which is what was observed.
+
+Rewritten as pure derivation. What is reserved is now a function, recomputed on every read, of two
+pieces of snapshot state: whether a pad is attached, and what the slider was last dragged to
+together with the attachment it was dragged under. The override stops counting the instant the
+hardware disagrees with it, so falling back to zero needs **no event at all** — only a read. There
+is nothing left to strand.
+
+Detection got a wider net at the same time, since being wrong about the hardware is what strands
+the app at the wrong size: refresh on every input-device event, on `ON_RESUME`, and once when the
+watcher registers. The last two matter because a pad can be unclipped while the app is in the
+background, where there may be no composition left holding a listener at all.
+
+**Lesson, and it is the same one as the three stale-preference bugs before it:** a value that is
+*written* on an event can be stranded by a missed event; a value that is *derived* cannot. Prefer
+deriving. Keep written state only for what genuinely has no source to derive from.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

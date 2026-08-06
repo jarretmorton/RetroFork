@@ -20,6 +20,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.lib.input.remap.ClipOnPads
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
@@ -40,13 +43,12 @@ import kotlin.math.roundToInt
  * Portrait only. The pad clips to what is the bottom edge in portrait; rotate the phone and that
  * edge becomes a side, where a bottom inset would help nothing.
  *
- * **Two numbers, not one.** The *preset* is the last non-zero value the slider was left at, and is
- * what a pad is worth; the *live* value is what is reserved at this moment. They are separate
- * because the setting has to be adjustable with no pad attached — otherwise the only way to see the
- * inset move is to be holding the thing that makes the bottom of the screen hard to touch. So the
- * live value is free to be dragged anywhere while the app is running, and the hardware overrules it
- * at exactly two moments: a pad appears, and it is worth the preset; a pad goes away — or was never
- * there when the process started — and it is worth nothing.
+ * **Derived, never accumulated.** What is reserved right now is a pure function of two pieces of
+ * state — whether a pad is attached, and what the slider was last dragged to — recomputed on every
+ * read. The version before this one instead *wrote* the inset on each attach and detach, which
+ * meant a missed or mis-ordered event left a number nobody would ever correct: the pad came off and
+ * the app stayed shrunk until it was restarted. There is nothing to miss now. If the hardware says
+ * no pad, the answer is zero, however many events it took to notice.
  */
 object ClipOnPadInset {
     /**
@@ -63,43 +65,49 @@ object ClipOnPadInset {
     const val STEP_DP = 10
 
     /**
-     * The live value, shared by everything in this process.
-     *
-     * A plain global rather than a preference. A preference would be seen by the game process too,
-     * and the two processes disagree about the hardware whenever one of them is not in the
-     * foreground — they would take turns resetting each other's value. Each process resolving its
-     * own from the pad it can actually see is both simpler and right.
+     * What the hardware says, re-read from scratch on every input-device event rather than nudged
+     * by one. Shared across the process so every screen agrees.
      */
-    private var liveState: MutableState<Int>? = null
-
-    /** What the hardware last said, so that only a *change* in it moves the live value. */
-    private var lastAttached: Boolean = false
-
-    @Synchronized
-    internal fun live(context: Context): MutableState<Int> {
-        liveState?.let { return it }
-
-        val attached = anyClipOnPadAttached()
-        lastAttached = attached
-        return mutableStateOf(if (attached) preset(context) else 0)
-            .also { liveState = it }
-    }
+    private val attachedState = mutableStateOf(anyClipOnPadAttached())
 
     /**
-     * Called on every input-device event. Writes the live value only when attachment actually
-     * flipped — a bare "set it from the hardware" here would undo the slider on any unrelated
-     * device event, which is most of them.
+     * What the slider was last dragged to, and whether a pad was attached when it was.
+     *
+     * Recording the attachment alongside the number is what lets the inset be adjusted with no pad
+     * present — the point being that you cannot judge how much of the screen a controller hides
+     * while holding the controller over that part of the screen. The override applies only while
+     * the hardware still matches; the moment a pad clips on or comes off it stops counting, and the
+     * answer falls back to what the hardware implies. No event has to arrive for that to happen.
      */
-    @Synchronized
-    internal fun onAttachmentChanged(
-        context: Context,
-        attached: Boolean,
-    ) {
-        if (attached == lastAttached) {
-            return
+    private val overrideState = mutableStateOf<Override?>(null)
+
+    private data class Override(val attached: Boolean, val dp: Int)
+
+    internal val attached: State<Boolean>
+        get() = attachedState
+
+    internal fun refreshAttached() {
+        attachedState.value = anyClipOnPadAttached()
+    }
+
+    /** What to reserve right now. Reads snapshot state, so callers recompose when it moves. */
+    internal fun liveDp(context: Context): Int {
+        val isAttached = attachedState.value
+        val override = overrideState.value
+
+        if (override != null && override.attached == isAttached) {
+            return override.dp
         }
-        lastAttached = attached
-        liveState?.value = if (attached) preset(context) else 0
+
+        return if (isAttached) preset(context) else 0
+    }
+
+    internal fun setLiveDp(
+        context: Context,
+        dp: Int,
+    ) {
+        overrideState.value = Override(attachedState.value, dp)
+        storePreset(context, dp)
     }
 
     internal fun preset(context: Context): Int =
@@ -115,7 +123,7 @@ object ClipOnPadInset {
      * nothing. Letting a zero through would erase the number the moment it was tested against, and
      * connecting the pad afterwards would reserve nothing at all.
      */
-    internal fun storePreset(
+    private fun storePreset(
         context: Context,
         dp: Int,
     ) {
@@ -151,22 +159,69 @@ object ClipOnPadInset {
 }
 
 /**
+ * Keeps [ClipOnPadInset]'s idea of the hardware current.
+ *
+ * Three chances to notice, because being wrong here is what strands the app at the wrong size:
+ * every input-device event, every time the app comes back to the foreground, and once the moment
+ * this is registered. The last two exist because a pad can be unclipped while the app is in the
+ * background, where there may be no composition left holding a listener.
+ *
+ * Called from several places at once; the listeners are independent and all say the same thing.
+ */
+@Composable
+private fun ClipOnPadAttachmentWatcher() {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+
+    DisposableEffect(context, lifecycleOwner) {
+        val inputManager = context.getSystemService(InputManager::class.java)
+
+        val listener =
+            object : InputManager.InputDeviceListener {
+                override fun onInputDeviceAdded(deviceId: Int) {
+                    ClipOnPadInset.refreshAttached()
+                }
+
+                override fun onInputDeviceChanged(deviceId: Int) {
+                    ClipOnPadInset.refreshAttached()
+                }
+
+                override fun onInputDeviceRemoved(deviceId: Int) {
+                    ClipOnPadInset.refreshAttached()
+                }
+            }
+
+        val observer =
+            LifecycleEventObserver { _, event ->
+                if (event == Lifecycle.Event.ON_RESUME) {
+                    ClipOnPadInset.refreshAttached()
+                }
+            }
+
+        inputManager?.registerInputDeviceListener(listener, null)
+        lifecycleOwner.lifecycle.addObserver(observer)
+        ClipOnPadInset.refreshAttached()
+
+        onDispose {
+            inputManager?.unregisterInputDeviceListener(listener)
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+}
+
+/**
  * The inset to reserve right now: the live value in portrait, zero in landscape.
  */
 @Composable
 fun rememberClipOnPadInset(): State<Dp> {
     val context = LocalContext.current
+    ClipOnPadAttachmentWatcher()
 
-    // Not for its value — for its listener, which is what notices a pad arriving or leaving. Any
-    // screen that reserves the inset is a screen that has to see the pad change.
-    rememberClipOnPadAttached()
-
-    val live = remember(context) { ClipOnPadInset.live(context) }
     val isPortrait = LocalConfiguration.current.orientation != Configuration.ORIENTATION_LANDSCAPE
 
-    return remember(live, isPortrait) {
+    return remember(context, isPortrait) {
         derivedStateOf {
-            if (isPortrait) live.value.dp else 0.dp
+            if (isPortrait) ClipOnPadInset.liveDp(context).dp else 0.dp
         }
     }
 }
@@ -192,20 +247,16 @@ fun Modifier.clipOnPadPadding(): Modifier = this.padding(bottom = rememberClipOn
 @Composable
 fun rememberClipOnPadInsetLive(): MutableState<Int> {
     val context = LocalContext.current
-    rememberClipOnPadAttached()
-    return remember(context) { LiveInsetState(context, ClipOnPadInset.live(context)) }
+    ClipOnPadAttachmentWatcher()
+    return remember(context) { LiveInsetState(context) }
 }
 
-/** Moves the live value, and remembers it as the preset. */
-private class LiveInsetState(
-    private val context: Context,
-    private val backing: MutableState<Int>,
-) : MutableState<Int> by backing {
+/** A window onto [ClipOnPadInset], not a copy of it — there is no value of its own to go stale. */
+private class LiveInsetState(private val context: Context) : MutableState<Int> {
     override var value: Int
-        get() = backing.value
+        get() = ClipOnPadInset.liveDp(context)
         set(value) {
-            backing.value = value
-            ClipOnPadInset.storePreset(context, value)
+            ClipOnPadInset.setLiveDp(context, value)
         }
 
     override fun component1(): Int = value
@@ -261,43 +312,12 @@ fun ClipOnPadPortraitLock() {
  * Whether a controller that physically covers the bottom of the screen is attached.
  *
  * Reactive rather than a setting: the pad clips on and off, and asking the user to toggle a
- * preference to match the hardware they are literally holding would be absurd. Uses the same
- * `InputManager` listener the rest of the input stack already relies on.
+ * preference to match the hardware they are literally holding would be absurd.
  */
 @Composable
 fun rememberClipOnPadAttached(): State<Boolean> {
-    val context = LocalContext.current
-    val attached = remember { mutableStateOf(anyClipOnPadAttached()) }
-
-    DisposableEffect(context) {
-        val inputManager = context.getSystemService(InputManager::class.java)
-
-        fun refresh() {
-            val now = anyClipOnPadAttached()
-            attached.value = now
-            ClipOnPadInset.onAttachmentChanged(context, now)
-        }
-
-        val listener =
-            object : InputManager.InputDeviceListener {
-                override fun onInputDeviceAdded(deviceId: Int) {
-                    refresh()
-                }
-
-                override fun onInputDeviceChanged(deviceId: Int) {
-                    refresh()
-                }
-
-                override fun onInputDeviceRemoved(deviceId: Int) {
-                    refresh()
-                }
-            }
-
-        inputManager?.registerInputDeviceListener(listener, null)
-        onDispose { inputManager?.unregisterInputDeviceListener(listener) }
-    }
-
-    return attached
+    ClipOnPadAttachmentWatcher()
+    return ClipOnPadInset.attached
 }
 
 private fun anyClipOnPadAttached(): Boolean =
