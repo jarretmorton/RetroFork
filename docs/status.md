@@ -3,21 +3,36 @@
 > Living state file. Read this and `PLAN.md` at the start of every session.
 > Update and commit before every session ends.
 
-**Last updated:** 2026-08-02 (session 1)
+**Last updated:** 2026-08-08
 
 ---
 
 ## Current phase
 
-**Phase 2 — OneDrive sync — DONE**, fully verified on device at Gate 5 (saves, states and
-configs all converge against real Graph).
-**Phase 3 — Pocket Taco input — DONE**, verified on device at Gate 7.
-Phases 0, 1 and 2 are done (Phase 0 minus the emulator smoke test, closed as accepted).
-**Gates 0 through 7 have all passed.**
+**Phases 0 through 4 are DONE.** Phase 0 minus the emulator smoke test, closed as accepted.
 
-Next: **Phase 4 — configurable viewport**, with backlog B2b (shift the UI up when the pad is
-attached) folded into it rather than treated as follow-on work — both are "reserve N pixels at
-the bottom" and designing them separately would mean building it twice.
+- **Phase 1** — `Emulation/` tree and diagnostics. Gate 3 PASS.
+- **Phase 2** — OneDrive sync. Gate 5 PASS; saves, states and configs all converge against real
+  Graph.
+- **Phase 3** — Pocket Taco input and per-game remapping. Gate 7 PASS.
+- **Phase 4** — configurable viewport and the app-wide clip-on inset. Gate 8 PASS (build 75).
+  Backlog B2b was folded into it rather than treated as follow-on work.
+
+**Gates 0 through 8 have all passed.**
+
+**Phase 5 — hardening — is in progress.** 5.1 (sync overwrites named) and 5.2 (configs from a newer
+build refused) are done. Outstanding: **5.3**, which reduces to installing the release APK over the
+debug one and confirming sign-in and a remap still work — the signature premise PLAN.md gives for it
+is void, see the Phase 5 section — and then **[HUMAN GATE 9]**, the regression matrix.
+
+A large body of unplanned UI and identity work ran 2026-08-03 → 08-06 alongside this: the icon, the
+amber design language, the splash handoff, the One Library restructure, and the controller-shaped
+navigation bar. Sequencing decision stands — polish first, then 5.3, then Gate 9, so that what gets
+certified is the shipping form of the app.
+
+> **Note on this file.** Sections below are appended per topic and are not in date order. This
+> block is the only summary; when it disagrees with a section further down, this block is the one
+> that was updated last.
 
 ## Gate 6 outcome (2026-08-01, build 0.33) — PASS
 
@@ -2317,6 +2332,69 @@ rather than by matching numbers twice.
 That the settings cards are opaque where the library's rows were made transparent is deliberate and
 unchanged: a settings row needs a surface to be legible against, and the mark reads in the gaps and
 below the last card, which is where the library's shows too once its shelves run out.
+
+## The README became a description of the app (2026-08-08)
+
+**Asked for as a detailed assessment of the app's state, then a rewrite.** The old page was fifteen
+lines of RetroFork preamble over a verbatim copy of Lemuroid's own README. It was written when this
+was a plan rather than a working app and never revised, so it compressed four subsystems into one
+sentence and then handed the rest of the page to someone else's project — including Lemuroid's
+store badges, Lemuroid's screenshots, and a supported-systems list still advertising **DeSmuME**, a
+core this fork removed on 2026-08-05. That last one is the useful detail: an appended upstream
+README is not static content, it is a claim that goes stale silently.
+
+Replaced in full. Lemuroid's copy is dropped in favour of an attribution section that links it
+properly, which is what GPL-3.0 and ordinary courtesy actually ask for. `COPYING` untouched.
+
+**What the old page never said**, and what the new one leads with:
+
+1. **It was built entirely from a phone, by prompt**, because the app could not be downloaded. The
+   constraint table is the point — no adb → on-device diagnostics; no local SDK → pure-Kotlin logic
+   extracted so it unit-tests on the JVM; ephemeral sessions → state in the repo.
+2. **The hardware drove the software.** No analog sticks, triggers reported as axes, and plastic
+   over the lower third of the screen — each produced a real feature rather than a workaround.
+3. **Configuration is files, not app state.**
+
+Known gaps are stated rather than omitted: partial controller navigation (B2a), triggers unusable
+as the *source* of a binding, and the CI smoke test that does not work.
+
+### No jargon left undefined
+
+**The human asked, mid-review, "what is upstream?"** — and that was the most useful question of the
+session. The draft used the word **seventeen times without ever defining it.** It is fork
+vocabulary, obvious inside `PLAN.md` and this file, and opaque to exactly the reader a README is
+for. Every instance now names Lemuroid directly, which also keeps the credit visible rather than
+abstracted behind a git term.
+
+The same test caught two more: "the free flavour" and "the Play flavour" were used as though build
+flavours were common knowledge, and the viewport section leaned on "the normalised viewport rect
+that upstream already drives". Both now introduce themselves.
+
+**Rule worth keeping for any user-facing writing here:** a word that is transparent from inside the
+project is the one most likely to be invisible when it goes missing. `grep -c` the suspect term
+before shipping the page.
+
+### Ordering
+
+The viewport section leads "What the fork adds", moved there on request. It reads better than
+expected: the intro promises a picture that clears the gamepad and the hardware section explains
+why that is hard, so answering it fourth — behind sync and storage — buried the payoff. It gained a
+one-line opener, since leading a section is a different job from sitting inside one.
+
+### Still missing: screenshots
+
+The page wants two or three — the amber library, the in-game controls screen, and the phone with
+the Taco clipped on. A cloud session cannot take them. Deliberately **not** added as placeholder
+links, since an image link that resolves to nothing is worse than no image. Capture them into
+`docs/` and they can be placed.
+
+### Housekeeping done at the same time
+
+`Last updated` at the top of this file said **2026-08-02**, six days stale, and **Current phase**
+still read "Phase 2 and 3 done, next Phase 4, gates 0 through 7" — written before Phase 4 shipped
+and Gate 8 passed. The one block the session protocol tells you to read *first* was the one most
+out of date. Both corrected, and a note added that sections below are appended per topic rather
+than in date order, so the summary block is the tie-break.
 
 ## Backlog — raised by the human, not yet scheduled
 
