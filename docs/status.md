@@ -2305,6 +2305,19 @@ requires reconnecting the pad. And the foreground check only sees the main proce
 pad *during* a game (which runs in `:game`) would still post. Both are accepted rather than
 overlooked; say so if either bites.
 
+### The fork stands behind settings too
+
+**Asked 2026-08-06, after settings took the library's amber.** The colour matched but the mark did
+not, so the two pages were the same shade of somewhere-different. `LemuroidSettingsPage` now calls
+`ForkMark` centred in the Box that already paints the brush, declared before the scrolling column
+so the cards pass over it — the same three lines the library and search each use, with no
+parameters overridden, so placement, colour, width fraction and alpha are the same by construction
+rather than by matching numbers twice.
+
+That the settings cards are opaque where the library's rows were made transparent is deliberate and
+unchanged: a settings row needs a surface to be legible against, and the mark reads in the gaps and
+below the last card, which is where the library's shows too once its shelves run out.
+
 ## Backlog — raised by the human, not yet scheduled
 
 Neither blocks a phase. Both come from real use of the Pocket Taco.

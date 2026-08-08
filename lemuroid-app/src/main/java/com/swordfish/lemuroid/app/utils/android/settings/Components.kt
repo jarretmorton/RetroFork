@@ -25,6 +25,7 @@ import com.alorma.compose.settings.storage.base.SettingValueState
 import com.alorma.compose.settings.ui.SettingsMenuLink
 import com.alorma.compose.settings.ui.SettingsSlider
 import com.alorma.compose.settings.ui.SettingsSwitch
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ForkMark
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.IconScreen
 import kotlin.math.roundToInt
 
@@ -42,6 +43,11 @@ fun LemuroidSettingsPage(
                 .fillMaxSize()
                 .background(IconScreen.brush()),
     ) {
+        // Same call, same place, same weight as the one behind the library and behind search:
+        // centred in the painted area, at ForkMark's own default alpha. Declared before the column
+        // so the cards slide over it rather than under it.
+        ForkMark(modifier = Modifier.align(Alignment.Center))
+
         Column(
             modifier =
                 Modifier
