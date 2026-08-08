@@ -2485,6 +2485,38 @@ it is missing.
 
 **"The human" stays.** 38 occurrences across `PLAN.md` and this file, left as they are by choice.
 
+### Prose stopped triggering fifteen-minute builds
+
+**Noticed by the human, 2026-08-08: "interesting to see the GitHub Actions lint and rebuild the APKs
+even for a README update?"** Correct, and it had been true since Phase 0 — `build.yml` had no path
+filter, so every push ran checkout-with-submodules, unit tests, ktlint and `assembleFreeDynamic`
+(debug *and* R8 release, ~14 min). Of the ten commits before this one, **seven touched no code at
+all.**
+
+Runner time was the smaller half. `RETROFORK_BUILD_NUMBER` is `github.run_number`, so **a docs push
+bumped the version on the Home screen for an app whose code had not changed** — directly against
+this file's own standing advice to check the on-screen build number against the latest run before
+reporting a bug. The number was drifting away from the thing it is supposed to identify.
+
+Fixed with `paths-ignore` on `**/*.md`, `docs/**`, `COPYING`, `.gitignore`, `.editorconfig` and
+`crowdin.yml`. `paths-ignore` skips only when *every* changed file matches, so a commit touching
+both a doc and a source file still builds — which is the common shape here, since a code change and
+its status.md entry usually land together. `workflow_dispatch` still forces a build on demand.
+
+`smoke.yml` and `bootstrap-keystore.yml` needed nothing; both are dispatch-only.
+
+### The default branch should be `main`
+
+`PLAN.md` says to work on `main`; the cloud-session harness pinned pushes to
+`claude/plan-status-setup-4zwven`, which this file already recorded as the plan's only deviation.
+Renaming restores the intent and stops a generated session slug being the first thing a visitor
+sees.
+
+`main` is **already** in `build.yml`'s trigger list, so the rename needs no workflow change and
+cannot break CI. Do it before the repo goes public: renaming a public repo's default branch breaks
+existing clones. Afterwards the stale `claude/plan-status-setup-4zwven` entry in the trigger list
+can be dropped.
+
 ### What history means for all of this
 
 Worth writing down because it was asked directly. **Making the repo public exposes every commit on
