@@ -123,7 +123,7 @@ pad both a D-pad and a full-deflection analog stick from the same HAT, using cod
 exists and is already exercised by 21 other systems.
 
 Trade-off to verify at Gate 7: merged means D-pad and stick always move together, and the stick
-is digital — full deflection or nothing. Fine for Mario Kart-style steering, wrong for anything
+is digital — full deflection or nothing. Fine for kart-racer steering, wrong for anything
 needing fine analog control. That is exactly why it belongs per-game in `remap.json`
 (`dpadDrivesLeftStick`) rather than as a global setting.
 
@@ -208,7 +208,7 @@ has never run on hardware; only the unit-tested logic underneath it has.
    (e.g. `"KEYCODE_BUTTON_A": "RETRO_B"` and `"KEYCODE_BUTTON_B": "RETRO_A"`), relaunch the game
    and confirm it applied. **This is the point of the whole design** — the file is the source of
    truth, not a cache of app state.
-5. **N64 analog**, if you want it: add `"dpadDrivesLeftStick": true` to Mario Kart's config, or
+5. **N64 analog**, if you want it: add `"dpadDrivesLeftStick": true` to the racer's config, or
    bind the D-pad to `ANALOG_LEFT_*`. Expect digital, full-deflection steering — that is the
    documented trade-off, not a bug.
 6. **The D-pad synthesis check** (needs build **56 or later**, ~30 seconds). Settings → Input →
@@ -239,8 +239,8 @@ remap UI exist.
 - A new local save uploads. **PASS**
 - Deleting a local `.srm` and syncing restores it. **PASS**
 - **Convergence confirmed.** Two syncs three minutes apart:
-  `13:36:54 snes/Super Mario World.srm -> UPLOAD_NEW` then
-  `13:39:51 snes/Super Mario World.srm -> NOTHING`. The `fileSystemInfo` PATCH sticks on real
+  `13:36:54 snes/Platformer.srm -> UPLOAD_NEW` then
+  `13:39:51 snes/Platformer.srm -> NOTHING`. The `fileSystemInfo` PATCH sticks on real
   Graph, so the differ sees both sides as identical and stops. This was the single riskiest
   assumption in Phase 2 and it holds.
 
@@ -256,10 +256,10 @@ Re-run with **SNES9X** and **Mupen64Plus-Next** selected:
 
 ```
 14:26:21.748  Syncing states: 4 remote, 4 local, 4 to consider
-              n64/Mario Kart 64.n64.state               -> NOTHING
-              n64/Mario Kart 64.n64.state.metadata      -> NOTHING
-              snes/Super Mario World.smc.state          -> NOTHING
-              snes/Super Mario World.smc.state.metadata -> NOTHING
+              n64/Racer.n64.state               -> NOTHING
+              n64/Racer.n64.state.metadata      -> NOTHING
+              snes/Platformer.smc.state         -> NOTHING
+              snes/Platformer.smc.state.metadata -> NOTHING
 ```
 
 `4 remote` means the uploads landed on an earlier run; the 14:13 run already showed them
@@ -359,15 +359,28 @@ Secrets are set and **verified from the shipped APK**, not just assumed: build 7
 release APK itself.
 
 - **Package name:** `com.jarret.retrofork`
-- **MSAL signature hash:** `0DWkpBbC50T6CvH970JwqVYlQpI=`
+- **MSAL signature hash:** not recorded here. See below.
 
 **Correction to the Gate 1 note, which matters at [GATE 4]:** only **one** hash needs
 registering in Azure, not two. The debug build type uses `signingConfig = signingConfigs["release"]`,
 so once the secrets existed both APKs became signed by `retrofork.jks` and share that single
 hash. The debug-keystore hash printed by `bootstrap-keystore.yml` is now irrelevant — ignore it.
 
-Every build republishes this hash in the `latest` release notes and the job summary, so Gate 4
-never has to go hunting for it.
+**The hash is no longer published, ahead of this repo going public.** It was in this file, in the
+`latest` release notes and in every job summary — three copies of a value that only ever needed to
+exist once, at Gate 4, which has long since passed.
+
+It is not a secret: it derives from a public certificate and `apksigner verify --print-certs` will
+recompute it from any shipped APK in seconds. The reason to stop broadcasting it is narrower —
+published together with the package name it spells out the redirect URI
+`msauth://com.jarret.retrofork/<hash>`, and any Android app can declare that same intent filter.
+PKCE is what actually defeats that attack, and it is implemented; this just removes the invitation.
+
+**One copy remains, and has to.** `lemuroid-app-ext-free/build.gradle.kts` keeps it as the fallback
+for `RETROFORK_ONEDRIVE_SIGNATURE_HASH`, and **CI does not set that variable** — so the fallback is
+the live value in every build. Deleting it would ship an app whose OneDrive sign-in cannot work.
+Moving it to an Actions secret is the real fix and is not done yet; until then, removing the other
+three copies is tidying rather than concealment.
 
 ## Phase 2 decision: no MSAL — hand-rolled OAuth2 + PKCE
 
@@ -537,7 +550,7 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
   button deliberately does nothing. **The names are the serialized form and therefore API** —
   renaming one breaks every config already written into the tree.
 - **`GameRemapConfig`** — `Emulation/configs/<systemId>/<rom file name>.remap.json`. Keeps the
-  ROM extension in the file name, so `Super Mario World.smc` and `.sfc` do not collide.
+  ROM extension in the file name, so `Platformer.smc` and `.sfc` do not collide.
   Reading is lenient (`ignoreUnknownKeys`, `isLenient`) and `fromJsonOrNull` returns null rather
   than throwing, because a config with a stray comma must not stop a game from launching.
   Configs are partial by design.
@@ -763,7 +776,7 @@ Nothing here blocks Gate 1 or Gate 2 — the build pipeline itself is green and 
 ## Gate 7 — items 1, 3 and 4 PASS (2026-08-03, build 59)
 
 **The decisive test: `"KEYCODE_BUTTON_A": "UNBOUND"` hand-edited into the config → A no longer
-jumps in Super Mario World.** That proves the whole chain in one step — file on disk, parse,
+jumps in the SNES platformer.** That proves the whole chain in one step — file on disk, parse,
 resolve, merge over device defaults, input flow, emulator — and it clears two gate items at once:
 
 - **Item 1 — per-game controls change button functionality. PASS.** The earlier "nothing happens"
@@ -795,15 +808,15 @@ bindings changed would otherwise stay deflected with nothing left to release it.
 one left the other untouched, verified in both directions.
 
 **Item 5a — synthetic analog from buttons. PASS** (2026-08-03). `ANALOG_LEFT_LEFT` and
-`ANALOG_LEFT_RIGHT` bound to X and Y on Mario Kart 64: those buttons steer the kart and nothing
+`ANALOG_LEFT_RIGHT` bound to X and Y on the N64 racer: those buttons steer the kart and nothing
 else does. This is the `AnalogStickState` machine plus `sendSyntheticSticks` running end to end,
 and it had no prior hardware coverage at all — it matters most because the Taco has no sticks and
 its D-pad emits HAT axes, so `ANALOG_*` bound to *buttons* is the only route to analog input that
 works in every game.
 
 **Item 5b — `dpadDrivesLeftStick`. PASS** (2026-08-03). Flag added by hand to
-`n64/Star Fox 64.n64.remap.json`; the D-pad now flies the Arwing, which it does not do otherwise.
-Star Fox 64 was chosen deliberately: Mario Kart 64's D-pad already steers, so it could not have
+`n64/Rail shooter.n64.remap.json`; the D-pad now flies the ship, which it does not do otherwise.
+The rail shooter was chosen deliberately: the racer's D-pad already steers, so it could not have
 distinguished a working flag from a broken one — the same trap as the A/B swap.
 
 That confirms the design decision behind the flag: no new synthesis code, just a per-game override
@@ -842,7 +855,7 @@ BUTTON_B → BUTTON_A      BUTTON_Y → BUTTON_X
 ```
 
 So `A→RETRO_B` and `B→RETRO_A` reproduce the default exactly — genuine no-ops. `X→RETRO_X` and
-`Y→RETRO_Y` *did* change things (they undo the default swap), but Super Mario World maps both X
+`Y→RETRO_Y` *did* change things (they undo the default swap), but that platformer maps both X
 and Y to "run", so the change is imperceptible in that game.
 
 Four correct bindings, four invisible outcomes.
@@ -2395,6 +2408,56 @@ still read "Phase 2 and 3 done, next Phase 4, gates 0 through 7" — written bef
 and Gate 8 passed. The one block the session protocol tells you to read *first* was the one most
 out of date. Both corrected, and a note added that sections below are appended per topic rather
 than in date order, so the summary block is the tie-break.
+
+## Pre-public redaction pass (2026-08-08)
+
+**Prompted by "can you review for anything sensitive before I make this public?"** The audit covered
+tracked files, full git history, CI workflows and the JSON captures. Most of it came back clean and
+that is worth recording so it is not re-audited: no client ID, keystore, password or token anywhere
+in the repo or its history; `bootstrap-keystore.yml` masks correctly and its artifact was both
+deleted *and* uploaded with `retention-days: 1`; no email addresses; Actions secrets stay encrypted
+when a repo flips to public.
+
+Three things were removed.
+
+**1. The probe captures no longer enumerate the phone.** `docs/taco-buttons.json` and
+`docs/taco-buttons-swapped.json` each listed **ten** input devices, of which nine were the phone's
+own internal hardware — `sec_touchscreen`, `sec_e-pen`, `gpio-keys`, `pmic_pwrkey`, and so on, each
+with a stable descriptor hash. Only the `GameSir-Pocket 1` entry is what the capture is evidence
+*of*; the rest was a hardware fingerprint that happened to be in the same file. All key and axis
+records are untouched — 11 presses and 8 excursions, exactly as captured.
+
+The `device` field still reads `samsung SM-S938U`, deliberately: which phone the capture was taken
+on is real documentation, and it is a mass-market model rather than an identifier.
+
+**2. The MSAL signature hash is no longer published.** Removed from this file, from the `latest`
+release notes and from the job summary. See the Gate 1 section for the full reasoning, including
+why the copy in `lemuroid-app-ext-free/build.gradle.kts` has to stay and what the actual fix is.
+
+**3. Commercial game titles are gone from this file.** Fourteen references across the Gate 5 sync
+logs, the Gate 7 remap findings and the config-naming notes. They are replaced by genre placeholders
+— `Platformer.smc`, `Racer.n64`, `Rail shooter.n64` — chosen so that every argument still works: the
+racer's D-pad already steers and the rail shooter's does not, which is the whole reason two N64
+games were needed to tell a working `dpadDrivesLeftStick` from a broken one.
+
+**Still present in test fixtures**, and left alone pending a decision: `RemapStoreTest`,
+`GameRemapConfigTest`, `GraphClientTest` and two KDoc comments use real titles as example
+filenames. They are invented paths demonstrating a collision rule rather than a record of anything
+played, which is a real distinction — but it is the user's call, not one to make silently.
+
+### What history means for all of this
+
+Worth writing down because it was asked directly. **Making the repo public exposes every commit on
+every branch**, plus Actions logs, releases and unexpired artifacts. A file deleted today stays
+readable at every commit that contained it. So these edits are forward-looking hygiene, not
+retraction — the old blobs remain in history, and only `git filter-repo` or a fresh repo would
+change that.
+
+A fresh repo was considered and **rejected**: this history carries Lemuroid's, including 654 commits
+by Filippo Scognamiglio and nine other contributors. For a GPL-3.0 fork that authorship record is
+the thing the licence is built around, and squashing it away to hide a phone model would be a bad
+trade. The principle, if it ever comes up again: **clean before publishing, never after** — once
+public, orphaned commits stay reachable by SHA and anyone may already have cloned.
 
 ## Backlog — raised by the human, not yet scheduled
 

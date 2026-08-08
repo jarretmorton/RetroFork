@@ -74,8 +74,16 @@ jobs:
           ls -lh dist
 
           # Recompute the MSAL signature hash from the APK that actually shipped, rather
-          # than trusting the bootstrap artifact. This is what [HUMAN GATE 4] pastes into
-          # the Azure app registration, and it proves which keystore really signed this build.
+          # than trusting the bootstrap artifact. It proves which keystore really signed
+          # this build, and [HUMAN GATE 4] needs it for the Azure app registration.
+          #
+          # Deliberately NOT written to the job summary or the release notes any more: this
+          # repo is going public, and both of those are public surfaces. Published next to
+          # the package name the hash spells out the redirect URI, which any app can then
+          # claim an intent filter for. It stays in $GITHUB_OUTPUT, which is not public, so
+          # a later step can still use it; to read it by hand, run
+          #   apksigner verify --print-certs RetroFork-release.apk
+          # against a downloaded APK.
           apksigner="$(ls "$ANDROID_HOME"/build-tools/*/apksigner 2>/dev/null | sort -V | tail -1)"
           msal_hash="(could not compute)"
           if [ -n "$apksigner" ]; then
@@ -97,7 +105,6 @@ jobs:
             echo "- versionName: \`0.${RETROFORK_BUILD_NUMBER}\`"
             echo "- signed with release keystore: \`${{ steps.keystore.outputs.signed }}\`"
             echo "- package name: \`com.jarret.retrofork\`"
-            echo "- MSAL signature hash (release APK): \`$msal_hash\`"
           } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload APK artifacts
@@ -121,7 +128,6 @@ jobs:
               "" \
               "Commit \`${GITHUB_SHA}\`." \
               "Release-keystore signed: \`${{ steps.keystore.outputs.signed }}\`." \
-              "MSAL signature hash: \`${{ steps.collect.outputs.msal_hash }}\` (package \`com.jarret.retrofork\`)." \
               "" \
               "Tap **RetroFork-debug.apk** to install. Check the build number on the app's Home screen matches this one before reporting anything.")" \
             dist/RetroFork-debug.apk \
