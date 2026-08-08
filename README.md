@@ -1,14 +1,14 @@
 # RetroFork
 
-<img width="990" height="990" alt="Screenshot_20260807_205430_Claude" src="https://github.com/user-attachments/assets/10c89b57-2017-4415-a8be-77895bb92641" style="width: 15%;"/>
+<img width="990" height="984" alt="Screenshot_20260807_205430_Claude(1)" src="https://github.com/user-attachments/assets/19b023ca-50a3-41f3-b810-ec9bbf2207cd" style="width: 15%;"/>
 
-A personal Android emulator built for one phone and one clip-on controller.
+A personal Android emulator built on a phone for use with a clip-on controller.
 
 RetroFork is a fork of [Lemuroid](https://github.com/Swordfish90/Lemuroid), a libretro frontend for
-Android. It exists because the app I wanted could not be downloaded — Lemuroid was about 90% of it,
+Android. It exists because the app I wanted didn't exist — Lemuroid was about 90% of it,
 and the missing 10% was specific enough that no store listing was going to cover it: save sync to
 OneDrive without Google Play services, emulator files somewhere I could actually see them, complete
-remapping of a clip-on gamepad, and a picture that clears the gamepad that sits on the screen.
+remapping of a clip-on gamepad, and a picture that gets out of the way of a the gamepad that sits on the screen.
 
 It is a personal build. It is not affiliated with the Lemuroid project, not distributed, and not on
 any store.
@@ -18,7 +18,7 @@ any store.
 ## Built entirely from a phone
 
 Every line of this fork was written from a phone, by prompt. There was no computer involved at any
-point — not for editing, not for compiling, not for testing.
+point — not for editing, not for compiling, not for testing (only for final tweaking of this repo).
 
 That constraint is not a novelty; it shaped the architecture:
 
@@ -39,10 +39,10 @@ The project was chosen because it sits across software *and* hardware. It is tai
 **GameSir Pocket Taco** — a controller that clips onto the phone and turns it into a handheld.
 https://gamesir.com/products/gamesir-pocket-taco
 
-Three physical facts about that pad account for a large share of the code:
+Three physical facts about that controller account for a large share of the code:
 
 **It covers the bottom of the screen.** Not the app's business, normally — but a phone with plastic
-over its lower third is a phone whose navigation bar cannot be reached. RetroFork reserves an inset
+over its lower third is a phone whose navigation bar cannot normally be reached. RetroFork reserves an inset
 across the entire app whenever a clip-on pad is attached, adjustable from a slider, applied to the
 library, every settings page, dialogs, modal sheets, the in-game menu, and the emulator viewport.
 It also locks the app to portrait while the pad is on, because there is no landscape posture for a
@@ -67,16 +67,14 @@ key code, scan code and axis excursion to a shareable JSON file. That capture
 
 ### A repositionable viewport
 
-The answer to the pad sitting over the screen. Three presets plus height and nudge sliders, saved
-per game *and* per orientation. Unknown anchors centre and nonsense heights clamp — a hand-edited
-file must never make a game unlaunchable. A 20% floor guarantees there is always something to look
-at.
+The answer to the controller sitting over the screen. Three presets plus height and nudge sliders, saved
+per game *and* globally.
 
 The rectangle itself is one Lemuroid already had and drove from its layout; RetroFork makes it
 something a game can override.
 
+<img width="1080" height="2340" alt="Screenshot_20260807_214517_RetroFork" src="https://github.com/user-attachments/assets/2b9dad1c-339c-4805-a842-0d545085a398" style="width: 25%;"/>
 <img width="1080" height="2340" alt="Screenshot_20260807_202009_RetroFork" src="https://github.com/user-attachments/assets/f7378bfb-8a6a-4dd0-ac3d-c136bf3e002f" style="width: 25%;"/>
-<img width="1080" height="2340" alt="Screenshot_20260807_202019_RetroFork" src="https://github.com/user-attachments/assets/24a96be3-025d-405b-bfd4-7f0cd1c58414" style="width: 25%;"/>
 
 ### OneDrive save sync, without Play services
 
@@ -90,8 +88,7 @@ third option that keeps the free flavour free.
   OkHttp cover it in a fraction of the weight, and unit-test against MockWebServer.
 - Refresh-token rotation is handled, because Microsoft issues a replacement on every exchange and
   dropping it means a silent sign-out days later.
-- Simple `PUT` below 4 MB, resumable chunked upload above it — verified end-to-end against real
-  Graph with a 32 MB file.
+- Simple `PUT` below 4 MB, resumable chunked upload above it.
 - **Every upload stamps `fileSystemInfo.lastModifiedDateTime` to the local mtime.** Without it the
   remote copy is permanently newer than the local one and the two sides ping-pong forever. There is
   a test asserting exactly that PATCH.
@@ -114,17 +111,17 @@ Emulation/
   logs/retrofork.log
 ```
 
-Lemuroid stores saves flat and states by *core name* — which is wrong, since one core can serve two
+Lemuroid stores saves flat and states by *core name* — which can be confusing, since one core can serve two
 systems. A one-shot migration moves an existing install into the new layout, copying and
 size-verifying before deleting so an interrupted run loses nothing, with anything unmatched parked
 in `_unsorted/`.
 
-Without All Files access the same tree is built inside app-private storage, so the app degrades
-rather than breaks.
+Without All Files access the same tree is built inside app-private storage, so the app still functions without
+this permission.
 
 ### Per-game controller remapping
 
-Every button is bindable, per game, to libretro pad buttons, synthetic analog deflection, or app
+Every button is bindable, per game, to controller buttons, synthetic analog deflection, or app
 actions (open menu, quick save, quick load, quit). Bindings are stored as JSON:
 
 ```json
@@ -147,6 +144,7 @@ and each game stores only its disagreement with them. Turning a global switch of
 everywhere, while a game that deliberately differs keeps its answer.
 
 <img width="1080" height="2340" alt="Screenshot_20260807_203431_RetroFork" src="https://github.com/user-attachments/assets/6aa384de-9c97-496a-bd69-2cb40b9ef1a6" style="width: 25%;"/>
+<img width="1080" height="2340" alt="Screenshot_20260807_202019_RetroFork" src="https://github.com/user-attachments/assets/24a96be3-025d-405b-bfd4-7f0cd1c58414" style="width: 25%;"/>
 
 ### On-device diagnostics
 
@@ -251,7 +249,7 @@ licensed under **GPL-3.0**. This fork is likewise GPL-3.0; see [`COPYING`](COPYI
 
 Lemuroid is excellent, and everything that makes this app work as an emulator — the libretro
 integration, the scanning and metadata pipeline, the touch controls, the core management — is its
-work, not mine. What is here is a personal set of modifications for one phone and one controller.
+work, not mine. What is here is a personal set of modifications for my personal use.
 
 **Lemuroid is the one to install if you want an emulator for your Android device:**
 [F-Droid](https://f-droid.org/packages/com.swordfish.lemuroid/) ·
