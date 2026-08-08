@@ -2427,8 +2427,10 @@ with a stable descriptor hash. Only the `GameSir-Pocket 1` entry is what the cap
 *of*; the rest was a hardware fingerprint that happened to be in the same file. All key and axis
 records are untouched — 11 presses and 8 excursions, exactly as captured.
 
-The `device` field still reads `samsung SM-S938U`, deliberately: which phone the capture was taken
-on is real documentation, and it is a mass-market model rather than an identifier.
+The `device` field is `redacted` too, on request — the key is kept rather than dropped so the file
+still matches what `ProbeCapture` writes, and so it reads as deliberately removed rather than never
+captured. `androidRelease` stays, since the OS version is what any of these findings could actually
+depend on; the model was not load-bearing for a single one of them.
 
 **2. The MSAL signature hash is no longer published.** Removed from this file, from the `latest`
 release notes and from the job summary. See the Gate 1 section for the full reasoning, including
