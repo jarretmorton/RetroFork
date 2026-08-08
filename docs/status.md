@@ -419,9 +419,10 @@ accounts): `https://login.microsoftonline.com/consumers/oauth2/v2.0/{authorize,t
 
 ## Repo / branch conventions
 
-- Working branch: **`claude/plan-status-setup-4zwven`** (the cloud-session harness pins pushes
-  to this branch; `PLAN.md` says "work on `main`" — the branch name is the only deviation).
-  All workflows also trigger on `main`/`master`, so promoting later is a no-op.
+- Default branch: **`main`**, as `PLAN.md` always intended. It was
+  `claude/plan-status-setup-4zwven` from Phase 0 until 2026-08-08 because the cloud-session harness
+  pinned pushes there; renamed once that stopped being a constraint, ahead of the repo going public.
+  The promotion was the no-op this file predicted — `main` was already in every trigger list.
 - `upstream` remote = `https://github.com/Swordfish90/Lemuroid`, full history fetched, so
   future rebases work. Branch is based on upstream `master` @ `53752bf2` (release 1.17.0).
 - Commit prefix: `[phase-N]`.
@@ -2505,17 +2506,16 @@ its status.md entry usually land together. `workflow_dispatch` still forces a bu
 
 `smoke.yml` and `bootstrap-keystore.yml` needed nothing; both are dispatch-only.
 
-### The default branch should be `main`
+### The default branch is `main` — done 2026-08-08
 
-`PLAN.md` says to work on `main`; the cloud-session harness pinned pushes to
-`claude/plan-status-setup-4zwven`, which this file already recorded as the plan's only deviation.
-Renaming restores the intent and stops a generated session slug being the first thing a visitor
-sees.
+`PLAN.md` always said to work on `main`; the cloud-session harness pinned pushes to
+`claude/plan-status-setup-4zwven`, which this file recorded as the plan's only deviation. Renamed
+now that the harness no longer requires it, and before the repo goes public — renaming a *public*
+repo's default branch breaks everyone's existing clones, so the order mattered.
 
-`main` is **already** in `build.yml`'s trigger list, so the rename needs no workflow change and
-cannot break CI. Do it before the repo goes public: renaming a public repo's default branch breaks
-existing clones. Afterwards the stale `claude/plan-status-setup-4zwven` entry in the trigger list
-can be dropped.
+It was the no-op this file predicted: `main` was already in `build.yml`'s trigger list, so nothing
+had to change for CI to keep working, and the stale trigger entry came out afterwards rather than
+before. Open PRs were retargeted by GitHub automatically.
 
 ### What history means for all of this
 
