@@ -62,6 +62,16 @@ key code, scan code and axis excursion to a shareable JSON file. That capture
 
 ## What the fork adds
 
+### A repositionable viewport
+
+The answer to the pad sitting over the screen. Three presets plus height and nudge sliders, saved
+per game *and* per orientation. Unknown anchors centre and nonsense heights clamp — a hand-edited
+file must never make a game unlaunchable. A 20% floor guarantees there is always something to look
+at.
+
+The rectangle itself is one Lemuroid already had and drove from its layout; RetroFork makes it
+something a game can override.
+
 ### OneDrive save sync, without Play services
 
 Lemuroid builds in two flavours: a "free" one with no Google dependencies, whose sync is a no-op
@@ -127,15 +137,6 @@ a stray comma cannot stop a game from launching.
 Settings that describe the *hardware* rather than a game — the D-pad and shoulder swaps — are global,
 and each game stores only its disagreement with them. Turning a global switch off therefore undoes it
 everywhere, while a game that deliberately differs keeps its answer.
-
-### A repositionable viewport
-
-Three presets plus height and nudge sliders, saved per game *and* per orientation. Unknown anchors
-centre and nonsense heights clamp — a hand-edited file must never make a game unlaunchable. A 20%
-floor guarantees there is always something to look at.
-
-The rectangle itself is one Lemuroid already had and drove from its layout; RetroFork makes it
-something a game can override.
 
 ### On-device diagnostics
 
