@@ -10,6 +10,22 @@ on:
       - main
       - master
       - claude/plan-status-setup-4zwven
+    # A full build is ~15 minutes (assembleFreeDynamic does debug *and* R8
+    # release), and most commits here are prose. Skipping them is not only
+    # about runner time: RETROFORK_BUILD_NUMBER is github.run_number, so a
+    # docs push used to bump the version on the Home screen for an app whose
+    # code had not changed — which undermines "check the build number before
+    # reporting a bug".
+    #
+    # paths-ignore skips only when EVERY changed file matches, so a commit
+    # touching both a doc and a source file still builds.
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'COPYING'
+      - '.gitignore'
+      - '.editorconfig'
+      - 'crowdin.yml'
   workflow_dispatch:
 
 concurrency:
