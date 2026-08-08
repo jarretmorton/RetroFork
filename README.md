@@ -1,79 +1,248 @@
 # RetroFork
 
-A personal, sideloaded fork of [Lemuroid](https://github.com/Swordfish90/Lemuroid) (GPL-3.0).
-Not affiliated with upstream, not distributed, not on any store.
+A personal Android emulator built for one phone and one clip-on controller.
 
-**What this fork adds:** OneDrive save sync without Play services, saves/states/configs in a
-user-visible `Emulation/` tree, full GameSir Pocket Taco remapping, and a repositionable
-gameplay viewport.
+RetroFork is a fork of [Lemuroid](https://github.com/Swordfish90/Lemuroid), a libretro frontend for
+Android. It exists because the app I wanted could not be downloaded — Lemuroid was about 90% of it,
+and the missing 10% was specific enough that no store listing was going to cover it: save sync to
+OneDrive without Google Play services, emulator files somewhere I could actually see them, complete
+remapping of a clip-on gamepad, and a picture that clears the gamepad that sits on the screen.
 
-- **Install a build:** [Releases → `latest`](../../releases/tag/latest) → tap `RetroFork-debug.apk`.
-  Always check the build number on the app's Home screen against the release before reporting a bug.
-- **How this is built:** [`PLAN.md`](PLAN.md) — the phone-first execution plan.
-- **Where things stand:** [`docs/status.md`](docs/status.md).
-
-Upstream's README follows.
+It is a personal build. It is not affiliated with the Lemuroid project, not distributed, and not on
+any store.
 
 ---
 
-# Lemuroid
+## Built entirely from a phone
 
-[<img src="https://fdroid.gitlab.io/artwork/badge/get-it-on.png"
-     alt="Get it on F-Droid"
-     height="80">](https://f-droid.org/packages/com.swordfish.lemuroid/)
-[<img src="https://play.google.com/intl/en_us/badges/images/generic/en-play-badge.png"
-     alt="Get it on Google Play"
-     height="80">](https://play.google.com/store/apps/details?id=com.swordfish.lemuroid)
+Every line of this fork was written from a phone, by prompt. There was no computer involved at any
+point — not for editing, not for compiling, not for testing.
 
-## Description
+That constraint is not a novelty; it shaped the architecture:
 
-Lemuroid is an open-source emulation project for Android based on Libretro. Its main goal is ease of use, good Android integration and a great user experience.
+| Constraint | Consequence in the code |
+|---|---|
+| No `adb`, ever | An on-device diagnostics pipeline — rotating file log, crash handler, and a share button — replaces logcat. A bug report is a file share. |
+| No local Android SDK | Logic that matters is extracted into pure Kotlin with no Android imports, specifically so it unit-tests on the JVM. Lemuroid shipped zero tests; this fork has 136. |
+| CI is the only compiler | GitHub Actions builds every push and republishes a rolling `latest` pre-release, so the phone has a stable tap-to-install link. |
+| Sessions are ephemeral | All project state lives in the repo — [`PLAN.md`](PLAN.md) for the plan, [`docs/status.md`](docs/status.md) for everything learned. |
+| A test cycle costs ~5 minutes | Work is batched, self-verified in CI, and device testing happens at deliberate checkpoints rather than continuously. |
 
-It originated from a rib of [Retrograde](https://github.com/retrograde/retrograde-android), but graduated to a standalone project integrating [LibretroDroid](https://github.com/Swordfish90/LibretroDroid).
+The feedback loop is slow enough that guessing is expensive, so the project leans hard on things
+that can be settled without a build: pure functions, unit tests, and written-down reasoning.
 
-|Screen 1|Screen 2|Screen 3|
+## Why this hardware
+
+The project was chosen because it sits across software *and* hardware. It is tailored to the
+**GameSir Pocket Taco** — a controller that clips onto the phone and turns it into a handheld.
+
+Three physical facts about that pad account for a large share of the code:
+
+**It covers the bottom of the screen.** Not the app's business, normally — but a phone with plastic
+over its lower third is a phone whose navigation bar cannot be reached. RetroFork reserves an inset
+across the entire app whenever a clip-on pad is attached, adjustable from a slider, applied to the
+library, every settings page, dialogs, modal sheets, the in-game menu, and the emulator viewport.
+It also locks the app to portrait while the pad is on, because there is no landscape posture for a
+controller gripping the bottom edge.
+
+**It has no analog sticks.** Six systems — N64, PSX (DualShock), PSP, DS, DOS, 3DS — expect one.
+Rather than synthesising a stick, a per-game `dpadDrivesLeftStick` flag reuses the merged D-pad path
+that 21 other systems already run through, giving a stick-less pad full-deflection analog input from
+its hat. Individual buttons can also be bound to `ANALOG_LEFT_*` targets for finer control.
+
+**Its triggers are axes, not buttons.** L2 and R2 each emit a key code *and* two axes, and the axis
+path reached the emulator without passing through any remapping — so a global shoulder swap made L1
+and L2 do the same thing. Both paths now resolve through one function, in one order.
+
+The pad was characterised rather than assumed: an in-app **controller probe** screen captures every
+key code, scan code and axis excursion to a shareable JSON file. That capture
+([`docs/taco-buttons.json`](docs/taco-buttons.json)) is what the input layer is built against.
+
+---
+
+## What the fork adds
+
+### OneDrive save sync, without Play services
+
+Lemuroid builds in two flavours: a "free" one with no Google dependencies, whose sync is a no-op
+stub, and a "play" one that syncs to Google Drive through Google Play services. RetroFork adds a
+third option that keeps the free flavour free.
+
+- **Hand-rolled OAuth2 + PKCE**, not MSAL. Microsoft's own library pulls in
+  `play-services-fido` and `credentials-play-services-auth` as non-optional runtime dependencies,
+  which would have defeated the entire point of building on the free flavour. A Custom Tab and
+  OkHttp cover it in a fraction of the weight, and unit-test against MockWebServer.
+- Refresh-token rotation is handled, because Microsoft issues a replacement on every exchange and
+  dropping it means a silent sign-out days later.
+- Simple `PUT` below 4 MB, resumable chunked upload above it — verified end-to-end against real
+  Graph with a 32 MB file.
+- **Every upload stamps `fileSystemInfo.lastModifiedDateTime` to the local mtime.** Without it the
+  remote copy is permanently newer than the local one and the two sides ping-pong forever. There is
+  a test asserting exactly that PATCH.
+- The remote layout mirrors the local one at `/Emulation/{saves,states,configs}`, so the OneDrive
+  copy is browsable rather than buried in an app-data folder.
+
+### A file tree you can actually see
+
+Saves, states, configs and logs live in a user-visible `Emulation/` tree beside the ROMs, keyed by
+system:
+
+```
+Emulation/
+  roms/<system>/Game.ext
+  saves/<system>/Game.srm
+  states/<system>/Game.state
+  configs/<system>/Game.remap.json
+  logs/retrofork.log
+```
+
+Lemuroid stores saves flat and states by *core name* — which is wrong, since one core can serve two
+systems. A one-shot migration moves an existing install into the new layout, copying and
+size-verifying before deleting so an interrupted run loses nothing, with anything unmatched parked
+in `_unsorted/`.
+
+Without All Files access the same tree is built inside app-private storage, so the app degrades
+rather than breaks.
+
+### Per-game controller remapping
+
+Every button is bindable, per game, to libretro pad buttons, synthetic analog deflection, or app
+actions (open menu, quick save, quick load, quit). Bindings are stored as JSON:
+
+```json
+{
+  "version": 1,
+  "bindings": { "KEYCODE_BUTTON_MODE": "ACTION_OPEN_MENU" },
+  "dpadDrivesLeftStick": true
+}
+```
+
+The design principle is that **the file is the source of truth, not a cache of app state** — a
+hand-edited config takes effect on the next resume, with no app involvement. Configs are partial:
+absence inherits the device default, and `UNBOUND` is a distinct, deliberate "this button does
+nothing". Writes are atomic, because these files are a sync target and a truncated config is
+indistinguishable from a remap that never saved. Parse failures are reported rather than thrown, so
+a stray comma cannot stop a game from launching.
+
+Settings that describe the *hardware* rather than a game — the D-pad and shoulder swaps — are global,
+and each game stores only its disagreement with them. Turning a global switch off therefore undoes it
+everywhere, while a game that deliberately differs keeps its answer.
+
+### A repositionable viewport
+
+Three presets plus height and nudge sliders, saved per game *and* per orientation. Unknown anchors
+centre and nonsense heights clamp — a hand-edited file must never make a game unlaunchable. A 20%
+floor guarantees there is always something to look at.
+
+The rectangle itself is one Lemuroid already had and drove from its layout; RetroFork makes it
+something a game can override.
+
+### On-device diagnostics
+
+Because there is no `adb`:
+
+- `RetroForkLogger` is a `Timber.Tree`, so every pre-existing log call in every module lands in
+  `Emulation/logs/retrofork.log` with no call-site changes. 1 MB cap, one generation kept, single
+  background writer so it never blocks the emulator.
+- `RetroForkCrashHandler` writes `crash-<timestamp>.txt` with build number and device, then defers
+  to the previous handler. Installed in **both** the main and the `:game` process.
+- **Settings → Diagnostics** shows the log tail with Copy and Share, plus a storage report naming
+  the resolved root and whether it is visible in the Files app.
+
+### An identity of its own
+
+The app was rebranded past the name. The icon is a portrait handheld — amber screen, D-pad and face
+button below, a git-fork glyph moulded faintly into the screen — in light and dark variants
+switchable at runtime via `activity-alias`.
+
+The app then takes the icon's design language literally: the library's background is the icon's own
+screen gradient, the navigation bar is a D-pad and a gear laid out as a controller's face, the fork
+mark sits behind the library at the same relative size it occupies on the icon, and the splash icon
+grows until its fork matches the library's and dissolves into it. Missing cover art draws the same
+amber screen rather than the randomly-coloured placeholder it replaced.
+
+---
+
+## Status
+
+Eight of nine device gates have passed on real hardware. The app is in daily use.
+
+| Phase | Scope | State |
 |---|---|---|
-|![Screen1](https://github.com/Swordfish90/Lemuroid/blob/master/fastlane/metadata/android/en-US/images/phoneScreenshots/1.jpg)|![Screen2](https://github.com/Swordfish90/Lemuroid/blob/master/fastlane/metadata/android/en-US/images/phoneScreenshots/2.jpg)|![Screen3](https://github.com/Swordfish90/Lemuroid/blob/master/fastlane/metadata/android/en-US/images/phoneScreenshots/3.jpg)|
+| 0 | Import, rebrand, CI pipeline | Complete |
+| 1 | `Emulation/` tree, diagnostics | Complete |
+| 2 | OneDrive sync | Complete |
+| 3 | Pocket Taco input and remapping | Complete |
+| 4 | Configurable viewport, clip-on inset | Complete |
+| 5 | Hardening and final regression pass | In progress |
 
-### Supported Systems:
-- Atari 2600 (A26) ([stella](https://docs.libretro.com/library/stella/))
-- Atari 7800 (A78) ([prosystem](https://docs.libretro.com/library/prosystem/))
-- Atari Lynx (Lynx) ([handy](https://docs.libretro.com/library/handy/))
-- Nintendo (NES) ([fceumm](https://docs.libretro.com/library/fceumm/))
-- Super Nintendo (SNES) ([snes9x](https://docs.libretro.com/library/snes9x/))
-- Game Boy (GB) ([gambatte](https://docs.libretro.com/library/gambatte/))
-- Game Boy Color (GBC) ([gambatte](https://docs.libretro.com/library/gambatte/))
-- Game Boy Advance (GBA) ([mgba](https://docs.libretro.com/library/mgba/))
-- Sega Genesis (aka Megadrive) ([genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/))
-- Sega CD (aka Mega CD) ([genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/))
-- Sega Master System (SMS) ([genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/))
-- Sega Game Gear (GG) ([genesis_plus_gx](https://docs.libretro.com/library/genesis_plus_gx/))
-- Nintendo 64 (N64) ([mupen64plus](https://docs.libretro.com/library/mupen64plus/))
-- PlayStation (PSX) ([PCSX-ReARMed](https://docs.libretro.com/library/pcsx_rearmed/))
-- PlayStation Portable (PSP) ([ppsspp](https://docs.libretro.com/library/ppsspp/))
-- FinalBurn Neo (Arcade) ([fbneo](https://github.com/libretro/FBNeo/))
-- Nintendo DS (NDS) ([desmume](https://docs.libretro.com/library/desmume/)/[MelonDS](https://docs.libretro.com/library/melonds/))
-- NEC PC Engine (PCE) ([beetle_pce_fast](https://docs.libretro.com/library/beetle_pce_fast/))
-- Neo Geo Pocket (NGP) ([mednafen_ngp](https://docs.libretro.com/library/beetle_neopop/))
-- Neo Geo Pocket Color (NGC) ([mednafen_ngp](https://docs.libretro.com/library/beetle_neopop/))
-- WonderSwan (WS) ([beetle_cygne](https://docs.libretro.com/library/beetle_cygne/))
-- WonderSwan Color (WSC) ([beetle_cygne](https://docs.libretro.com/library/beetle_cygne/))
-- Nintendo 3DS (3DS) ([citra](https://docs.libretro.com/library/citra/))
+Known gaps, deliberately recorded rather than hidden:
 
-### Features:
-- Android TV support
-- Automatically save and restore game states.
-- ROMs scanning and indexing
-- Optimized touch controls
-- Quick save/load
-- Support for Zipped ROMs
-- Display simulation (LCD/CRT)
-- Gamepad support
-- Local multiplayer
-- Tilt input
-- Customizable touch controls (size and position)
-- Cloud save sync
-- HD mode
+- **Full controller navigation of the app** is partial. Focus, focus visuals and directional
+  handling are proven, but not every surface is focusable yet.
+- **Analog triggers cannot be used as the source of a binding** — the assign-by-pressing screen
+  listens for key events, not motion. Binding another button *to* `RETRO_L2` works.
+- **The CI emulator smoke test does not work.** Three configurations, three timeouts. The obvious
+  explanation (no KVM) was measured false; the real cause is undiagnosed and nothing depends on it.
 
-### Languages:
-You can help translate Lemuroid in your native language by going here: https://crowdin.com/project/lemuroid
+[`docs/status.md`](docs/status.md) is the long-form record — including the attempts that failed and
+the reasoning that turned out to be wrong.
+
+---
+
+## Building
+
+Nothing here compiles locally by design; CI is the builder.
+
+```
+./gradlew assembleFreeDynamicDebug    # debug APK
+./gradlew assembleFreeDynamicRelease  # R8-minified release APK
+./gradlew test                        # 136 JVM unit tests
+./gradlew ktlintCheck
+```
+
+- **Variant:** `freeDynamic` — no Play services, and emulator cores are downloaded on demand rather
+  than bundled, keeping the install at ~32 MB instead of several hundred.
+- **Targets:** minSdk 23, compile/target SDK 35, ABIs `arm64-v8a` and `x86_64`.
+- **Version:** `0.<build number>`, stamped by CI and shown in the app so the installed build can
+  always be identified.
+- **Signing:** debug and release share one signing config and one `applicationId`, so they install
+  over each other without wiping data.
+
+`lemuroid-cores` is a submodule of Lemuroid's prebuilt emulator cores — never modified, never
+vendored. Clone with `--recursive`.
+
+## Layout
+
+| Module | Contents |
+|---|---|
+| `lemuroid-app` | UI, input wiring, game and menu activities, controller probe |
+| `lemuroid-app-ext-free` | OneDrive auth, Graph client, sync planner |
+| `lemuroid-app-ext-play` | Lemuroid's Play-services variant — reference only, untouched |
+| `lemuroid-touchinput` | On-screen controls |
+| `retrograde-app-shared` | Storage, diagnostics, remap model and resolver, viewport maths |
+| `retrograde-util` | Small shared utilities |
+| `lemuroid-cores` | Prebuilt libretro cores (submodule) |
+
+Kotlin package names remain `com.swordfish.lemuroid` throughout. Only the `applicationId` changed —
+renaming a thousand files' packages would buy nothing, and would make it painful to pull in
+Lemuroid's own later changes.
+
+---
+
+## Attribution and licence
+
+RetroFork is a fork of **[Lemuroid](https://github.com/Swordfish90/Lemuroid)** by Swordfish90,
+licensed under **GPL-3.0**. This fork is likewise GPL-3.0; see [`COPYING`](COPYING).
+
+Lemuroid is excellent, and everything that makes this app work as an emulator — the libretro
+integration, the scanning and metadata pipeline, the touch controls, the core management — is its
+work, not mine. What is here is a personal set of modifications for one phone and one controller.
+
+**Lemuroid is the one to install if you want an emulator for your Android device:**
+[F-Droid](https://f-droid.org/packages/com.swordfish.lemuroid/) ·
+[Google Play](https://play.google.com/store/apps/details?id=com.swordfish.lemuroid). It also
+accepts translation contributions at
+[crowdin.com/project/lemuroid](https://crowdin.com/project/lemuroid).
+
+Not affiliated with the Lemuroid project. Not distributed. Not on any store.
