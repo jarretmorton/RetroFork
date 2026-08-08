@@ -2447,6 +2447,44 @@ games were needed to tell a working `dpadDrivesLeftStick` from a broken one.
 filenames. They are invented paths demonstrating a collision rule rather than a record of anything
 played, which is a real distinction — but it is the user's call, not one to make silently.
 
+### `fastlane/` deleted
+
+Store metadata, ~1.1 MB, inherited wholesale from Lemuroid and never touched: a description opening
+*"Lemuroid is an open-source emulator based on Libretro"*, Lemuroid's systems and features lists,
+three Lemuroid screenshots and a TV banner.
+
+`fastlane/metadata/android/<locale>/` is a delivery convention — **F-Droid reads that exact layout
+out of a repo** to build a listing page, which is why upstream carries it. RetroFork is not
+distributed and not on any store, nothing in the repo references the directory, and no workflow,
+Gradle file or `crowdin.yml` touches it. So it was a megabyte of another project's store copy
+asserting that this app is Lemuroid — the same staleness the appended README had, in a directory
+nobody opens.
+
+Deleted rather than rewritten. Rewriting it would mean composing store copy for a store this app
+will never appear on.
+
+### Two things deliberately NOT done
+
+Recorded so they are not raised again as if new.
+
+**The signature hash stays in `build.gradle.kts`.** Moving it to an Actions secret was proposed and
+**rejected on 2026-08-08**, correcting an earlier note in this file that called it "the real fix".
+It is not:
+
+- The value is public by construction. `apksigner verify --print-certs` recovers it from any shipped
+  APK in seconds, and the `latest` release APKs are public the moment the repo is.
+- It feeds `manifestPlaceholders["oneDriveSignatureHash"]`, so a blank value yields a malformed
+  `msauth://` intent filter — an app that builds, installs, and then silently cannot sign in. The
+  fallback is what guarantees any clone produces a working build.
+- PKCE is the actual defence against redirect hijacking and is already implemented. Hiding the hash
+  does not move that.
+
+The trade was a new silent-failure mode in exchange for concealing a value anyone can recompute. If
+it is ever revisited, the only sane shape is secret **plus** a release build that fails loudly when
+it is missing.
+
+**"The human" stays.** 38 occurrences across `PLAN.md` and this file, left as they are by choice.
+
 ### What history means for all of this
 
 Worth writing down because it was asked directly. **Making the repo public exposes every commit on
