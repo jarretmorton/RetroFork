@@ -1,5 +1,7 @@
 # RetroFork
 
+<img width="990" height="990" alt="Screenshot_20260807_205430_Claude" src="https://github.com/user-attachments/assets/10c89b57-2017-4415-a8be-77895bb92641" style="width: 15%;"/>
+
 A personal Android emulator built for one phone and one clip-on controller.
 
 RetroFork is a fork of [Lemuroid](https://github.com/Swordfish90/Lemuroid), a libretro frontend for
@@ -35,6 +37,7 @@ that can be settled without a build: pure functions, unit tests, and written-dow
 
 The project was chosen because it sits across software *and* hardware. It is tailored to the
 **GameSir Pocket Taco** — a controller that clips onto the phone and turns it into a handheld.
+https://gamesir.com/products/gamesir-pocket-taco
 
 Three physical facts about that pad account for a large share of the code:
 
@@ -72,6 +75,9 @@ at.
 The rectangle itself is one Lemuroid already had and drove from its layout; RetroFork makes it
 something a game can override.
 
+<img width="1080" height="2340" alt="Screenshot_20260807_202009_RetroFork" src="https://github.com/user-attachments/assets/f7378bfb-8a6a-4dd0-ac3d-c136bf3e002f" style="width: 25%;"/>
+<img width="1080" height="2340" alt="Screenshot_20260807_202019_RetroFork" src="https://github.com/user-attachments/assets/24a96be3-025d-405b-bfd4-7f0cd1c58414" style="width: 25%;"/>
+
 ### OneDrive save sync, without Play services
 
 Lemuroid builds in two flavours: a "free" one with no Google dependencies, whose sync is a no-op
@@ -91,6 +97,8 @@ third option that keeps the free flavour free.
   a test asserting exactly that PATCH.
 - The remote layout mirrors the local one at `/Emulation/{saves,states,configs}`, so the OneDrive
   copy is browsable rather than buried in an app-data folder.
+  
+<img width="1080" height="2340" alt="Screenshot_20260807_202117_RetroFork" src="https://github.com/user-attachments/assets/9c085802-f1eb-4695-a9ea-4204f72b673a" style="width: 25%;"/>
 
 ### A file tree you can actually see
 
@@ -138,6 +146,8 @@ Settings that describe the *hardware* rather than a game — the D-pad and shoul
 and each game stores only its disagreement with them. Turning a global switch off therefore undoes it
 everywhere, while a game that deliberately differs keeps its answer.
 
+<img width="1080" height="2340" alt="Screenshot_20260807_203431_RetroFork" src="https://github.com/user-attachments/assets/6aa384de-9c97-496a-bd69-2cb40b9ef1a6" style="width: 25%;"/>
+
 ### On-device diagnostics
 
 Because there is no `adb`:
@@ -161,6 +171,9 @@ screen gradient, the navigation bar is a D-pad and a gear laid out as a controll
 mark sits behind the library at the same relative size it occupies on the icon, and the splash icon
 grows until its fork matches the library's and dissolves into it. Missing cover art draws the same
 amber screen rather than the randomly-coloured placeholder it replaced.
+
+<img width="768" height="1476" alt="Screenshot_20260807_201709_One UI Home" src="https://github.com/user-attachments/assets/b9c19694-0bcb-40a0-99c7-27deb4b0a2c0" style="width: 25%;"/>
+<img width="771" height="1475" alt="Screenshot_20260807_201649_One UI Home" src="https://github.com/user-attachments/assets/d69456b2-a96b-4a0d-bcda-b0a74c230107" style="width: 25%;"/>
 
 ---
 
