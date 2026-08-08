@@ -8,7 +8,7 @@ RetroFork is a fork of [Lemuroid](https://github.com/Swordfish90/Lemuroid), a li
 Android. It exists because the app I wanted didn't exist — Lemuroid was about 90% of it,
 and the missing 10% was specific enough that no store listing was going to cover it: save sync to
 OneDrive without Google Play services, emulator files somewhere I could actually see them, complete
-remapping of a clip-on gamepad, and a picture that gets out of the way of a the gamepad that sits on the screen.
+remapping of a clip-on gamepad, and a picture that gets out of the way of a gamepad that sits on the screen.
 
 It is a personal build. It is not affiliated with the Lemuroid project, not distributed, and not on
 any store.
