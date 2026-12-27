@@ -102,8 +102,125 @@
     <string name="settings_description_enable_device_rumble">When no controller is connected vibrate the device instead</string>
 
 
+    <!-- Save sync: which service, and GitHub's own settings -->
+    <string name="save_sync_title">Save sync</string>
+    <string name="save_sync_description">Keep your saves the same on every device</string>
+    <string name="save_sync_choice">Sync saves with</string>
+    <string name="save_sync_choice_github">GitHub</string>
+    <string name="save_sync_choice_off">Off</string>
+    <string name="github_status_not_set_up">Not set up yet.</string>
+    <string name="github_status_not_set_up_detail">Fill in the details below, then Save.</string>
+    <string name="github_status_ready">Ready.</string>
+    <string name="github_status_ready_detail">Nothing has synced yet.</string>
+    <string name="github_status_syncing">Syncing…</string>
+    <string name="github_status_up_to_date">Up to date.</string>
+    <string name="github_status_synced">Synced %1$s.</string>
+    <string name="github_status_failed">Didn\'t sync.</string>
+    <string name="github_status_last_good">Last good sync: %1$s.</string>
+    <string name="github_conflict_save_from">%1$s changed on two devices. The later save, from %2$s, is in use. The other is in its save history.</string>
+    <string name="github_conflict_save">%1$s changed on two devices. The later save is in use. The other is in its save history.</string>
+    <string name="github_conflict_layout">The button layout %1$s changed on two devices. The later one is in use. The other is in the repo\'s history on GitHub.</string>
+    <plurals name="github_conflicts_more">
+        <item quantity="one">%1$d more file changed on two devices. Both versions are in the repo\'s history.</item>
+        <item quantity="other">%1$d more files changed on two devices. Both versions of each are in the repo\'s history.</item>
+    </plurals>
+    <string name="github_sync_now">Sync now</string>
+    <string name="github_sync_automatic">Sync automatically</string>
+    <string name="github_sync_automatic_description">When the app opens and after each game, on any connection</string>
+    <string name="github_sync">GitHub sync</string>
+    <string name="github_sync_description">Keeps your in-game saves and button layouts in a private GitHub repo, shared by your devices. Save states stay on this device.</string>
+    <string name="github_sync_repository">Repository</string>
+    <string name="github_sync_repository_example">Owner/name</string>
+    <string name="github_sync_branch">Branch</string>
+    <string name="github_sync_branch_example">Almost always main</string>
+    <string name="github_sync_token">Access token</string>
+    <string name="github_token_show">Show</string>
+    <string name="github_token_hide">Hide</string>
+    <string name="github_token_expires_on">Token expires on</string>
+    <string name="github_token_choose_date">Choose the date</string>
+    <string name="github_token_expiry_unknown">Expiry date not set: enter it from the token page so the app can warn before it runs out.</string>
+    <plurals name="github_token_expired">
+        <item quantity="one">Token expired on %1$s (%2$d day ago). Make a new one.</item>
+        <item quantity="other">Token expired on %1$s (%2$d days ago). Make a new one.</item>
+    </plurals>
+    <string name="github_token_expires_today">Token expires today (%1$s). Make a new one now.</string>
+    <plurals name="github_token_expires_soon">
+        <item quantity="one">Token expires in %1$d day (%2$s).</item>
+        <item quantity="other">Token expires in %1$d days (%2$s).</item>
+    </plurals>
+    <plurals name="github_token_expires_later">
+        <item quantity="one">Token expires %1$s (in %2$d day).</item>
+        <item quantity="other">Token expires %1$s (in %2$d days).</item>
+    </plurals>
+    <string name="github_sync_device">This device\'s name</string>
+    <string name="github_sync_default_device">Phone</string>
+    <string name="github_sync_device_description">Added to each change, so the repo shows which device made it.</string>
+    <string name="github_sync_save">Save</string>
+    <string name="github_sync_test">Test connection</string>
+    <string name="github_sync_forget_token">Forget token</string>
+    <string name="github_sync_saved">Saved.</string>
+    <string name="github_sync_saved_without_token">Saved. Add a token to start syncing.</string>
+    <string name="github_sync_token_not_saved">This device couldn\'t store the token safely, so nothing was saved.</string>
+    <string name="github_sync_testing">Testing…</string>
+    <plurals name="github_sync_test_worked">
+        <item quantity="one">Connected to %1$s, branch %2$s. It holds %3$d save.</item>
+        <item quantity="other">Connected to %1$s, branch %2$s. It holds %3$d saves.</item>
+    </plurals>
+    <string name="github_sync_no_token">Paste an access token first.</string>
+    <string name="github_sync_bad_repository">Write the repository as Owner/name.</string>
+    <string name="github_sync_wrong_token_kind">That isn\'t a fine-grained token. Those start with github_pat_ and can be limited to one repo.</string>
+    <string name="github_sync_forget_question">Forget the token on this device?</string>
+    <string name="github_sync_forget_explanation">Sync stops here until you paste one again. Your saves stay, and what changes meanwhile is sent later. The token itself stays valid on GitHub.</string>
+    <string name="github_sync_forget">Forget it</string>
+    <string name="github_sync_token_forgotten">Token removed from this device. The repository, branch and device name stay.</string>
+    <string name="github_sync_disconnect">Disconnect</string>
+    <string name="github_sync_disconnect_description">Stops syncing and forgets the repo. Your saves stay here and on GitHub.</string>
+    <string name="github_sync_disconnect_question">Disconnect from GitHub?</string>
+    <string name="github_sync_disconnect_explanation">This device forgets the repository, the token and its name, and stops syncing.</string>
+    <string name="github_sync_disconnect_keeps">Your saves stay here and on GitHub.</string>
+    <string name="github_sync_disconnected">Disconnected. Your saves stay here and on GitHub.</string>
+    <string name="github_token_help">How to make a token</string>
+    <string name="github_token_open_page">Open the token page</string>
+    <string-array name="github_token_steps">
+        <item>Open the token page with the button below, and sign in to GitHub.</item>
+        <item>Name it for this device, like retrofork-saves-phone, and set an expiry date.</item>
+        <item>Repository access: Only select repositories, then your saves repo and no other.</item>
+        <item>Permissions, Repository permissions: Contents, Read and write. Nothing else (GitHub adds Metadata by itself).</item>
+        <item>Generate the token and paste it above.</item>
+        <item>Set its expiry date under Token expires on. The app warns you from 7 days before.</item>
+    </string-array>
+    <string name="github_problem_offline">GitHub didn\'t answer. Check your connection and try again.</string>
+    <string name="github_problem_bad_token">GitHub refused the token. It may have expired: make a new one and paste it in Save sync.</string>
+    <string name="github_problem_no_repo">GitHub can\'t find that repo with this token. Check the name, and that the token includes this repo.</string>
+    <string name="github_problem_read_only_token">The token can read the repo but not write to it. Give it Contents: Read and write.</string>
+    <string name="github_problem_public_repo">That repo is public. Make it private on GitHub, or use another one.</string>
+    <string name="github_problem_no_branch">The repo has no branch with that name. It is almost always main.</string>
+    <string name="github_problem_empty_repo_other_branch">The repo is empty, and its first branch has another name. Use that name, which is almost always main.</string>
+    <string name="github_problem_rate_limited">GitHub asked to slow down. What was sent stays there. Try again in an hour.</string>
+    <string name="github_problem_branch_moved">Another device was syncing at the same time. Try again.</string>
+    <string name="github_problem_unexpected">Something went wrong. Try again, and if it stays, look in Diagnostics.</string>
+
+    <!-- A game's earlier saves -->
+    <string name="save_history">Save history</string>
+    <string name="back_to_library">Back to Library</string>
+    <string name="save_history_in_game">In-game save</string>
+    <string name="save_history_in_use">In use</string>
+    <string name="save_history_restore">Restore</string>
+    <string name="save_history_restored_on">%1$s, restored</string>
+    <string name="save_history_outside">Changed on GitHub</string>
+    <string name="save_history_newer_here">This device has a save that isn\'t on GitHub yet. Restoring sends it first.</string>
+    <string name="save_history_empty">No saves on GitHub yet. They appear after you save inside the game and it syncs.</string>
+    <string name="save_history_more">Show older saves</string>
+    <string name="save_history_retry">Try again</string>
+    <string name="save_history_question">Restore this save?</string>
+    <string name="save_history_question_effect">%1$s goes back to its in-game save from %2$s, and will start from it.</string>
+    <string name="save_history_question_keeps">The save in use now stays in the history.</string>
+    <string name="save_history_restored">%1$s will start from the restored save.</string>
+    <string name="save_history_restored_here">%1$s will start from the restored save. GitHub gets it at the next sync.</string>
+    <string name="save_history_not_restored">Nothing was restored. %1$s</string>
+
     <string name="factory_reset_question">Reset RetroFork?</string>
-    <string name="factory_reset_clears">This clears every setting and the ROM folder, signs you out of cloud saves, and deletes the downloaded emulator cores.</string>
+    <string name="factory_reset_clears_all">This clears every setting and the ROM folder, forgets your OneDrive sign-in and GitHub token, and deletes the downloaded emulator cores.</string>
     <string name="factory_reset_keeps">Your games, saves, states and the button layouts made for one game stay.</string>
     <string name="controller_reset_question">Reset controller buttons?</string>
     <string name="controller_reset_clears">This puts the buttons and swaps for every controller back to defaults. Layouts made for one game stay.</string>

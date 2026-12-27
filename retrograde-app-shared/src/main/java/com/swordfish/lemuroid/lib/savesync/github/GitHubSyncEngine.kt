@@ -1,0 +1,339 @@
+package com.swordfish.lemuroid.lib.savesync.github
+
+import timber.log.Timber
+import java.io.File
+import java.util.concurrent.CancellationException
+
+/**
+ * Keeps a few folders and a repo the same, and never loses a copy doing it.
+ *
+ * Each file is compared three ways: what it is here, what it is in the repo, and what it was when
+ * the two last agreed. If one side changed, that side wins. If both did, the later save is used,
+ * and the other is put in the repo's history first. A file missing on one side is copied back
+ * rather than deleted on the other.
+ */
+class GitHubSyncEngine(
+    private val client: GitHubClient,
+    /** The repo's top folders, and where each is on this device. */
+    private val folders: Map<String, File>,
+    private val base: SyncBase,
+    device: String,
+    /** Called just before a file here is replaced by another version. */
+    private val beforeReplace: (path: String) -> Unit = {},
+    /** Whether to give up, asked before each file: a game may be about to open one. */
+    private val shouldStop: () -> Boolean = { false },
+    private val now: () -> Long = System::currentTimeMillis,
+    private val pause: (millis: Long) -> Unit = Thread::sleep,
+) {
+    data class Conflict(val path: String, val usedDevice: String?)
+
+    data class Result(
+        val sent: Int = 0,
+        val received: Int = 0,
+        val conflicts: List<Conflict> = emptyList(),
+    )
+
+    private val device = CommitMessage.cleanDevice(device)
+
+    private class LocalFile(val file: File, val sha: String, val savedAt: Long)
+
+    /** A version from the repo that stays in use, though this device's own goes in before it. */
+    private class Winner(val sha: String, val copy: SavedCopy)
+
+    private class Upload(val path: String, val local: LocalFile, val winner: Winner? = null)
+
+    private class Download(val path: String, val sha: String, val expected: String?)
+
+    private class Plan {
+        val uploads = mutableListOf<Upload>()
+        val downloads = mutableListOf<Download>()
+        val conflicts = mutableListOf<Conflict>()
+    }
+
+    /** @param restored a file that was just put back to an older version, to say so in the history. */
+    fun sync(restored: String? = null): Result {
+        var total = Result()
+        repeat(MAX_ROUNDS) { round ->
+            try {
+                val result = syncOnce(restored) { total = total.copy(sent = total.sent + it) }
+                return result.copy(sent = total.sent)
+            } catch (e: GitHubException) {
+                if (e.problem != GitHubProblem.BRANCH_MOVED || round == MAX_ROUNDS - 1) throw e
+                Timber.i("GitHub sync: starting over: %s", e.message)
+            }
+        }
+        error("Unreachable")
+    }
+
+    private fun syncOnce(
+        restored: String?,
+        onSent: (Int) -> Unit,
+    ): Result {
+        val repo = client.openRepo()
+        var head = client.head() ?: startRepo(repo)
+        val remote = client.files(head.tree).filter { (path, file) -> isOurs(path) && file.size > 0 }
+        val local = scan()
+        val agreed = base.load().toMutableMap()
+
+        val plan = plan(local, remote, agreed)
+        base.save(agreed)
+        Timber.i(
+            "GitHub sync: %d here, %d in the repo, %d to send, %d to receive",
+            local.size,
+            remote.size,
+            plan.uploads.size,
+            plan.downloads.size,
+        )
+
+        val slowly = plan.uploads.size > UPLOADS_BEFORE_PACING
+        plan.uploads.chunked(FILES_PER_COMMIT).forEach { batch ->
+            head = send(batch, head, restored, slowly)
+            batch.forEach { agreed[it.path] = it.local.sha }
+            base.save(agreed)
+            onSent(batch.size)
+        }
+
+        val received = plan.downloads.count { receive(it, agreed) }
+        return Result(received = received, conflicts = plan.conflicts)
+    }
+
+    private fun startRepo(repo: GitHubClient.RepoInfo): GitHubClient.Head {
+        if (!client.isOnBranch(repo.defaultBranch)) {
+            throw GitHubException(GitHubProblem.EMPTY_REPO_OTHER_BRANCH, "The empty repo starts on another branch")
+        }
+        client.startEmptyRepo(README)
+        return client.head() ?: throw GitHubException(GitHubProblem.UNEXPECTED, "The repo is still empty")
+    }
+
+    private fun plan(
+        local: Map<String, LocalFile>,
+        remote: Map<String, GitHubClient.RemoteFile>,
+        agreed: MutableMap<String, String>,
+    ): Plan {
+        val plan = Plan()
+        (local.keys + remote.keys).sorted().forEach { path ->
+            val here = local[path]
+            val there = remote[path]?.sha
+            when {
+                here == null -> plan.downloads += Download(path, there!!, null)
+                there == null -> plan.uploads += Upload(path, here)
+                here.sha == there -> agreed[path] = there
+                here.sha == agreed[path] -> plan.downloads += Download(path, there, here.sha)
+                there == agreed[path] -> plan.uploads += Upload(path, here)
+                agreed[path] == null && isOldVersion(path, here.sha) ->
+                    plan.downloads += Download(path, there, here.sha)
+                else -> planConflict(plan, path, here, there)
+            }
+        }
+        return plan
+    }
+
+    /**
+     * Whether what is here is something the repo has already moved on from, as on a device joining
+     * with last month's save. Its time says nothing: opening the game was enough to renew it.
+     */
+    private fun isOldVersion(
+        path: String,
+        sha: String,
+    ): Boolean = client.commits(path, VERSIONS_TO_CHECK).any { client.fileAt(path, it.sha) == sha }
+
+    private fun planConflict(
+        plan: Plan,
+        path: String,
+        here: LocalFile,
+        there: String,
+    ) {
+        val copy =
+            client.commits(path, 1).firstOrNull()?.let { CommitMessage.read(path, it) }
+                ?: SavedCopy("", 0L, null, false)
+
+        if (here.savedAt >= copy.savedAt) {
+            // Theirs is in the history already, so ours can simply go on top.
+            plan.uploads += Upload(path, here)
+            plan.conflicts += Conflict(path, device)
+        } else {
+            plan.uploads += Upload(path, here, Winner(there, copy))
+            plan.downloads += Download(path, there, here.sha)
+            plan.conflicts += Conflict(path, copy.device)
+        }
+    }
+
+    /**
+     * One commit for the batch. Where the repo's version stays in use there is a second commit
+     * putting it back, and the branch moves past both at once, so no device ever sees the first.
+     */
+    private fun send(
+        batch: List<Upload>,
+        head: GitHubClient.Head,
+        restored: String?,
+        slowly: Boolean,
+    ): GitHubClient.Head {
+        val blobs =
+            batch.associate { upload ->
+                stopIfAsked()
+                if (slowly) pause(PACE_MILLIS)
+                val content = upload.local.file.readBytes()
+                if (GitHash.ofBlob(content) != upload.local.sha) {
+                    throw GitHubException(GitHubProblem.BRANCH_MOVED, "A file changed while it was being sent")
+                }
+                upload.path to client.upload(content)
+            }
+        val entries =
+            batch.map { CommitMessage.Entry(it.path, it.local.savedAt, device, it.path == restored) }
+        var tree = client.createTree(head.tree, blobs)
+        var commit = client.createCommit(CommitMessage.write(device, entries), tree, head.commit)
+
+        val winners = batch.mapNotNull { upload -> upload.winner?.let { upload.path to it } }
+        if (winners.isNotEmpty()) {
+            tree = client.createTree(tree, winners.associate { (path, winner) -> path to winner.sha })
+            val kept =
+                winners.map { (path, winner) ->
+                    CommitMessage.Entry(path, winner.copy.savedAt, winner.copy.device ?: "GitHub", winner.copy.restored)
+                }
+            commit = client.createCommit(CommitMessage.write(device, kept), tree, commit)
+        }
+
+        client.moveBranch(commit)
+        return GitHubClient.Head(commit, tree)
+    }
+
+    private fun receive(
+        download: Download,
+        agreed: MutableMap<String, String>,
+    ): Boolean {
+        stopIfAsked()
+        val content = client.download(download.sha)
+        stopIfAsked()
+
+        val file = fileFor(download.path)
+        if (shaOf(file) != download.expected) {
+            // Saved again since the sync began. The next one compares it properly.
+            Timber.i("GitHub sync: left alone, it just changed: %s", download.path)
+            return false
+        }
+        replace(download.path, file, content)
+        agreed[download.path] = download.sha
+        base.save(agreed)
+        return true
+    }
+
+    private fun replace(
+        path: String,
+        file: File,
+        content: ByteArray,
+    ) {
+        beforeReplace(path)
+        file.parentFile?.mkdirs()
+        file.replaceWith(content)
+        // Now, not when it was saved: this is what makes it outrank an older automatic state.
+        file.setLastModified(now())
+    }
+
+    /** The versions of [path] in the repo, newest first, and whether there are more pages. */
+    fun history(
+        path: String,
+        page: Int = 1,
+    ): Pair<List<SavedCopy>, Boolean> {
+        client.openRepo()
+        val commits = client.commits(path, HISTORY_PAGE, page)
+        val copies =
+            commits
+                .map { CommitMessage.read(path, it) }
+                // A version put back after a conflict is there twice. The newer mention is enough.
+                .distinctBy { if (it.device == null) it.commit else Triple(it.savedAt, it.device, it.restored) }
+        return copies to (commits.size == HISTORY_PAGE)
+    }
+
+    /** Whether what is on this device is the newest version in the repo. */
+    fun isCurrent(path: String): Boolean {
+        val head = client.head() ?: return false
+        return client.fileAt(path, head.commit) == shaOf(fileFor(path))
+    }
+
+    /**
+     * Puts [path] back to how it was at [commit]. What is here now is sent first, so it can be
+     * gone back to in turn; if it cannot be sent, nothing changes.
+     *
+     * @return whether the change has also reached the repo. If not, the next sync sends it.
+     */
+    fun restore(
+        path: String,
+        commit: String,
+    ): Boolean {
+        sync()
+        val sha =
+            client.fileAt(path, commit)
+                ?: throw GitHubException(GitHubProblem.UNEXPECTED, "That version has no such file")
+        val content = client.download(sha)
+        stopIfAsked()
+        replace(path, fileFor(path), content)
+
+        return try {
+            sync(restored = path)
+            true
+        } catch (e: GitHubException) {
+            Timber.w(e, "GitHub sync: restored here, not sent yet")
+            false
+        }
+    }
+
+    private fun scan(): Map<String, LocalFile> =
+        folders.flatMap { (name, folder) ->
+            folder.walkTopDown()
+                .filter { it.isFile && it.length() > 0 && !isTemporary(it.name) }
+                .map { file ->
+                    val path = "$name/${file.toRelativeString(folder).replace(File.separatorChar, '/')}"
+                    path to LocalFile(file, GitHash.ofBlob(file.readBytes()), file.lastModified())
+                }
+        }.toMap()
+
+    /** Half-written files: ours, and the ones Android's `AtomicFile` leaves. */
+    private fun isTemporary(name: String) = name.startsWith(".") || name.endsWith(".new") || name.endsWith(".bak")
+
+    private fun isOurs(path: String): Boolean {
+        val parts = path.split("/")
+        return parts.size > 1 &&
+            parts.first() in folders &&
+            parts.none { it.isEmpty() || it == "." || it == ".." || it.contains('\\') || it.contains('\u0000') } &&
+            !isTemporary(parts.last())
+    }
+
+    private fun fileFor(path: String): File {
+        require(isOurs(path)) { "Not a synced file" }
+        return File(folders.getValue(path.substringBefore("/")), path.substringAfter("/"))
+    }
+
+    private fun shaOf(file: File): String? =
+        file.takeIf { it.isFile && it.length() > 0 }?.let { GitHash.ofBlob(it.readBytes()) }
+
+    private fun stopIfAsked() {
+        if (shouldStop()) throw CancellationException("The sync was asked to stop")
+    }
+
+    companion object {
+        private const val MAX_ROUNDS = 3
+        private const val HISTORY_PAGE = 30
+        private const val VERSIONS_TO_CHECK = 10
+
+        /** Small enough that a first sync cut short keeps most of what it sent. */
+        private const val FILES_PER_COMMIT = 40
+
+        /** GitHub allows about 80 new files a minute, which only a first sync comes near. */
+        private const val UPLOADS_BEFORE_PACING = 40
+        private const val PACE_MILLIS = 800L
+
+        private val README =
+            """
+            # RetroFork saves
+
+            In-game saves and button layouts, kept here by [RetroFork](https://github.com/jarretmorton/RetroFork).
+
+            - `saves/<system>/` holds in-game saves.
+            - `configs/<system>/` holds each game's button layout and screen position.
+
+            Every earlier version is in the history. To go back to one, hold the game in RetroFork's
+            library and choose Save history. Deleting a file here does not delete it on a device,
+            which will send it again.
+            """.trimIndent() + "\n"
+    }
+}

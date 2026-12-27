@@ -93,7 +93,6 @@ internal fun SettingsContent(
             onChangeFolder = onChangeFolder,
             indexingInProgress = indexingInProgress,
             scanInProgress = scanInProgress,
-            isSaveSyncSupported = state.isSaveSyncSupported,
             navController = navController,
         )
         PictureSettings()
@@ -329,7 +328,6 @@ private fun RomsSettings(
     onChangeFolder: () -> Unit,
     indexingInProgress: Boolean,
     scanInProgress: Boolean,
-    isSaveSyncSupported: Boolean,
     navController: NavController,
 ) {
     val context = LocalContext.current
@@ -368,14 +366,10 @@ private fun RomsSettings(
             title = { Text(text = stringResource(id = R.string.settings_title_enable_autosave)) },
             subtitle = { Text(text = stringResource(id = R.string.settings_description_enable_autosave)) },
         )
-        if (isSaveSyncSupported) {
-            LemuroidSettingsMenuLink(
-                title = { Text(text = stringResource(id = R.string.settings_title_save_sync)) },
-                subtitle = {
-                    Text(text = stringResource(id = R.string.settings_description_save_sync))
-                },
-                onClick = { navController.navigateToRoute(MainRoute.SETTINGS_SAVE_SYNC) },
-            )
-        }
+        LemuroidSettingsMenuLink(
+            title = { Text(text = stringResource(id = R.string.save_sync_title)) },
+            subtitle = { Text(text = stringResource(id = R.string.save_sync_description)) },
+            onClick = { navController.navigateToRoute(MainRoute.SETTINGS_SAVE_SYNC) },
+        )
     }
 }

@@ -88,7 +88,7 @@ private fun GeneralSettings(
             title = stringResource(id = R.string.factory_reset_question),
             paragraphs =
                 listOf(
-                    stringResource(id = R.string.factory_reset_clears),
+                    stringResource(id = R.string.factory_reset_clears_all),
                     stringResource(id = R.string.factory_reset_keeps),
                 ),
             onConfirm = {

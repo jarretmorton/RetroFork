@@ -7,7 +7,6 @@ import android.content.SharedPreferences
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
-import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.lib.library.CoreID
 import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
@@ -32,7 +31,8 @@ class SaveSyncSettingsViewModel(
         }
     }
 
-    val saveSyncInProgress = PendingOperationsMonitor(getContext()).anySaveOperationInProgress()
+    /** Null when this build has no sign-in to sync with. */
+    val accountName: String? = if (saveSyncManager.isSupported()) saveSyncManager.getProvider() else null
 
     data class State(
         val isConfigured: Boolean = false,

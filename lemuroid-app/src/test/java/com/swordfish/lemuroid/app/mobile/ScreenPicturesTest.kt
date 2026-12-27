@@ -3,8 +3,11 @@ package com.swordfish.lemuroid.app.mobile
 import android.app.Application
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -17,17 +20,37 @@ import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.main.Banner
+import com.swordfish.lemuroid.app.mobile.feature.main.ContextActionContent
 import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
+import com.swordfish.lemuroid.app.mobile.feature.main.TokenExpiryStrip
+import com.swordfish.lemuroid.app.mobile.feature.savehistory.RestoreQuestion
+import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryContent
+import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryViewModel
 import com.swordfish.lemuroid.app.mobile.feature.search.SearchField
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.AboutSettings
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsContent
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsViewModel
+import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.AccountSyncContent
+import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.GitHubSyncActions
+import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.GitHubSyncContent
+import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.GitHubSyncViewModel
+import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsViewModel
+import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SyncChoiceCard
+import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.TokenHelp
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppMessageHost
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppTheme
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ConfirmResetDialog
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.findActivity
+import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGroup
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsPage
 import com.swordfish.lemuroid.common.displayToast
+import com.swordfish.lemuroid.lib.library.SystemID
+import com.swordfish.lemuroid.lib.library.db.entity.Game
+import com.swordfish.lemuroid.lib.savesync.github.GitHubProblem
+import com.swordfish.lemuroid.lib.savesync.github.GitHubSyncEngine
+import com.swordfish.lemuroid.lib.savesync.github.GitHubSyncSettings
+import com.swordfish.lemuroid.lib.savesync.github.SaveSyncChoice
+import com.swordfish.lemuroid.lib.savesync.github.SavedCopy
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -98,7 +121,7 @@ class ScreenPicturesTest {
                 title = stringResource(R.string.factory_reset_question),
                 paragraphs =
                     listOf(
-                        stringResource(R.string.factory_reset_clears),
+                        stringResource(R.string.factory_reset_clears_all),
                         stringResource(R.string.factory_reset_keeps),
                     ),
                 onConfirm = {},
@@ -119,12 +142,139 @@ class ScreenPicturesTest {
         assertNull(ShadowToast.getLatestToast())
     }
 
+    @Test
+    @Config(qualifiers = "+w384dp-h1500dp")
+    fun saveSync() = picture("save-sync") { SaveSync(SYNCED, FILLED_IN) }
+
+    @Test
+    @Config(qualifiers = "+w384dp-h1500dp-night")
+    fun saveSyncDark() = picture("save-sync-dark") { SaveSync(SYNCED, FILLED_IN) }
+
+    /** The first visit: nothing filled in yet. */
+    @Test
+    @Config(qualifiers = "+w384dp-h1300dp")
+    fun saveSyncNew() =
+        picture("save-sync-new") {
+            SaveSync(GitHubSyncSettings.State(), GitHubSyncViewModel.Form(device = "Phone"))
+        }
+
+    @Test
+    @Config(qualifiers = "+w384dp-h1500dp")
+    fun saveSyncFailed() =
+        picture("save-sync-failed") {
+            val failed = GitHubSyncSettings.LastSync(completedAt = SAVED_AT, problem = GitHubProblem.BAD_TOKEN)
+            SaveSync(
+                SYNCED.copy(lastSync = failed),
+                FILLED_IN,
+                GitHubSyncViewModel.Message("GitHub refused the token.", isError = true),
+            )
+        }
+
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun saveSyncOneDrive() =
+        picture("save-sync-onedrive") {
+            Column {
+                Banner(MainRoute.SETTINGS_SAVE_SYNC) {}
+                LemuroidSettingsPage(title = stringResource(R.string.save_sync_title), onBack = {}) {
+                    SyncChoiceCard(SaveSyncChoice.ACCOUNT, "OneDrive") {}
+                    AccountSyncContent(
+                        SaveSyncSettingsViewModel.State(isConfigured = true, provider = "OneDrive"),
+                        isSyncInProgress = false,
+                    )
+                }
+            }
+        }
+
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun tokenHelp() =
+        picture("token-help") {
+            LemuroidSettingsPage(title = "Help", onBack = {}) { LemuroidCardSettingsGroup { TokenHelp() } }
+        }
+
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun saveHistory() =
+        picture("save-history") {
+            Column {
+                Banner(MainRoute.SAVE_HISTORY) {}
+                SaveHistory(HISTORY)
+            }
+        }
+
+    @Test
+    @Config(qualifiers = "+w384dp-night")
+    fun saveHistoryDark() =
+        picture("save-history-dark") {
+            Column {
+                Banner(MainRoute.SAVE_HISTORY) {}
+                TokenExpiryStrip(System.currentTimeMillis()) {}
+                SaveHistory(HISTORY.copy(isCurrent = false, hasMore = true))
+            }
+        }
+
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun saveHistoryFailed() =
+        picture("save-history-failed") {
+            SaveHistory(HISTORY.copy(copies = emptyList(), problem = GitHubProblem.OFFLINE))
+        }
+
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun restoreQuestion() = picture("restore-question") { RestoreQuestion(GAME, HISTORY.copies[1], {}, {}) }
+
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun gameSheet() =
+        picture("game-sheet") {
+            Surface {
+                ContextActionContent(
+                    selectedGame = GAME,
+                    onGamePlay = {},
+                    selectedGameState = remember { mutableStateOf(GAME) },
+                    onGameRestart = {},
+                    onSaveHistory = {},
+                    onFavoriteToggle = { _, _ -> },
+                    shortcutSupported = true,
+                    hasSaveHistory = true,
+                    onCreateShortcut = {},
+                )
+            }
+        }
+
+    @Composable
+    private fun SaveSync(
+        settings: GitHubSyncSettings.State,
+        form: GitHubSyncViewModel.Form,
+        message: GitHubSyncViewModel.Message? = null,
+    ) {
+        Column {
+            Banner(MainRoute.SETTINGS_SAVE_SYNC) {}
+            LemuroidSettingsPage(title = stringResource(R.string.save_sync_title), onBack = {}) {
+                SyncChoiceCard(SaveSyncChoice.GITHUB, "OneDrive") {}
+                GitHubSyncContent(
+                    state = GitHubSyncViewModel.State(SaveSyncChoice.GITHUB, settings),
+                    form = form,
+                    message = message,
+                    isTesting = false,
+                    actions = GitHubSyncActions(),
+                )
+            }
+        }
+    }
+
+    @Composable
+    private fun SaveHistory(state: SaveHistoryViewModel.State) =
+        SaveHistoryContent(state = state, onBack = {}, onRestore = {}, onLoadMore = {}, onRetry = {})
+
     @Composable
     private fun Settings() {
         Column {
             Banner(MainRoute.SETTINGS) {}
             SettingsContent(
-                state = SettingsViewModel.State(isSaveSyncSupported = true),
+                state = SettingsViewModel.State(),
                 scanInProgress = false,
                 indexingInProgress = false,
                 onChangeFolder = {},
@@ -146,3 +296,53 @@ class ScreenPicturesTest {
 }
 
 private const val PHONE = "w412dp-h915dp-xhdpi"
+
+private const val DAY = 24 * 60 * 60 * 1000L
+private const val SAVED_AT = 1_798_391_520_000L
+
+private val SYNCED =
+    GitHubSyncSettings.State(
+        choice = SaveSyncChoice.GITHUB,
+        details = GitHubSyncSettings.Details(repository = "Owner/retrofork-saves", branch = "main"),
+        hasToken = true,
+        lastSync =
+            GitHubSyncSettings.LastSync(
+                completedAt = SAVED_AT,
+                conflicts = listOf(GitHubSyncEngine.Conflict("saves/n64/Star Racer.srm", "Tablet")),
+            ),
+    )
+
+private val FILLED_IN =
+    GitHubSyncViewModel.Form(
+        repository = "Owner/retrofork-saves",
+        branch = "main",
+        token = "github_pat_example",
+        tokenExpires = System.currentTimeMillis() + 90 * DAY,
+        device = "Phone",
+    )
+
+private val GAME =
+    Game(
+        id = 1,
+        fileName = "Star Racer.z64",
+        fileUri = "",
+        title = "Star Racer",
+        systemId = SystemID.N64.dbname,
+        developer = null,
+        coverFrontUrl = null,
+        lastIndexedAt = 0,
+    )
+
+private val HISTORY =
+    SaveHistoryViewModel.State(
+        game = GAME,
+        copies =
+            listOf(
+                SavedCopy("a", SAVED_AT, "Tablet", restored = false),
+                SavedCopy("b", SAVED_AT - DAY, "Phone", restored = true),
+                SavedCopy("c", SAVED_AT - 3 * DAY, "Phone", restored = false),
+                SavedCopy("d", SAVED_AT - 9 * DAY, null, restored = false),
+            ),
+        isCurrent = true,
+        isLoading = false,
+    )

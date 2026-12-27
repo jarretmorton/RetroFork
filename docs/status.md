@@ -3,7 +3,7 @@
 > Living state file. Read this and `PLAN.md` at the start of every session.
 > Update and commit before every session ends.
 
-**Last updated:** 2026-08-08
+**Last updated:** 2026-12-27
 
 ---
 
@@ -2613,12 +2613,36 @@ What is easy to undo by accident:
 - **`displayToast` shows an in-app message** on a screen that has an `AppMessageHost`, and a toast
   elsewhere. In a game the host exists only while a pad is attached, so it never sits on the touch
   controls.
-- **Cloud saves are unchanged:** OneDrive, on its own page under ROMs and saves.
 - **A cloud session can build and draw the screens** when its network allows `dl.google.com` and
   `jitpack.io`: install platform 35, then `./gradlew :lemuroid-app:testFreeDynamicDebugUnitTest`.
   Maven Central may answer 429; Google's mirror of it works.
 - `ScreenPicturesTest` draws the main screens to `lemuroid-app/build/pictures`, and
   `.github/workflows/pull-request.yml` compiles, tests and lints a pull request without publishing.
+
+## GitHub sync, first part (2026-12-27)
+
+In-game saves (`saves/`) and button layouts (`configs/`) can sync through a private GitHub repo, with
+every earlier save kept and restorable in the app. The owner's decisions: OneDrive stays beside it
+until GitHub has proved itself, then goes; one of the two is in use at a time; manual states come
+next, with the same history; the automatic state is never synced. **Not yet run against the real
+GitHub or on a phone.**
+
+- **Code:** `lib/savesync/github/` in `retrograde-app-shared`. `GitHubSyncEngine` decides,
+  `GitHubClient` talks to the API, `GitHubSaveSync` is what the app calls. The tests run it against
+  `PretendGitHub`, which uses real git hashes.
+- **Compared by content, not by time.** Each file is compared with what it was when the two sides
+  last agreed (`SyncBase`). OneDrive's rule, newest time wins, lets a game exit renew an old save.
+- **Both changed:** the later save is used, and the other goes into the history first.
+- **Nothing is ever deleted on either side.** A file missing on one side is copied back.
+- **The commit message carries each file's time and device**, one line per file. The Save history
+  page reads it, so changing the format breaks old entries.
+- **A save that arrives sets the automatic state aside** (`.state.aside`). Otherwise the game would
+  start from that state and the save would seem not to have come.
+- **The token is not a preference.** `TokenStore` keeps it encrypted, outside Android's backup. It
+  must never reach a log, an export or an address. A public repo is refused at every sync.
+- **Until someone chooses, a OneDrive that was set up goes on as before** (`GitHubSaveSync.choice`).
+- To remove OneDrive later: the `ACCOUNT` choice, `AccountSyncContent`, and `savesync/` in
+  `lemuroid-app-ext-free`.
 
 ## Open questions
 

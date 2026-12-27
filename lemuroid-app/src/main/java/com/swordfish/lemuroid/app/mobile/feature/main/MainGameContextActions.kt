@@ -22,6 +22,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AppShortcut
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.FavoriteBorder
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material3.BottomSheetDefaults
@@ -52,8 +53,10 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 fun MainGameContextActions(
     selectedGameState: MutableState<Game?>,
     shortcutSupported: Boolean,
+    hasSaveHistory: Boolean,
     onGamePlay: (Game) -> Unit,
     onGameRestart: (Game) -> Unit,
+    onSaveHistory: (Game) -> Unit,
     onFavoriteToggle: (Game, Boolean) -> Unit,
     onCreateShortcut: (Game) -> Unit,
 ) {
@@ -79,6 +82,8 @@ fun MainGameContextActions(
                 onGamePlay = onGamePlay,
                 selectedGameState = selectedGameState,
                 onGameRestart = onGameRestart,
+                hasSaveHistory = hasSaveHistory,
+                onSaveHistory = onSaveHistory,
                 onFavoriteToggle = onFavoriteToggle,
                 shortcutSupported = shortcutSupported,
                 onCreateShortcut = onCreateShortcut,
@@ -88,13 +93,15 @@ fun MainGameContextActions(
 }
 
 @Composable
-private fun ContextActionContent(
+internal fun ContextActionContent(
     selectedGame: Game,
     onGamePlay: (Game) -> Unit,
     selectedGameState: MutableState<Game?>,
     onGameRestart: (Game) -> Unit,
+    onSaveHistory: (Game) -> Unit,
     onFavoriteToggle: (Game, Boolean) -> Unit,
     shortcutSupported: Boolean,
+    hasSaveHistory: Boolean,
     onCreateShortcut: (Game) -> Unit,
 ) {
     Column(
@@ -121,6 +128,17 @@ private fun ContextActionContent(
                 selectedGameState.value = null
             },
         )
+
+        if (hasSaveHistory) {
+            ContextActionEntry(
+                label = stringResource(id = R.string.save_history),
+                icon = Icons.Default.History,
+                onClick = {
+                    onSaveHistory(selectedGame)
+                    selectedGameState.value = null
+                },
+            )
+        }
 
         if (selectedGame.isFavorite) {
             ContextActionEntry(

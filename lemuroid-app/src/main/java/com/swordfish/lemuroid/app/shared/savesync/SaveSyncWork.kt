@@ -20,6 +20,10 @@ import com.swordfish.lemuroid.lib.injection.AndroidWorkerInjection
 import com.swordfish.lemuroid.lib.injection.WorkerKey
 import com.swordfish.lemuroid.lib.library.findByName
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
+import com.swordfish.lemuroid.lib.savesync.github.GitHubProblem
+import com.swordfish.lemuroid.lib.savesync.github.GitHubSaveSync
+import com.swordfish.lemuroid.lib.savesync.github.GitHubSyncSettings
+import com.swordfish.lemuroid.lib.savesync.github.SaveSyncChoice
 import dagger.Binds
 import dagger.android.AndroidInjector
 import dagger.multibindings.IntoMap
@@ -35,11 +39,36 @@ class SaveSyncWork(context: Context, workerParams: WorkerParameters) :
     lateinit var saveSyncManager: SaveSyncManager
 
     @Inject
+    lateinit var gitHubSaveSync: GitHubSaveSync
+
+    @Inject
     lateinit var settingsManager: SettingsManager
 
     override suspend fun doWork(): Result {
         AndroidWorkerInjection.inject(this)
 
+        return when (gitHubSaveSync.choice()) {
+            SaveSyncChoice.GITHUB -> syncWithGitHub()
+            SaveSyncChoice.ACCOUNT -> syncWithAccount()
+            SaveSyncChoice.OFF -> Result.success()
+        }
+    }
+
+    private suspend fun syncWithGitHub(): Result {
+        val isAutoSync = inputData.getBoolean(IS_AUTO, false)
+        val state = gitHubSaveSync.settings.read()
+        if (!state.isConfigured || (isAutoSync && !state.automatic)) {
+            return Result.success()
+        }
+
+        // Only for one that was asked for. An automatic one takes seconds, after every game.
+        if (!isAutoSync) displayNotification()
+
+        val problem = gitHubSaveSync.sync()
+        return if (isAutoSync && problem == GitHubProblem.OFFLINE) Result.retry() else Result.success()
+    }
+
+    private suspend fun syncWithAccount(): Result {
         if (!shouldPerformSaveSync()) {
             return Result.success()
         }
@@ -108,9 +137,18 @@ class SaveSyncWork(context: Context, workerParams: WorkerParameters) :
 
         fun enqueueAutoWork(
             applicationContext: Context,
-            delayMinutes: Long = 0,
+            afterGame: Boolean = false,
         ) {
             val inputData: Data = workDataOf(IS_AUTO to true)
+            val isGitHub = GitHubSyncSettings(applicationContext).chosen() == SaveSyncChoice.GITHUB
+
+            // Slightly late after a game, because maybe the user wants to play another.
+            val delayMinutes =
+                when {
+                    !afterGame -> 0L
+                    isGitHub -> 1L
+                    else -> 5L
+                }
 
             WorkManager.getInstance(applicationContext).enqueueUniquePeriodicWork(
                 UNIQUE_PERIODIC_WORK_ID,
@@ -118,8 +156,8 @@ class SaveSyncWork(context: Context, workerParams: WorkerParameters) :
                 PeriodicWorkRequestBuilder<SaveSyncWork>(3, TimeUnit.HOURS)
                     .setConstraints(
                         Constraints.Builder()
-                            .setRequiredNetworkType(NetworkType.UNMETERED)
-                            .setRequiresBatteryNotLow(true)
+                            .setRequiredNetworkType(if (isGitHub) NetworkType.CONNECTED else NetworkType.UNMETERED)
+                            .setRequiresBatteryNotLow(!isGitHub)
                             .build(),
                     )
                     .setInputData(inputData)

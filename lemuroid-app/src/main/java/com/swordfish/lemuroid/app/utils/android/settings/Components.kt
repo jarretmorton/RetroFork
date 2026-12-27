@@ -48,6 +48,7 @@ import kotlin.math.roundToInt
 fun LemuroidSettingsPage(
     modifier: Modifier = Modifier,
     title: String,
+    backLabel: String = stringResource(R.string.back_to_settings),
     onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -73,16 +74,17 @@ fun LemuroidSettingsPage(
                     .padding(top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            PageTitle(title, onBack)
+            PageTitle(title, backLabel, onBack)
             content()
         }
     }
 }
 
-/** The page's name, under a way back to Settings when it is one of the pages inside it. */
+/** The page's name, under a way back when it is a page inside another. */
 @Composable
 private fun PageTitle(
     title: String,
+    backLabel: String,
     onBack: (() -> Unit)?,
 ) {
     Column(modifier = Modifier.padding(horizontal = 16.dp)) {
@@ -102,7 +104,7 @@ private fun PageTitle(
                     modifier = Modifier.size(16.dp),
                 )
                 Text(
-                    text = stringResource(R.string.back_to_settings),
+                    text = backLabel,
                     style = MaterialTheme.typography.labelLarge,
                     color = IconScreen.onScreenColour(),
                 )

@@ -5,32 +5,34 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
-import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
+import com.swordfish.lemuroid.lib.savesync.github.GitHubSyncSettings
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 
-class MainViewModel(appContext: Context, private val saveSyncManager: SaveSyncManager) : ViewModel() {
+class MainViewModel(appContext: Context) : ViewModel() {
     class Factory(
         private val appContext: Context,
-        private val saveSyncManager: SaveSyncManager,
     ) : ViewModelProvider.Factory {
         override fun <T : ViewModel> create(modelClass: Class<T>): T {
-            return MainViewModel(appContext, saveSyncManager) as T
+            return MainViewModel(appContext) as T
         }
     }
 
     data class UiState(
         val operationInProgress: Boolean = false,
-        val saveSyncEnabled: Boolean = false,
+        /** Whether saves are synced with GitHub, which keeps their history. */
+        val hasSaveHistory: Boolean = false,
+        /** When the GitHub token expires, if that is close enough to warn about. */
+        val tokenExpires: Long? = null,
         val displaySearch: Boolean = false,
         val searchQuery: String = "",
     )
 
     private val currentRouteFlow = MutableStateFlow(MainRoute.HOME)
-    private val saveSyncEnabledFlow = MutableStateFlow(false)
+    private val gitHubFlow = GitHubSyncSettings(appContext).states()
     private val operationInProgressFlow = PendingOperationsMonitor(appContext).anyOperationInProgress()
     private val searchQueryFlow = MutableStateFlow("")
 
@@ -40,13 +42,14 @@ class MainViewModel(appContext: Context, private val saveSyncManager: SaveSyncMa
         val combinedFlows =
             combine(
                 currentRouteFlow,
-                saveSyncEnabledFlow,
+                gitHubFlow,
                 operationInProgressFlow,
                 searchQueryFlow,
-            ) { currentRoute, saveSyncEnabled, operationInProgress, searchQuery ->
+            ) { currentRoute, gitHub, operationInProgress, searchQuery ->
                 UiState(
                     operationInProgress = operationInProgress,
-                    saveSyncEnabled = saveSyncEnabled,
+                    hasSaveHistory = gitHub.isInUse,
+                    tokenExpires = gitHub.expiryToWarnAbout,
                     displaySearch = currentRoute == MainRoute.SEARCH,
                     searchQuery = searchQuery,
                 )
@@ -61,9 +64,6 @@ class MainViewModel(appContext: Context, private val saveSyncManager: SaveSyncMa
     }
 
     fun changeRoute(currentRoute: MainRoute) {
-        val current = saveSyncManager.isSupported() && saveSyncManager.isConfigured()
-        saveSyncEnabledFlow.value = current
-
         currentRouteFlow.value = currentRoute
     }
 
