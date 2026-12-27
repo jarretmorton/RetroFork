@@ -52,8 +52,6 @@
     <string name="settings_description_enable_rumble">הפעל רטט במשחקים ובקרים המאפשרים זאת</string>
     <string name="settings_title_enable_device_rumble">רטט מכשיר</string>
     <string name="settings_description_enable_device_rumble">הפעל רטט ישירות דרך הטלפון כאשר בקר חיצוני אינו מחובר</string>
-    <string name="reset_settings_warning_message_title">האם אתה בטוח?</string>
-    <string name="reset_settings_warning_message_description">פעולה זו תאפס את Lemuroid אל הגדרות היצרן. שמירות ומצבי משחק יישמרו.</string>
     <string name="settings_title_save_sync">שמירות בענן</string>
     <string name="settings_description_save_sync">גבה וסנכרן את השמירות שלך אל הענן</string>
     <string name="settings_save_sync_refresh">סנכרון ידני</string>
@@ -109,13 +107,7 @@
     <string name="tv_folder_storage_secondary">מקום אחסון משני %1$s</string>
     <string name="tv_folder_storage_title">בחר מקום אחסון</string>
     <string name="tv_home_section_favorites">אהובים</string>
-    <string name="mobile_settings_help">עזרה</string>
     <string name="mobile_settings_support">תמיכה</string>
-    <string name="lemuroid_help_content"><![CDATA[&#8226;כיצד להשתמש ב-Lemuroid?</b><br/>
-        העתק את כל קבצי ה-ROM שלך אל תיקייה לבחירתך במכשיר ובחר אותה מתוך הגדרות האפליקציה. ניתן ליצור תיקיות משנה (לקונסולות ספציפיות למשל) באותה תיקייה ראשית. לאחר השלמת הסריקה המשחקים אמורים להופיע.<br/><br/>
-        <b>&#8226;למה המשחקים שלי לא מזוהים?</b><br/>
-אם המשחקים כווצו (Compressed), נסה להחזיר אותם למצבם המקורי. אם המשחקים עדיין לא מזוהים נסה לשים את קבצי ה-ROM בתיקיות נפרדות, אחת לכל קונסולה, ושנה את שמן בהתאם: $SYSTEMS.
-    ]]></string>
     <string name="lemuroid_crash_disclamer">נראה שהליבה של Liberto נתקלה בבעיה לא צפויה. אם מצב זה חוזר על עצמו נסה את הפתרונות הבאים:\n
         \n\u2022 בטל שמירות אוטומטיות והפעל מחדש את המשחק
         \n\u2022 מחק את מטמון האפליקציה דרך הגדרות ה-Android

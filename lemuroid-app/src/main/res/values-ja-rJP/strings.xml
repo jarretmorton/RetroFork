@@ -62,8 +62,6 @@
     <string name="settings_description_enable_rumble">対応しているゲームおよびコントローラーで振動機能を有効にする</string>
     <string name="settings_title_enable_device_rumble">デバイスの振動</string>
     <string name="settings_description_enable_device_rumble">コントローラーが接続されていない場合は、代わりにデバイスを振動させます</string>
-    <string name="reset_settings_warning_message_title">本当によろしいですか？</string>
-    <string name="reset_settings_warning_message_description">これを実行するとLemuroidが初期状態(ダウンロード時)の設定にリセットされます。セーブデータと一時保存データは保持されます。</string>
     <string name="settings_title_save_sync">クラウドセーブ</string>
     <string name="settings_description_save_sync">セーブデータをクラウドにバックアップして同期する</string>
     <string name="settings_save_sync_refresh">手動同期</string>
@@ -155,13 +153,7 @@
     <string name="tv_game_message_missing_gamepad">ゲームパッドが必要です。接続してください。</string>
     <string name="game_edit_touch_controls_error_not_visible">タッチコントロールを編集するにはパッドを取り外してください</string>
     <string name="game_interactory_busy">保留中の操作が完了するまで待ちます</string>
-    <string name="mobile_settings_help">ヘルプ</string>
     <string name="mobile_settings_support">サポート</string>
-    <string name="lemuroid_help_content"><![CDATA[        <b>&#8226;Lemuroidの使い方は？</b><br/>
-        すべてのROMファイルをお使いのデバイス内のディレクトリにコピーし、Lemuroidでそのディレクトリを選択してください。このディレクトリ内にサブディレクトリがあっても問題ありません。スキャンが完了すると、ゲームが表示されるはずです。<br/><br/>
-        <b>&#8226;・ゲームが認識されないのはなぜ？</b><br/>
-      ゲームが圧縮されている場合は、まず解凍してみてください。それでも認識されない場合は、各システムごとにROMを別々のディレクトリに分けて配置してみてください。ディレクトリ名は次のようにしてください: $SYSTEMS.
-    ]]></string>
     <string name="lemuroid_crash_disclamer">Libretroコアで予期しない問題が発生したようです。問題が続く場合は、以下をお試しください：\n
         \n\u2022 オートセーブを無効にしてゲームを再起動する
         \n\u2022 Androidの設定からアプリのキャッシュを削除する

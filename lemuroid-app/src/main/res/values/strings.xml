@@ -18,14 +18,19 @@
     <string name="save_sync">Save sync</string>
     <string name="show_all">Show all</string>
     <string name="back">Back</string>
+    <string name="back_to_settings">Back to Settings</string>
+    <string name="reset">Reset</string>
     <string name="close">Close</string>
 
     <string name="game_page_search_suggestion">Search games</string>
 
-    <!-- Still "General" on the advanced page, which really is general. The main settings page's
-         first-party group is now "Visual", so the two need separate strings. -->
+    <string name="app_tagline">Retro games with over screen control</string>
+
+    <string name="settings_category_appearance">Appearance</string>
+    <string name="settings_category_picture">Picture</string>
+    <string name="settings_category_system">System</string>
+    <string name="settings_category_about">About</string>
     <string name="settings_category_general">General</string>
-    <string name="settings_category_visual">Visual</string>
     <string name="settings_category_input">Input</string>
     <string name="settings_category_misc">Miscellaneous</string>
     <string name="settings_title_enable_autosave">Autosave state</string>
@@ -41,7 +46,10 @@
     <string name="controller_connected_notification_open">Open</string>
     <string name="settings_title_clip_on_inset">Clip-on controller screen inset</string>
     <string name="settings_description_clip_on_inset">How much of the bottom of the screen a clipped-on pad covers. Applies to the library, the menus and the picture. %1$d dp</string>
-    <string name="settings_title_theme">Theme</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="theme_system">System</string>
+    <string name="settings_description_theme">System follows this device\'s setting.</string>
     <string name="settings_title_dynamic_colour">Use wallpaper colours</string>
     <string name="settings_description_dynamic_colour">Take the palette from your wallpaper instead of RetroFork\'s own amber. Android 12 and later.</string>
     <string name="settings_title_launcher_icon">App icon</string>
@@ -93,8 +101,27 @@
     <string name="settings_title_enable_device_rumble">Device rumble</string>
     <string name="settings_description_enable_device_rumble">When no controller is connected vibrate the device instead</string>
 
-    <string name="reset_settings_warning_message_title">Are you sure?</string>
-    <string name="reset_settings_warning_message_description">This will reset RetroFork to its factory settings. Saves and States will be preserved.</string>
+
+    <string name="factory_reset_question">Reset RetroFork?</string>
+    <string name="factory_reset_clears">This clears every setting and the ROM folder, signs you out of cloud saves, and deletes the downloaded emulator cores.</string>
+    <string name="factory_reset_keeps">Your games, saves, states and the button layouts made for one game stay.</string>
+    <string name="controller_reset_question">Reset controller buttons?</string>
+    <string name="controller_reset_clears">This puts the buttons and swaps for every controller back to defaults. Layouts made for one game stay.</string>
+    <string name="game_controls_reset_question">Reset this game\'s buttons?</string>
+    <string name="game_controls_reset_clears">This clears the buttons and swaps you set for %1$s. It goes back to the ones every game uses.</string>
+
+    <string name="about_open">Open</string>
+    <string name="about_closed">Closed</string>
+    <string name="about_summary">A personal emulator for a phone with a clip-on controller.</string>
+    <string name="about_adding_games">Adding games</string>
+    <string name="about_adding_games_folder">Put your ROMs in one folder on this phone and choose it under ROMs and saves. It can have folders inside it.</string>
+    <string name="about_adding_games_missing">If a game doesn\'t show, uncompress it, or give each system a folder of its own with one of these names: %1$s.</string>
+    <string name="about_credits">Credits</string>
+    <string name="about_credits_lemuroid">Built on Lemuroid by Swordfish90, which does the emulation, scanning and touch controls. RetroFork is not affiliated with Lemuroid.</string>
+    <string name="about_credits_license">Free software under the GPL-3.0 license.</string>
+    <string name="about_link_lemuroid">Lemuroid</string>
+    <string name="about_link_license">GPL-3.0 license</string>
+    <string name="about_link_source">RetroFork source code</string>
 
     <string name="settings_title_save_sync">Cloud saves</string>
     <string name="settings_description_save_sync">Back up and sync your saves on the cloud</string>
@@ -275,14 +302,7 @@
 
     <string name="game_process_another_game_running">Please close the current game before starting another</string>
 
-    <string name="mobile_settings_help">Help</string>
     <string name="mobile_settings_support">Support</string>
-    <string name="lemuroid_help_content"><![CDATA[
-        <b>&#8226;How do I use RetroFork?</b><br/>
-        Copy all your ROMs files into a directory on your device and select it within RetroFork. This directory is allowed to have subdirectories. After the scan completes you should see your games.<br/><br/>
-        <b>&#8226;Why aren\'t my games detected?</b><br/>
-        If your games are compressed, try uncompressing them. If this doesn\'t work try putting ROMs into separate directories, one for each system with the following names: $SYSTEMS.
-    ]]></string>
 
     <string name="lemuroid_crash_disclamer">It looks like the Libretro core has experienced an unexpected issue. If it\'s persistent please try the following:\n
         \n\u2022 Disable auto-save and re-run the game
@@ -310,12 +330,6 @@
     <string name="tilt_configuration_buttons_l_r">L - R</string>
     <string name="tilt_configuration_buttons_l1_r1">L1 - R1</string>
     <string name="tilt_configuration_buttons_l2_r2">L2 - R2</string>
-
-    <string-array name="theme_mode_display_names">
-        <item>Follow system</item>
-        <item>Light</item>
-        <item>Dark</item>
-    </string-array>
 
     <string-array name="launcher_icon_display_names">
         <item>Dark</item>

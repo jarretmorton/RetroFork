@@ -2,9 +2,6 @@ package com.swordfish.lemuroid.app.mobile.feature.main
 
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentScope
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.navigation.NamedNavArgument
@@ -43,9 +40,7 @@ enum class MainRoute(
         titleId = R.string.title_search,
     ),
 
-    // Settings is a bottom-navigation destination now, so it keeps the bar the whole way down —
-    // the same as SYSTEM_GAMES under SYSTEMS. A tab that vanished the moment you opened one of its
-    // own pages would read as a bug.
+    // Its pages name it as their parent, which keeps the gear lit the whole way down.
     SETTINGS(
         route = "settings/home",
         titleId = R.string.title_settings,
@@ -95,19 +90,13 @@ enum class MainRoute(
     }
 }
 
+/** The banner's buttons, in order: the library is the start, and settings is always last. */
 enum class MainNavigationRoutes(
     val route: MainRoute,
     @StringRes val titleId: Int,
-    val selectedIcon: ImageVector,
-    val unselectedIcon: ImageVector,
+    val icon: ImageVector,
 ) {
-    // A D-pad and a gear, side by side, are a controller's face — which is the joke, and also why
-    // the bottom bar being down to two destinations turned out to be a feature.
-    HOME(
-        MainRoute.HOME,
-        R.string.title_home,
-        RetroForkIcons.DpadFilled,
-        RetroForkIcons.DpadOutlined,
-    ),
-    SETTINGS(MainRoute.SETTINGS, R.string.title_settings, Icons.Filled.Settings, Icons.Outlined.Settings),
+    HOME(MainRoute.HOME, R.string.title_home, RetroForkIcons.Library),
+    SEARCH(MainRoute.SEARCH, R.string.title_search, RetroForkIcons.Search),
+    SETTINGS(MainRoute.SETTINGS, R.string.title_settings, RetroForkIcons.Settings),
 }

@@ -62,8 +62,6 @@
     <string name="settings_description_enable_rumble">Rumble in unterstützten Spielen und Controllern aktivieren</string>
     <string name="settings_title_enable_device_rumble">Gerät-Rumble</string>
     <string name="settings_description_enable_device_rumble">Wenn kein Controller angeschlossen ist, stattdessen Gerät vibrieren lassen</string>
-    <string name="reset_settings_warning_message_title">Bist du sicher?</string>
-    <string name="reset_settings_warning_message_description">Dadurch wird Lemuroid auf seine Werkseinstellungen zurückgesetzt. Speicherstände und Zustände werden beibehalten.</string>
     <string name="settings_title_save_sync">Cloud Speicherung</string>
     <string name="settings_description_save_sync">Sichern und synchronisieren Sie Ihre Speicherstände in der Cloud</string>
     <string name="settings_save_sync_refresh">Manuelle Synchronisation</string>
@@ -154,13 +152,7 @@
     <string name="tv_game_message_missing_gamepad">Controller sind zum Spielen erforderlich. Bitte eines verbinden.</string>
     <string name="game_edit_touch_controls_error_not_visible">Trenne dein Pad, um deine Touchsteuerungen zu bearbeiten</string>
     <string name="game_interactory_busy">Warte, bis der Vorgang abgeschlossen ist</string>
-    <string name="mobile_settings_help">Hilfe</string>
     <string name="mobile_settings_support">Unterstützung</string>
-    <string name="lemuroid_help_content"><![CDATA[        <b>&#8226;Wie verwende ich Lemuroid?</b><br/>
-        Kopiere alle ROMs in ein Verzeichnis auf deinem Gerät und wähle es in Lemuroid aus. Dieses Verzeichnis darf Unterverzeichnisse haben. Nach dem Scan solltest du deine Spiele sehen.<br/><br/>
-        <b>&#8226;Warum werden meine Spiele nicht erkannt?</b><br/>
-        Wenn deine Spiele komprimiert sind, versuche sie zu entpacken. Wenn dies nicht funktioniert, versuche die ROMs in separate Verzeichnisse zu packen, eines für jedes System mit den folgenden Namen: $SYSTEMS.
-    ]]></string>
     <string name="lemuroid_crash_disclamer">Es sieht so aus, als hätte der Libretro Core ein unerwartetes Problem gehabt. Wenn dies permanent auftritt, versuche bitte folgendes:\n
         \n\u2022 Auto-Speichern deaktivieren und das Spiel erneut starten
         \n\u2022 Gehe in die Android-Einstellungen und lösche den App-Cache

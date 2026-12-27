@@ -62,8 +62,6 @@
     <string name="settings_description_enable_rumble">지원되는 게임과 컨트롤러에서 진동을 사용합니다</string>
     <string name="settings_title_enable_device_rumble">장치 진동</string>
     <string name="settings_description_enable_device_rumble">연결된 컨트롤러가 없을 경우 장치를 진동합니다</string>
-    <string name="reset_settings_warning_message_title">확실한가요?</string>
-    <string name="reset_settings_warning_message_description">Lemuroid 설정을 초기 설정으로 되돌립니다. 게임 세이브와 상태저장은 보존됩니다.</string>
     <string name="settings_title_save_sync">클라우드 저장</string>
     <string name="settings_description_save_sync">세이브 데이터를 클라우드에 백업 및 동기화합니다</string>
     <string name="settings_save_sync_refresh">수동 동기화</string>
@@ -156,13 +154,7 @@
     <string name="game_interactory_busy">현재 작업이 완료될 때까지 기다려주세요</string>
     <string name="game_interactor_notification_permission_required">계속하려면 홈에서 알림 사용을 허용해주세요</string>
     <string name="game_process_another_game_running">다른 게임을 시작하려면 먼저 실행중인 게임을 종료해주세요</string>
-    <string name="mobile_settings_help">도움말</string>
     <string name="mobile_settings_support">지원</string>
-    <string name="lemuroid_help_content"><![CDATA[        <b>&#8226;Lemuroid는 어떻게 사용하나요?</b><br/>
-        ROM 파일들을 장치 내 디렉토리에 복사한 뒤 Lemuroid에서 해당 디렉토리를 선택합니다. 디렉토리 안에 디렉토리가 있어도 괜찮습니다. 검색이 끝나면 게임들을 보실 수 있습니다.<br/><br/>
-        <b>&#8226;왜 제 게임이 감지되지 않는건가요?</b><br/>
-        게임 파일이 압축되어 있다면, 압축을 해제해보세요. 그래도 안 된다면 ROM들을 아래와 같은 이름의 디렉토리를 만들어서 시스템별로 따로따로 배치해보세요: $SYSTEMS.
-    ]]></string>
     <string name="lemuroid_crash_disclamer">Libretro 코어에서 예기치 못한 문제가 발생했습니다. 문제가 지속된다면 다음 조치를 취해보세요:\n
         \n\u2022 자동 저장을 비활성화하고 게임 다시 실행
         \n\u2022 안드로이드 설정에서 앱 캐시 초기화

@@ -62,8 +62,6 @@
     <string name="settings_description_enable_rumble">Омогући тутњаву на подржаним играма и контролерима</string>
     <string name="settings_title_enable_device_rumble">Тутњава уређаја</string>
     <string name="settings_description_enable_device_rumble">Када контролер није повезан уместо њега вибрирај уређај</string>
-    <string name="reset_settings_warning_message_title">Јесте ли сигурни?</string>
-    <string name="reset_settings_warning_message_description">Ово ће ресетовати Lemuroid на фабричка подешавања. Сачуване игре и стања ће бити задржани.</string>
     <string name="settings_title_save_sync">Чувања на облаку</string>
     <string name="settings_description_save_sync">Прави и синхронизуј резервне копије чувања на облаку</string>
     <string name="settings_save_sync_refresh">Ручна синхронизација</string>
@@ -154,13 +152,7 @@
     <string name="tv_game_message_missing_gamepad">Гејмпадови су неопходни за игру. Молимо Вас да их повежете.</string>
     <string name="game_edit_touch_controls_error_not_visible">Отповежите Ваш пад да бисте изменили додирне контроле</string>
     <string name="game_interactory_busy">Сачекајте за текуће операције да се заврше</string>
-    <string name="mobile_settings_help">Помоћ</string>
     <string name="mobile_settings_support">Подршка</string>
-    <string name="lemuroid_help_content"><![CDATA[<b>&#8226;Како да користим Lemuroid?</b><br/>
-        Копирајте све Ваше ROM датотеке у директоријум на Вашем уређају и изаберите га унутар Lemuroid-а. Овај директоријум може имати поддиректоријуме. Када се скенирање заврши треба да видите Ваше игре.<br/><br/>
-        <b>&#8226;Зашто моје игре нису детектоване?</b><br/>
-        Ако су ваше игре компримоване, покушајте да их декомпримујете. Ако ово не проради покушајте да ставите ROM-ове у одвојене директоријуме, по једну за сваки систем са следећим именима: $SYSTEMS.
-    ]]></string>
     <string name="lemuroid_crash_disclamer">Делује као да је Libretro језгро наишло на неочекивани проблем. Ако се ово понавља покушајте следеће:\n
         \n\u2022 Онемогућите аутоматско чување и поново покрените игру
         \n\u2022 Идите у Android подешавања и очистите кеш меморију апликације

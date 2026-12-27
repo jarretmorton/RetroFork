@@ -2600,6 +2600,23 @@ focus visuals (the mobile UI has none, it was built for touch), `BUTTON_A` mappe
 (Compose only treats Enter and `DPAD_CENTER` as a click), and `BUTTON_B` mapped to back. B1 is the
 first slice of the same work.
 
+## Family style (2026-12-27)
+
+The banner, Settings, questions and messages now follow the style guide of the owner's other apps.
+What is easy to undo by accident:
+
+- **The banner is at the top and there is no bottom bar.** The controller-face bar went because it
+  took 80dp out of what a clip-on pad leaves of the screen. The banner's sizes and the three line
+  icons are shared with the other apps.
+- **Changed wording has a new string key**, so no locale shows a translation of the old text. The
+  new strings exist in English only.
+- **`displayToast` shows an in-app message** on a screen that has an `AppMessageHost`, and a toast
+  elsewhere. In a game the host exists only while a pad is attached, so it never sits on the touch
+  controls.
+- **Cloud saves are unchanged:** OneDrive, on its own page under ROMs and saves.
+- `ScreenPicturesTest` draws the main screens to `lemuroid-app/build/pictures`, and
+  `.github/workflows/pull-request.yml` compiles, tests and lints a pull request without publishing.
+
 ## Open questions
 
 - ~~**Smoke test:** which option?~~ **Settled 2026-08-02: option 1, accept it.** The KVM

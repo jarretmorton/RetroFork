@@ -62,8 +62,6 @@
     <string name="settings_description_enable_rumble">Aktivera vibration i spel och styrenheter som stöds</string>
     <string name="settings_title_enable_device_rumble">Enhetsvibration</string>
     <string name="settings_description_enable_device_rumble">När ingen styrenhet är ansluten vibrera enheten istället</string>
-    <string name="reset_settings_warning_message_title">Är du säker?</string>
-    <string name="reset_settings_warning_message_description">Detta kommer att återställa Lemuroid till dess fabriksinställningar. Sparningar och lägen kommer att bevaras.</string>
     <string name="settings_title_save_sync">Spara till molnet</string>
     <string name="settings_description_save_sync">Säkerhetskopiera och synkronisera dina sparningar i molnet</string>
     <string name="settings_save_sync_refresh">Manuell synkronisering</string>
@@ -155,13 +153,7 @@
     <string name="game_edit_touch_controls_error_not_visible">Koppla ifrån din handkontroll för att ändra dina touchkontroller</string>
     <string name="game_interactory_busy">Vänta på att de pågående operationerna slutförs</string>
     <string name="game_interactor_notification_permission_required">Aktivera aviseringar från Hem för att fortsätta</string>
-    <string name="mobile_settings_help">Hjälp</string>
     <string name="mobile_settings_support">Support</string>
-    <string name="lemuroid_help_content"><![CDATA[        <b>&#8226;Hur använder jag Lemuroid?</b><br/>
-        Kopiera alla dina ROM-filer till en katalog på din enhet och välj den i Lemuroid. Denna katalog tillåts att ha underkataloger. Efter genomsökningen är färdig bör du se dina spel.<br/><br/>
-        <b>&#8226;Varför hittas inte mina spel?</b><br/>
-        Om dina spel är komprimerade, prova att packa upp dem. Om detta inte fungerar så prova att lägga ROM-filer i separata kataloger, en för varje system med följande namn: $SYSTEMS.
-    ]]></string>
     <string name="lemuroid_crash_disclamer">Det ser ut som om Libretro kärnan har upplevt ett oväntat problem. Om det är ihållande, vänligen prova följande:\n
         \n\u2022 Inaktivera automatisk sparning och åter köra spelet
         \n\u2022 Gå till Android-inställningar och rensa app-cachen

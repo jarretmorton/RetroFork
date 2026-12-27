@@ -62,8 +62,6 @@
     <string name="settings_description_enable_rumble">Schakel trilling in voor ondersteunde games en controllers</string>
     <string name="settings_title_enable_device_rumble">Trilling van apparaat</string>
     <string name="settings_description_enable_device_rumble">Gebruik apparaattrilling indien er geen controller is aangesloten</string>
-    <string name="reset_settings_warning_message_title">Weet u het zeker?</string>
-    <string name="reset_settings_warning_message_description">Dit zal Lemuroid terugzetten naar de fabrieksinstellingen. Saves en states zullen behouden blijven.</string>
     <string name="settings_title_save_sync">Cloud-saves</string>
     <string name="settings_description_save_sync">Maak een back-up en synchroniseer uw saves in de cloud</string>
     <string name="settings_save_sync_refresh">Handmatig synchroniseren</string>
@@ -156,13 +154,7 @@
     <string name="game_interactory_busy">Wacht tot de lopende opdrachten zijn voltooid</string>
     <string name="game_interactor_notification_permission_required">Schakel meldingen van Start in om door te gaan</string>
     <string name="game_process_another_game_running">Sluit het huidige spel voor je een andere begint</string>
-    <string name="mobile_settings_help">Help</string>
     <string name="mobile_settings_support">Ondersteuning</string>
-    <string name="lemuroid_help_content"><![CDATA[        <b>&#8226;Hoe gebruik ik Lemuroid?</b><br/>
-        Kopieer al je ROM-bestanden in een map op je apparaat en selecteer ze in Lemuroid. Deze map kan submappen hebben. Nadat de scan voltooid is zou je je spellen moeten zien.<br/><br/>
-        <b>&#8226;Waarom zijn mijn spellen niet gedetecteerd?</b><br/>
-        Als je spellen zijn gecomprimeerd, probeer ze te decomprimeren. Als dit niet werkt, probeer dan ROMs in aparte mappen te plaatsen, één voor elk systeem met de volgende namen: $SYSTEMS.
-    ]]></string>
     <string name="lemuroid_crash_disclamer">Er is iets misgegaan. Probeer het volgende:\n
         \n\u2022 Schakel automatisch opslaan uit en herstart het spel
         \n\u2022 Ga naar Android instellingen en wis de app cache

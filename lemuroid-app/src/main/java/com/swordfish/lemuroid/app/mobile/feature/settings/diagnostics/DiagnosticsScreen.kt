@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -32,8 +31,11 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.findActivity
 import com.swordfish.lemuroid.app.shared.startup.RetroForkDiagnostics
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGroup
+import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsPage
+import com.swordfish.lemuroid.common.displayToast
 import com.swordfish.lemuroid.lib.diagnostics.DiagnosticsClipText
 import com.swordfish.lemuroid.lib.diagnostics.StorageDiagnostics
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
@@ -47,7 +49,10 @@ import java.io.File
  * anything gets diagnosed — so Copy and Share matter more than the on-screen text.
  */
 @Composable
-fun DiagnosticsScreen(modifier: Modifier = Modifier) {
+fun DiagnosticsScreen(
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit,
+) {
     val context = LocalContext.current
     var logTail by remember { mutableStateOf("Loading…") }
     var storageReport by remember { mutableStateOf("Loading…") }
@@ -71,12 +76,12 @@ fun DiagnosticsScreen(modifier: Modifier = Modifier) {
         }
     }
 
-    Column(
-        modifier = modifier.verticalScroll(rememberScrollState()),
+    LemuroidSettingsPage(
+        modifier = modifier,
+        title = stringResource(id = R.string.settings_title_diagnostics),
+        onBack = onBack,
     ) {
-        LemuroidCardSettingsGroup(
-            title = { Text(text = stringResource(id = R.string.settings_title_diagnostics)) },
-        ) {
+        LemuroidCardSettingsGroup {
             Column(
                 modifier = Modifier.padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -177,7 +182,7 @@ private fun copyLog(
                 )
         }
 
-    Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+    context.findActivity()?.displayToast(message, Toast.LENGTH_LONG)
 }
 
 /**

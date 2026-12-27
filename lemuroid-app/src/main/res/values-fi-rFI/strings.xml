@@ -62,8 +62,6 @@
     <string name="settings_description_enable_rumble">Ota rumble käyttöön tuetuissa peleissä ja ohjaimissa</string>
     <string name="settings_title_enable_device_rumble">Laitteen rumble</string>
     <string name="settings_description_enable_device_rumble">Kun ohjainta ei ole kytketty, värise laite sen sijaan</string>
-    <string name="reset_settings_warning_message_title">Oletko varma?</string>
-    <string name="reset_settings_warning_message_description">Tämä palauttaa Lemuroidin tehdasasetuksiinsa. Tallennukset ja valtiot säilyvät.</string>
     <string name="settings_title_save_sync">Pilvi tallentaa</string>
     <string name="settings_description_save_sync">Varmuuskopioi ja synkronoi tallenteet pilvessä</string>
     <string name="settings_save_sync_refresh">Manuaalinen Synkronointi</string>
@@ -153,7 +151,6 @@
     <string name="tv_game_message_missing_gamepad">Pelitassut vaaditaan pelaamaan. Ole hyvä ja yhdistä yksi.</string>
     <string name="game_edit_touch_controls_error_not_visible">Katkaise laitteesi yhteys muokataksesi kosketustoimintojasi</string>
     <string name="game_interactory_busy">Odota, että vireillä olevat toimet saatetaan päätökseen</string>
-    <string name="mobile_settings_help">Ohje</string>
     <string name="mobile_settings_support">Tuki</string>
     <string name="lemuroid_crash_disclamer">Näyttää siltä, että Libretro ydin on kokenut odottamattoman ongelman. Jos se on pysyvä, kokeile seuraavasti:\n
         \n\u2022 Poista automaattinen tallennus ja käynnistä peli

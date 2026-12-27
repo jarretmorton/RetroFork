@@ -3,6 +3,14 @@ package com.swordfish.lemuroid.app.mobile.feature.settings.general
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SegmentedButton
+import androidx.compose.material3.SegmentedButtonDefaults
+import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -10,6 +18,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.documentfile.provider.DocumentFile
 import androidx.navigation.NavController
 import com.alorma.compose.settings.storage.memory.rememberMemoryBooleanSettingState
@@ -55,31 +64,55 @@ fun SettingsScreen(
             .collectAsState(false)
             .value
 
-    LemuroidSettingsPage(modifier = modifier) {
+    SettingsContent(
+        modifier = modifier,
+        state = state,
+        scanInProgress = scanInProgress,
+        indexingInProgress = indexingInProgress,
+        onChangeFolder = { viewModel.changeLocalStorageFolder() },
+        navController = navController,
+    )
+}
+
+@Composable
+internal fun SettingsContent(
+    modifier: Modifier = Modifier,
+    state: SettingsViewModel.State,
+    scanInProgress: Boolean,
+    indexingInProgress: Boolean,
+    onChangeFolder: () -> Unit,
+    navController: NavController,
+) {
+    LemuroidSettingsPage(
+        modifier = modifier,
+        title = stringResource(id = R.string.title_settings),
+    ) {
+        AppearanceSettings()
         RomsSettings(
             state = state,
-            onChangeFolder = { viewModel.changeLocalStorageFolder() },
+            onChangeFolder = onChangeFolder,
             indexingInProgress = indexingInProgress,
             scanInProgress = scanInProgress,
             isSaveSyncSupported = state.isSaveSyncSupported,
             navController = navController,
         )
-        VisualSettings()
+        PictureSettings()
         InputSettings(navController = navController)
-        MiscSettings(
+        SystemSettings(
             indexingInProgress = indexingInProgress,
             navController = navController,
         )
+        AboutSettings()
     }
 }
 
 @Composable
-private fun MiscSettings(
+private fun SystemSettings(
     indexingInProgress: Boolean,
     navController: NavController,
 ) {
     LemuroidCardSettingsGroup(
-        title = { Text(text = stringResource(id = R.string.settings_category_misc)) },
+        title = { Text(text = stringResource(id = R.string.settings_category_system)) },
     ) {
         LemuroidSettingsMenuLink(
             title = { Text(text = stringResource(id = R.string.settings_title_display_bios_info)) },
@@ -151,14 +184,14 @@ private fun InputSettings(navController: NavController) {
     }
 }
 
-/** Everything that changes how the app or the picture looks. Autosave lives with the saves. */
+/** Everything that changes how a game looks. Autosave lives with the saves. */
 @Composable
-private fun VisualSettings() {
+private fun PictureSettings() {
     val hdMode = booleanPreferenceState(R.string.pref_key_hd_mode, false)
     val immersiveMode = booleanPreferenceState(R.string.pref_key_enable_immersive_mode, false)
 
     LemuroidCardSettingsGroup(
-        title = { Text(text = stringResource(id = R.string.settings_category_visual)) },
+        title = { Text(text = stringResource(id = R.string.settings_category_picture)) },
     ) {
         LemuroidSettingsSwitch(
             state = immersiveMode,
@@ -193,6 +226,15 @@ private fun VisualSettings() {
             title = { Text(text = stringResource(id = R.string.display_filter)) },
             items = stringListResource(R.array.pref_key_shader_filter_display_names),
         )
+    }
+}
+
+/** How the app itself looks. First on the page, as it is in every app of the family. */
+@Composable
+private fun AppearanceSettings() {
+    LemuroidCardSettingsGroup(
+        title = { Text(text = stringResource(id = R.string.settings_category_appearance)) },
+    ) {
         ThemeSetting()
         DynamicColourSetting()
         LauncherIconSetting()
@@ -200,22 +242,41 @@ private fun VisualSettings() {
 }
 
 /**
- * Light, dark, or follow the phone.
+ * Light, dark, or follow the phone, in the order every app of the family has them.
  *
  * Separate from the app icon on purpose. They are a matched pair by design, not by rule, and
  * someone may well want a light icon over a dark app.
  */
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ThemeSetting() {
     val mode = rememberThemeMode()
-    val state = rememberMemoryIntSettingState(ThemeMode.entries.indexOf(mode.value))
+    val options =
+        listOf(
+            ThemeMode.LIGHT to R.string.theme_light,
+            ThemeMode.DARK to R.string.theme_dark,
+            ThemeMode.SYSTEM to R.string.theme_system,
+        )
 
-    LemuroidSettingsList(
-        state = state,
-        title = { Text(text = stringResource(id = R.string.settings_title_theme)) },
-        items = stringListResource(R.array.theme_mode_display_names),
-        onItemSelected = { index, _ -> mode.value = ThemeMode.entries[index] },
-    )
+    Column(modifier = Modifier.padding(start = 16.dp, top = 16.dp, end = 16.dp, bottom = 8.dp)) {
+        SingleChoiceSegmentedButtonRow(modifier = Modifier.fillMaxWidth()) {
+            options.forEachIndexed { index, (option, name) ->
+                SegmentedButton(
+                    selected = mode.value == option,
+                    onClick = { mode.value = option },
+                    shape = SegmentedButtonDefaults.itemShape(index, options.size),
+                ) {
+                    Text(text = stringResource(id = name), maxLines = 1)
+                }
+            }
+        }
+        Text(
+            text = stringResource(id = R.string.settings_description_theme),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(top = 8.dp),
+        )
+    }
 }
 
 /**

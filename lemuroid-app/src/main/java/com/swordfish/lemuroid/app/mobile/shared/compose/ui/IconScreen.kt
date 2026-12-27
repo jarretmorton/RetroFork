@@ -50,6 +50,10 @@ object IconScreen {
             if (isDark()) listOf(DARK_TOP, DARK_BOTTOM) else listOf(LIGHT_TOP, LIGHT_BOTTOM),
         )
 
+    /** What the gradient ends on, for the strip under the page that the system bar floats over. */
+    @Composable
+    fun bottomColour(): Color = if (isDark()) DARK_BOTTOM else LIGHT_BOTTOM
+
     @Composable
     fun markColour(): Color = if (isDark()) DARK_MARK else LIGHT_MARK
 

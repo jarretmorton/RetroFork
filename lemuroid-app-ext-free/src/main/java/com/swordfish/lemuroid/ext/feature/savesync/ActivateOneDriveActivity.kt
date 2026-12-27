@@ -4,8 +4,8 @@ import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.widget.Toast
 import androidx.browser.customtabs.CustomTabsIntent
+import com.swordfish.lemuroid.common.AppMessages
 import com.swordfish.lemuroid.ext.R
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -57,7 +57,7 @@ class ActivateOneDriveActivity : Activity() {
         if (!auth.isConfigured()) {
             // No client id was baked in, so sign-in cannot work. Say so rather than opening a
             // browser that would fail with an opaque Microsoft error.
-            Toast.makeText(this, R.string.onedrive_not_available, Toast.LENGTH_LONG).show()
+            AppMessages.showOnReturn(this, getString(R.string.onedrive_not_available))
             finish()
             return
         }
@@ -116,7 +116,7 @@ class ActivateOneDriveActivity : Activity() {
             runCatching { startActivity(Intent(Intent.ACTION_VIEW, request)) }
                 .onFailure { error ->
                     Timber.e(error, "No browser available for OneDrive sign-in")
-                    Toast.makeText(this, R.string.onedrive_no_browser, Toast.LENGTH_LONG).show()
+                    AppMessages.showOnReturn(this, getString(R.string.onedrive_no_browser))
                     finish()
                 }
         }
@@ -147,13 +147,13 @@ class ActivateOneDriveActivity : Activity() {
     }
 
     private fun toastAndFinish(messageId: Int) {
-        Toast.makeText(applicationContext, messageId, Toast.LENGTH_LONG).show()
+        AppMessages.showOnReturn(this, getString(messageId))
         finish()
     }
 
     private fun signOutAndFinish() {
         auth.signOut()
-        Toast.makeText(this, R.string.onedrive_signed_out, Toast.LENGTH_LONG).show()
+        AppMessages.showOnReturn(this, getString(R.string.onedrive_signed_out))
         finish()
     }
 }

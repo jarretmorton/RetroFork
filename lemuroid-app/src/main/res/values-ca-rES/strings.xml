@@ -42,7 +42,6 @@
     <string name="settings_description_advanced_settings">Mostra la configuració avançada</string>
     <string name="settings_title_enable_rumble">Vibració</string>
     <string name="settings_title_enable_device_rumble">Vibració del dispositiu</string>
-    <string name="reset_settings_warning_message_title">Estàs segur?</string>
     <string name="settings_title_save_sync">Desats al núvol</string>
     <string name="settings_save_sync_refresh">Sincronització manual</string>
     <string name="settings_save_sync_enable_auto">Sincronització Automàtica</string>
@@ -83,6 +82,5 @@
     <string name="tv_home_section_systems">Sistemes</string>
     <string name="tv_home_section_settings">Configuració</string>
     <string name="tv_search_results">Jocs</string>
-    <string name="mobile_settings_help">Ajuda</string>
     <string name="mobile_settings_support">Assistència</string>
 </resources>

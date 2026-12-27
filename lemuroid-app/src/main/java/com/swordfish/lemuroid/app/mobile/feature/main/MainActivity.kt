@@ -30,7 +30,6 @@ import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
@@ -49,7 +48,6 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.fredporciuncula.flow.preferences.FlowSharedPreferences
-import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.home.HomeScreen
 import com.swordfish.lemuroid.app.mobile.feature.home.HomeViewModel
 import com.swordfish.lemuroid.app.mobile.feature.search.SearchScreen
@@ -67,9 +65,9 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.rumbleandtilt.RumbleAn
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppMessageHost
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppTheme
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.IconScreen
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.clipOnPadPadding
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInset
 import com.swordfish.lemuroid.app.shared.GameInteractor
 import com.swordfish.lemuroid.app.shared.game.BaseGameActivity
@@ -83,7 +81,6 @@ import com.swordfish.lemuroid.ext.feature.review.ReviewManager
 import com.swordfish.lemuroid.lib.android.RetrogradeComponentActivity
 import com.swordfish.lemuroid.lib.bios.BiosManager
 import com.swordfish.lemuroid.lib.injection.PerActivity
-import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
@@ -91,7 +88,6 @@ import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import com.swordfish.lemuroid.lib.storage.EmulationTreeMigration
 import dagger.Provides
-import de.charlex.compose.material3.HtmlText
 import kotlinx.coroutines.DelicateCoroutinesApi
 import kotlinx.coroutines.GlobalScope
 import kotlinx.coroutines.delay
@@ -124,13 +120,9 @@ private const val SPLASH_FADE_START_MILLIS = 430L
  * first so that place is where the library's own fork will be. Pivoting on the icon's centre
  * instead sent the screen climbing off the top of the display; pivoting here but not shifting left
  * the fork about a hundred pixels high, because the splash centres the icon on the display while
- * the library centres its fork between the two bars.
+ * the library centres its fork under the banner.
  */
 private const val ICON_FORK_CENTRE_Y = 43f / 108f
-
-/** Material's own heights, which is what the library's bars are. */
-private const val TOP_BAR_DP = 64f
-private const val NAV_BAR_DP = 80f
 
 /** What the fork spans across the icon, same grid: 15.9 units of 108. */
 private const val ICON_FORK_WIDTH_FRACTION = 15.9f / 108f
@@ -298,8 +290,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
     }
 
     /**
-     * Where the library's own fork will be: the middle of what is left of the display once the two
-     * bars have taken their share.
+     * Where the library's own fork will be: the middle of what is left of the display under the
+     * banner and above the system's own bar.
      *
      * Ignores the clip-on pad inset, which lifts the whole scaffold and so the fork with it. Adding
      * that would mean reading a preference and probing the input devices from here to shave a
@@ -314,8 +306,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             )
         val density = resources.displayMetrics.density
 
-        val top = bars.top + TOP_BAR_DP * density
-        val bottom = metrics.bounds.height() - bars.bottom - NAV_BAR_DP * density
+        val top = bars.top + BANNER_HEIGHT_DP * density
+        val bottom = metrics.bounds.height() - bars.bottom
         return (top + bottom) / 2f
     }
 
@@ -436,11 +428,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     ?.let { MainRoute.findByRoute(it) }
                     ?: MainRoute.HOME
 
-            val infoDialogDisplayed =
-                remember {
-                    mutableStateOf(false)
-                }
-
             LaunchedEffect(currentRoute) {
                 mainViewModel.changeRoute(currentRoute)
             }
@@ -462,10 +449,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 gameInteractor.onFavoriteToggle(game, isFavorite)
             }
 
-            val onHelpPressed = {
-                infoDialogDisplayed.value = true
-            }
-
             val mainUIState =
                 mainViewModel.state
                     .collectAsState(MainViewModel.UiState())
@@ -473,7 +456,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
             // A clip-on pad covers the bottom of the screen, so the library needs to end above
             // it — not just gameplay. Reserved as scaffold padding rather than by moving anything,
-            // so every screen inherits it and the bottom navigation bar stays reachable.
+            // so every screen inherits it.
             val clipOnPadInset by rememberClipOnPadInset()
 
             // ComposeColor, not Color: this file already imports `android.graphics.Color` for the
@@ -510,12 +493,11 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     MainTopBar(
                         currentRoute = currentRoute,
                         navController = navController,
-                        onHelpPressed = onHelpPressed,
                         mainUIState = mainUIState,
-                        onUpdateQueryString = { mainViewModel.changeQueryString(it) },
                     )
                 },
-                bottomBar = { MainNavigationBar(currentRoute, navController) },
+                snackbarHost = { AppMessageHost() },
+                containerColor = IconScreen.bottomColour(),
             ) { padding ->
                 NavHost(
                     modifier = Modifier.fillMaxSize(),
@@ -548,7 +530,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                             onGameClick = onGameClick,
                             onGameLongClick = onGameLongClick,
                             onGameFavoriteToggle = onGameFavoriteToggle,
-                            onResetSearchQuery = { mainViewModel.changeQueryString("") },
+                            onSearchQueryChange = { mainViewModel.changeQueryString(it) },
                         )
                     }
                     composable(MainRoute.SETTINGS) {
@@ -572,10 +554,16 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                         )
                     }
                     composable(MainRoute.SETTINGS_DIAGNOSTICS) {
-                        DiagnosticsScreen(modifier = Modifier.padding(padding))
+                        DiagnosticsScreen(
+                            modifier = Modifier.padding(padding),
+                            onBack = { navController.popBackStack() },
+                        )
                     }
                     composable(MainRoute.SETTINGS_RUMBLE_AND_TILT) {
-                        RumbleAndTiltScreen(modifier = Modifier.padding(padding))
+                        RumbleAndTiltScreen(
+                            modifier = Modifier.padding(padding),
+                            onBack = { navController.popBackStack() },
+                        )
                     }
                     composable(MainRoute.SETTINGS_ADVANCED) {
                         AdvancedSettingsScreen(
@@ -594,6 +582,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     composable(MainRoute.SETTINGS_BIOS) {
                         BiosScreen(
                             modifier = Modifier.padding(padding),
+                            onBack = { navController.popBackStack() },
                             viewModel =
                                 viewModel(
                                     factory = BiosSettingsViewModel.Factory(biosManager),
@@ -603,6 +592,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     composable(MainRoute.SETTINGS_INPUT_DEVICES) {
                         InputDevicesSettingsScreen(
                             modifier = Modifier.padding(padding),
+                            onBack = { navController.popBackStack() },
                             viewModel =
                                 viewModel(
                                     factory =
@@ -616,6 +606,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     composable(MainRoute.SETTINGS_SAVE_SYNC) {
                         SaveSyncSettingsScreen(
                             modifier = Modifier.padding(padding),
+                            onBack = { navController.popBackStack() },
                             viewModel =
                                 viewModel(
                                     factory =
@@ -639,25 +630,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                 },
                 onCreateShortcut = { gameInteractor.onCreateShortcut(it) },
             )
-
-            if (infoDialogDisplayed.value) {
-                val message =
-                    remember {
-                        val systemFolders =
-                            SystemID.values()
-                                .joinToString(", ") { "<i>${it.dbname}</i>" }
-
-                        getString(R.string.lemuroid_help_content)
-                            .replace("\$SYSTEMS", systemFolders)
-                    }
-
-                AlertDialog(
-                    modifier = Modifier.clipOnPadPadding(),
-                    text = { HtmlText(text = message) },
-                    onDismissRequest = { infoDialogDisplayed.value = false },
-                    confirmButton = { },
-                )
-            }
         }
     }
 

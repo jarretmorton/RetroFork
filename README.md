@@ -165,7 +165,7 @@ button below, a git-fork glyph moulded faintly into the screen — in light and 
 switchable at runtime via `activity-alias`.
 
 The app then takes the icon's design language literally: the library's background is the icon's own
-screen gradient, the navigation bar is a D-pad and a gear laid out as a controller's face, the fork
+screen gradient, a page's bottom edge continues it under the system's own bar, the fork
 mark sits behind the library at the same relative size it occupies on the icon, and the splash icon
 grows until its fork matches the library's and dissolves into it. Missing cover art draws the same
 amber screen rather than the randomly-coloured placeholder it replaced.

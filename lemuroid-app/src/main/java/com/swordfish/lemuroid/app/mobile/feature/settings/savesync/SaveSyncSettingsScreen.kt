@@ -24,6 +24,7 @@ import com.swordfish.lemuroid.app.utils.android.settings.stringsSetPreferenceSta
 fun SaveSyncSettingsScreen(
     modifier: Modifier = Modifier,
     viewModel: SaveSyncSettingsViewModel,
+    onBack: () -> Unit,
 ) {
     val context = LocalContext.current
 
@@ -48,7 +49,11 @@ fun SaveSyncSettingsScreen(
             .collectAsState(false)
             .value
 
-    LemuroidSettingsPage(modifier = modifier.fillMaxSize()) {
+    LemuroidSettingsPage(
+        modifier = modifier.fillMaxSize(),
+        title = stringResource(id = R.string.settings_title_save_sync),
+        onBack = onBack,
+    ) {
         LemuroidCardSettingsGroup {
             LemuroidSettingsMenuLink(
                 title = {
