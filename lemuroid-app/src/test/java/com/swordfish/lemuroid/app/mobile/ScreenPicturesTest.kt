@@ -8,6 +8,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
@@ -57,6 +58,14 @@ class ScreenPicturesTest {
     @Test
     @Config(qualifiers = "+h2100dp")
     fun settingsWhole() = picture("settings-whole") { Settings() }
+
+    /** The phone this app is made for: the tagline shrinks and stays. */
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun phone384() {
+        picture("phone-384") { Settings() }
+        rule.onNodeWithText("Retro games with over screen control").assertIsDisplayed()
+    }
 
     /** Too narrow for the tagline, so the name moves to the middle of the icon. */
     @Test
