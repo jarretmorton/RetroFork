@@ -52,7 +52,6 @@ internal fun AboutSettings(initiallyOpen: Boolean = false) {
                     imageVector =
                         if (open) Icons.Default.KeyboardArrowUp else Icons.Default.KeyboardArrowDown,
                     contentDescription = null,
-                    modifier = Modifier.padding(16.dp),
                 )
             },
             onClick = { open = !open },

@@ -2,28 +2,32 @@ package com.swordfish.lemuroid.app.mobile
 
 import android.app.Application
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.SnackbarHost
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.rememberNavController
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
+import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.main.Banner
 import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
 import com.swordfish.lemuroid.app.mobile.feature.search.SearchField
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.AboutSettings
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsContent
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsViewModel
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppMessageHost
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppTheme
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ConfirmResetDialog
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.findActivity
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsPage
+import com.swordfish.lemuroid.common.displayToast
+import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -31,6 +35,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
+import org.robolectric.shadows.ShadowToast
 
 /** Draws the main screens to `build/pictures`, to be looked at. Fails only if one cannot be drawn. */
 @OptIn(ExperimentalRoborazziApi::class)
@@ -80,16 +85,30 @@ class ScreenPicturesTest {
     @Test
     fun resetQuestion() =
         picture("reset-question") {
-            ConfirmResetDialog("Reset RetroFork?", listOf("What goes.", "What stays."), {}, {})
+            ConfirmResetDialog(
+                title = stringResource(R.string.factory_reset_question),
+                paragraphs =
+                    listOf(
+                        stringResource(R.string.factory_reset_clears),
+                        stringResource(R.string.factory_reset_keeps),
+                    ),
+                onConfirm = {},
+                onDismiss = {},
+            )
         }
 
+    /** A screen with a message host shows the message itself, and no toast is made. */
     @Test
-    fun message() =
+    fun message() {
         picture("message") {
-            val state = remember { SnackbarHostState() }
-            LaunchedEffect(Unit) { state.showSnackbar("Please close the current game before starting another") }
-            SnackbarHost(state, Modifier.height(80.dp))
+            val activity = LocalContext.current.findActivity()
+            AppMessageHost()
+            LaunchedEffect(Unit) { activity?.displayToast("Please close the current game first") }
         }
+
+        rule.onNodeWithText("Please close the current game first").assertExists()
+        assertNull(ShadowToast.getLatestToast())
+    }
 
     @Composable
     private fun Settings() {

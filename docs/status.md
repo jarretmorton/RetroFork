@@ -2614,6 +2614,9 @@ What is easy to undo by accident:
   elsewhere. In a game the host exists only while a pad is attached, so it never sits on the touch
   controls.
 - **Cloud saves are unchanged:** OneDrive, on its own page under ROMs and saves.
+- **A cloud session can build and draw the screens** when its network allows `dl.google.com` and
+  `jitpack.io`: install platform 35, then `./gradlew :lemuroid-app:testFreeDynamicDebugUnitTest`.
+  Maven Central may answer 429; Google's mirror of it works.
 - `ScreenPicturesTest` draws the main screens to `lemuroid-app/build/pictures`, and
   `.github/workflows/pull-request.yml` compiles, tests and lints a pull request without publishing.
 
