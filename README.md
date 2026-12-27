@@ -10,8 +10,8 @@ and the missing 10% was specific enough that no store listing was going to cover
 OneDrive without Google Play services, emulator files somewhere I could actually see them, complete
 remapping of a clip-on gamepad, and a picture that gets out of the way of a gamepad that sits on the screen.
 
-It is a personal build. It is not affiliated with the Lemuroid project, not distributed, and not on
-any store.
+It is a personal build. It is not affiliated with the Lemuroid project and not on any store. The
+latest build is an APK on the [releases page](../../releases/tag/latest).
 
 ---
 
@@ -257,4 +257,4 @@ work, not mine. What is here is a personal set of modifications for my personal 
 accepts translation contributions at
 [crowdin.com/project/lemuroid](https://crowdin.com/project/lemuroid).
 
-Not affiliated with the Lemuroid project. Not distributed. Not on any store.
+Not affiliated with the Lemuroid project. Not on any store.
