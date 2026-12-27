@@ -19,7 +19,7 @@ starting, and update `docs/status.md` before you finish.
 The owner's apps share a style guide. Here it means:
 
 - **Banner:** 58dp, a 36dp icon, "RetroFork" 24, version 11, tagline 12 ("Retro games with over
-  screen control", exactly those words). Library, Search and Settings on the right, settings last,
+  screen control", exactly those words; it shrinks to 10 to fit a narrow phone, then hides). Library, Search and Settings on the right, settings last,
   44dp with 20dp icons. It looks the same on every page, and there is no bottom bar.
 - **Icons** in the banner are the shared line icons in `RetroForkIcons.kt`: 24 grid, 1.75 stroke.
 - **Settings:** Appearance first, About folded and last. Page titles 24, section headings 20. A page

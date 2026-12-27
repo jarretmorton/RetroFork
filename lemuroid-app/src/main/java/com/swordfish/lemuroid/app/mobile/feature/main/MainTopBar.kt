@@ -3,8 +3,8 @@ package com.swordfish.lemuroid.app.mobile.feature.main
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -41,6 +41,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -58,6 +59,9 @@ const val BANNER_HEIGHT_DP = 58
 private val ICON_SIZE = 36.dp
 private val BUTTON_SIZE = 44.dp
 private val GLYPH_SIZE = 20.dp
+
+/** The common 12, and what it may shrink to where the buttons leave too little room. */
+private val TAGLINE_SIZES = listOf(12.dp, 11.5.dp, 11.dp, 10.5.dp, 10.dp)
 
 /** How tall a capital is, as a share of the text size. Roboto's, and close in most typefaces. */
 private const val CAP_HEIGHT = 0.711f
@@ -117,12 +121,11 @@ internal fun Banner(
                     .fillMaxWidth()
                     .height(BANNER_HEIGHT_DP.dp)
                     .padding(start = 16.dp, end = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             BannerIcon(currentRoute)
-            Spacer(modifier = Modifier.width(6.dp))
-            BannerWords(modifier = Modifier.weight(1f))
+            Spacer(modifier = Modifier.width(10.dp))
+            BannerWords(modifier = Modifier.weight(1f).padding(end = 2.dp))
             MainNavigationRoutes.entries.forEach { page ->
                 BannerButton(
                     page = page,
@@ -171,22 +174,52 @@ private fun BannerIcon(currentRoute: MainRoute) {
  * Name, version and tagline, lined up with the icon: the name's capitals start level with its top
  * and the tagline ends just above its bottom.
  *
- * What does not fit is left out rather than cut short, the tagline first and then the version, and
- * without a tagline the name sits in the middle of the icon. The words are sized in dp, so they do
- * not grow with the phone's text size: they have to fit the icon beside them.
+ * The tagline shrinks a little to fit, as it must on a 384dp phone. What still does not fit is left
+ * out rather than cut short, the tagline first and then the version, and without a tagline the name
+ * sits in the middle of the icon. The words are sized in dp, so they do not grow with the
+ * phone's text size: they have to fit the icon beside them.
  */
 @Composable
 private fun BannerWords(modifier: Modifier = Modifier) {
+    BoxWithConstraints(modifier = modifier) {
+        val tagline = stringResource(R.string.app_tagline)
+        BannerWords(tagline, taglineSize(tagline, maxWidth))
+    }
+}
+
+/** The largest size [tagline] fits [width] at, or the smallest allowed if none does. */
+@Composable
+private fun taglineSize(
+    tagline: String,
+    width: Dp,
+): Dp {
+    val measurer = rememberTextMeasurer()
+    val density = LocalDensity.current
+
+    return remember(tagline, width, density) {
+        TAGLINE_SIZES.firstOrNull { size ->
+            with(density) {
+                val style = TextStyle(fontSize = size.toSp())
+                measurer.measure(tagline, style, softWrap = false, maxLines = 1).size.width <= width.roundToPx()
+            }
+        } ?: TAGLINE_SIZES.last()
+    }
+}
+
+@Composable
+private fun BannerWords(
+    taglineText: String,
+    taglineSize: Dp,
+) {
     val quiet = MaterialTheme.colorScheme.onSurfaceVariant
 
     Layout(
-        modifier = modifier,
         content = {
             BannerWord(stringResource(R.string.lemuroid_name), 24.dp, FontWeight.Bold)
             // Both builds are the same app on the same phone, so the suffix is only in About.
             val version = BuildConfig.VERSION_NAME.removeSuffix("-debug")
             BannerWord(stringResource(R.string.settings_version, version), 11.dp, color = quiet)
-            BannerWord(stringResource(R.string.app_tagline), 12.dp, color = quiet)
+            BannerWord(taglineText, taglineSize, color = quiet)
         },
     ) { measurables, constraints ->
         val (name, version, tagline) = measurables.map { it.measure(Constraints()) }
