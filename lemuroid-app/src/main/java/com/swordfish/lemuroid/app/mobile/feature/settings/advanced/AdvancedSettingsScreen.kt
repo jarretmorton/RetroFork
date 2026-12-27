@@ -1,11 +1,8 @@
 package com.swordfish.lemuroid.app.mobile.feature.settings.advanced
 
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -15,7 +12,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavHostController
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
-import com.swordfish.lemuroid.app.mobile.shared.compose.ui.clipOnPadPadding
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ConfirmResetDialog
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidCardSettingsGroup
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsList
 import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsMenuLink
@@ -37,6 +34,8 @@ fun AdvancedSettingsScreen(
 
     LemuroidSettingsPage(
         modifier = modifier.fillMaxSize(),
+        title = stringResource(id = R.string.settings_title_advanced_settings),
+        onBack = { navController.popBackStack() },
     ) {
         if (uiState?.cache == null) {
             return@LemuroidSettingsPage
@@ -85,38 +84,18 @@ private fun GeneralSettings(
     }
 
     if (factoryResetDialogState.value) {
-        FactoryResetDialog(factoryResetDialogState, viewModel, navController)
+        ConfirmResetDialog(
+            title = stringResource(id = R.string.factory_reset_question),
+            paragraphs =
+                listOf(
+                    stringResource(id = R.string.factory_reset_clears),
+                    stringResource(id = R.string.factory_reset_keeps),
+                ),
+            onConfirm = {
+                viewModel.resetAllSettings()
+                navController.popBackStack(MainRoute.SETTINGS.route, false)
+            },
+            onDismiss = { factoryResetDialogState.value = false },
+        )
     }
-}
-
-@Composable
-private fun FactoryResetDialog(
-    factoryResetDialogState: MutableState<Boolean>,
-    viewModel: AdvancedSettingsViewModel,
-    navController: NavController,
-) {
-    val onDismiss = {
-        factoryResetDialogState.value = false
-    }
-    AlertDialog(
-        modifier = Modifier.clipOnPadPadding(),
-        title = { Text(stringResource(id = R.string.reset_settings_warning_message_title)) },
-        text = { Text(stringResource(id = R.string.reset_settings_warning_message_description)) },
-        onDismissRequest = onDismiss,
-        confirmButton = {
-            TextButton(
-                onClick = {
-                    viewModel.resetAllSettings()
-                    navController.popBackStack(MainRoute.SETTINGS.route, false)
-                },
-            ) {
-                Text(text = stringResource(id = R.string.ok))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) {
-                Text(text = stringResource(id = R.string.cancel))
-            }
-        },
-    )
 }

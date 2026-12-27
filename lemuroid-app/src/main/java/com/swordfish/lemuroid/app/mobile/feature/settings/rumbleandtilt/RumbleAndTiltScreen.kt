@@ -21,8 +21,15 @@ import com.swordfish.lemuroid.app.utils.android.settings.intPreferenceState
  * the tilt slider in particular wants a full width to drag along rather than an alert's inset one.
  */
 @Composable
-fun RumbleAndTiltScreen(modifier: Modifier = Modifier) {
-    LemuroidSettingsPage(modifier = modifier.fillMaxSize()) {
+fun RumbleAndTiltScreen(
+    modifier: Modifier = Modifier,
+    onBack: () -> Unit,
+) {
+    LemuroidSettingsPage(
+        modifier = modifier.fillMaxSize(),
+        title = stringResource(id = R.string.settings_title_rumble_and_tilt),
+        onBack = onBack,
+    ) {
         LemuroidCardSettingsGroup {
             val rumbleEnabled = booleanPreferenceState(R.string.pref_key_enable_rumble, false)
 

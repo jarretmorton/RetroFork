@@ -50,6 +50,8 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.compose.ui.window.Dialog
 import androidx.constraintlayout.compose.ConstraintLayout
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppMessageHost
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.clipOnPadPadding
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInset
 import com.swordfish.lemuroid.app.shared.game.BaseGameScreenViewModel
 import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelTouchControls.Companion.MENU_LOADING_ANIMATION_MILLIS
@@ -260,6 +262,12 @@ fun MobileGameScreen(viewModel: BaseGameScreenViewModel) {
             ) {
                 CircularProgressIndicator()
             }
+        }
+
+        // Only with a pad on. Without one a toast is in plain sight, and a message drawn here
+        // would sit on the touch controls and swallow their presses until it left.
+        if (rememberClipOnPadInset().value > 0.dp) {
+            AppMessageHost(modifier = Modifier.align(Alignment.BottomCenter).clipOnPadPadding())
         }
     }
 }

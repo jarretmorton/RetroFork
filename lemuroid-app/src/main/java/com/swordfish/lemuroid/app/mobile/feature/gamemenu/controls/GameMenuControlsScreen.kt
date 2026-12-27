@@ -28,6 +28,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ConfirmResetDialog
 import com.swordfish.lemuroid.app.shared.input.InputKey
 import com.swordfish.lemuroid.app.shared.input.RetroKey
 import com.swordfish.lemuroid.app.shared.input.remap.GlobalRemap
@@ -68,6 +69,7 @@ fun GameMenuControlsScreen(
     }
     var awaiting by remember { mutableStateOf<RemapTarget?>(null) }
     var showCopyPicker by remember { mutableStateOf(false) }
+    var askBeforeReset by remember { mutableStateOf(false) }
 
     // Whichever pad is attached. Bindings are keyed by descriptor, which survives reconnects
     // where the numeric device id does not.
@@ -145,6 +147,18 @@ fun GameMenuControlsScreen(
                     config = store.load(systemId, gameFileName) ?: GameRemapConfig()
                 }
             },
+        )
+    }
+
+    if (askBeforeReset) {
+        ConfirmResetDialog(
+            title = stringResource(R.string.game_controls_reset_question),
+            paragraphs = listOf(stringResource(R.string.game_controls_reset_clears, gameFileName)),
+            onConfirm = {
+                store.delete(systemId, gameFileName)
+                config = GameRemapConfig()
+            },
+            onDismiss = { askBeforeReset = false },
         )
     }
 
@@ -241,8 +255,7 @@ fun GameMenuControlsScreen(
                 TextButton(onClick = {
                     cancelKeyCapture()
                     awaiting = null
-                    store.delete(systemId, gameFileName)
-                    config = GameRemapConfig()
+                    askBeforeReset = true
                 }) {
                     Text(stringResource(R.string.game_menu_controls_reset))
                 }

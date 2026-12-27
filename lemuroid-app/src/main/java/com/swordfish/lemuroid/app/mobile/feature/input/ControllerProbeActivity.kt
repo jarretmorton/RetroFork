@@ -42,8 +42,10 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.FileProvider
 import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppMessageHost
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.AppTheme
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.clipOnPadPadding
+import com.swordfish.lemuroid.common.displayToast
 import com.swordfish.lemuroid.lib.input.ProbeCapture
 import com.swordfish.lemuroid.lib.input.ProbeDevice
 import com.swordfish.lemuroid.lib.input.ProbeRecorder
@@ -112,6 +114,7 @@ class ControllerProbeActivity : ComponentActivity() {
                             onClose = { finish() },
                         )
                     }
+                    AppMessageHost(modifier = Modifier.align(Alignment.BottomCenter).clipOnPadPadding())
                 }
             }
         }
@@ -220,7 +223,7 @@ class ControllerProbeActivity : ComponentActivity() {
             }.getOrDefault(false)
 
         if (!written) {
-            Toast.makeText(this, R.string.probe_save_failed, Toast.LENGTH_LONG).show()
+            displayToast(R.string.probe_save_failed, Toast.LENGTH_LONG)
             return
         }
 
@@ -229,11 +232,7 @@ class ControllerProbeActivity : ComponentActivity() {
         if (share) {
             shareCapture(target)
         } else {
-            Toast.makeText(
-                this,
-                getString(R.string.probe_saved, target.absolutePath),
-                Toast.LENGTH_LONG,
-            ).show()
+            displayToast(getString(R.string.probe_saved, target.absolutePath), Toast.LENGTH_LONG)
         }
     }
 

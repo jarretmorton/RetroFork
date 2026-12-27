@@ -59,8 +59,6 @@
     <string name="settings_description_enable_rumble">在支援的遊戲和控制器中啟用振動</string>
     <string name="settings_title_enable_device_rumble">設備振動</string>
     <string name="settings_description_enable_device_rumble">當沒有連接控制器時，請振動設備。</string>
-    <string name="reset_settings_warning_message_title">是否確定？</string>
-    <string name="reset_settings_warning_message_description">將Lemuroid重置為出廠設置，並保留遊戲的存檔。</string>
     <string name="settings_title_save_sync">雲端存檔</string>
     <string name="settings_description_save_sync">備份和同步您的遊戲存檔到雲端硬碟</string>
     <string name="settings_save_sync_refresh">手動同步</string>
@@ -142,13 +140,7 @@
     <string name="tv_game_message_missing_gamepad">需要遊戲手柄才能玩，請進行連接。</string>
     <string name="game_edit_touch_controls_error_not_visible">斷開您的鍵盤以編輯您的虛擬按鍵。</string>
     <string name="game_interactory_busy">操作處理中，請稍待片刻。</string>
-    <string name="mobile_settings_help">幫助</string>
     <string name="mobile_settings_support">支援</string>
-    <string name="lemuroid_help_content"><![CDATA[        <b>&#8226;如何使用Lemuroid？</ b> <br/>
-         將所有 ROM 複製到設備上的資料夾中，然後在 Lemuroid 中選擇該資料夾。 這個資料夾允許有子資料夾。 掃描完成後，您應該會看到您的遊戲。<br/><br/>
-         <b>&#8226;為什麼我的遊戲沒有被偵測到？</b><br/>
-         如果您的遊戲已壓縮，請嘗試解壓縮。 如果這不起作用，請嘗試將 ROM 放入單獨的資料夾中，每個遊戲主機對應一個資料夾，其名稱如下：$SYSTEMS。
-    ]]></string>
     <string name="lemuroid_crash_disclamer">Libretro 核心遇到了意外的問題。如果問題持續存在，請嘗試以下操作：\n
          \n\u2022 關閉自動保存並重新運行遊戲
          \n\u2022 進入安卓系統設定，應用程式清除快取

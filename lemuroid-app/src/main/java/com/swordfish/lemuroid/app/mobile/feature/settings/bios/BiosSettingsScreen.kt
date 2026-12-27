@@ -16,13 +16,18 @@ import com.swordfish.lemuroid.lib.bios.Bios
 fun BiosScreen(
     modifier: Modifier = Modifier,
     viewModel: BiosSettingsViewModel,
+    onBack: () -> Unit,
 ) {
     val uiState =
         viewModel.uiState
             .collectAsState()
             .value
 
-    LemuroidSettingsPage(modifier = modifier.fillMaxSize()) {
+    LemuroidSettingsPage(
+        modifier = modifier.fillMaxSize(),
+        title = stringResource(id = R.string.settings_title_display_bios_info),
+        onBack = onBack,
+    ) {
         if (uiState.detected.isNotEmpty()) {
             DetectedEntries(uiState.detected)
         }

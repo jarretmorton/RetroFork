@@ -1,64 +1,84 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material3.BottomAppBarDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextField
-import androidx.compose.material3.TextFieldDefaults
-import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.layout.FirstBaseline
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
+import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LauncherIcon
+import kotlin.math.roundToInt
 
+/** The banner's height, which the splash also needs to know. */
+const val BANNER_HEIGHT_DP = 58
+
+private val ICON_SIZE = 36.dp
+private val BUTTON_SIZE = 44.dp
+private val GLYPH_SIZE = 20.dp
+
+/** How tall a capital is, as a share of the text size. Roboto's, and close in most typefaces. */
+private const val CAP_HEIGHT = 0.711f
+
+/**
+ * The banner RockID, Addonaut, AtomiTron and AlphaBrick have, at the same sizes: the app's icon,
+ * name, version and tagline on the left, the pages on the right, settings last.
+ *
+ * It replaced a bottom bar drawn as a controller's face. That bar took 80dp out of what a clip-on
+ * pad leaves of the screen, which is a whole row of games.
+ */
 @Composable
 fun MainTopBar(
     currentRoute: MainRoute,
     navController: NavHostController,
-    onHelpPressed: () -> Unit,
-    onUpdateQueryString: (String) -> Unit,
     mainUIState: MainViewModel.UiState,
 ) {
     Column {
-        LemuroidTopAppBar(
-            route = currentRoute,
-            navController = navController,
-            mainUIState = mainUIState,
-            onHelpPressed = onHelpPressed,
-            onUpdateQueryString = onUpdateQueryString,
+        Banner(
+            currentRoute = currentRoute,
+            onNavigate = { navController.navigateToPage(currentRoute, it) },
         )
 
         AnimatedVisibility(mainUIState.operationInProgress) {
@@ -67,159 +87,167 @@ fun MainTopBar(
     }
 }
 
+/** Pressing the button of the page you are on does nothing; from a page inside it, it goes up. */
+private fun NavController.navigateToPage(
+    currentRoute: MainRoute,
+    destination: MainRoute,
+) {
+    if (currentRoute == destination) return
+
+    navigate(destination.route) {
+        popUpTo(graph.findStartDestination().id)
+        launchSingleTop = true
+    }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LemuroidTopAppBar(
-    route: MainRoute,
-    navController: NavController,
-    mainUIState: MainViewModel.UiState,
-    onHelpPressed: () -> Unit,
-    onUpdateQueryString: (String) -> Unit,
+internal fun Banner(
+    currentRoute: MainRoute,
+    onNavigate: (MainRoute) -> Unit,
 ) {
-    val topBarColor = BottomAppBarDefaults.containerColor
-
-    TopAppBar(
-        title = {
-            if (route == MainRoute.SEARCH) {
-                LemuroidSearchView(
-                    mainUIState = mainUIState,
-                    onUpdateQueryString = onUpdateQueryString,
+    Surface(
+        color = BottomAppBarDefaults.containerColor,
+        contentColor = MaterialTheme.colorScheme.onSurface,
+    ) {
+        Row(
+            modifier =
+                Modifier
+                    .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                    .fillMaxWidth()
+                    .height(BANNER_HEIGHT_DP.dp)
+                    .padding(start = 16.dp, end = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(2.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BannerIcon(currentRoute)
+            Spacer(modifier = Modifier.width(6.dp))
+            BannerWords(modifier = Modifier.weight(1f))
+            MainNavigationRoutes.entries.forEach { page ->
+                BannerButton(
+                    page = page,
+                    selected = currentRoute.root == page.route,
+                    onClick = { onNavigate(page.route) },
                 )
-            } else {
-                Text(text = stringResource(route.titleId))
             }
-        },
-        colors =
-            TopAppBarDefaults.topAppBarColors(
-                scrolledContainerColor = topBarColor,
-                containerColor = topBarColor,
-            ),
-        navigationIcon = {
-            AnimatedVisibility(
-                visible = route.parent != null,
-                enter = fadeIn(),
-                exit = fadeOut(),
-            ) {
-                IconButton(onClick = { navController.popBackStack() }) {
-                    Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
-                        stringResource(id = R.string.back),
-                    )
-                }
-            }
-        },
-        actions = {
-            LemuroidTopBarActions(
-                route = route,
-                navController = navController,
-                onHelpPressed = onHelpPressed,
-            )
-        },
-    )
+        }
+    }
 }
 
 /**
- * Search and info in the library; the installed version in settings.
+ * Whichever icon is on the home screen, cut to the tile a launcher would show.
  *
- * Settings moved to the bottom bar, where a thumb holding the phone can reach it. The manual
- * cloud-sync button went with it and did not come back: sync runs itself, and the one place worth
- * pushing it by hand is the cloud saves page, which now sits at the end of the ROMs and saves
- * section.
- *
- * Searching or asking for help from inside settings makes no sense, so those two give up the slot
- * there to the build number — which is what you actually want to read off a settings page, and
- * which used to sit at the foot of the library where it was in the way of the games.
+ * Drawn from the adaptive icon's own layers: `painterResource` cannot load an adaptive icon. The
+ * layers are 108 units with the middle 72 visible, hence half as big again as the tile.
  */
 @Composable
-fun LemuroidTopBarActions(
-    route: MainRoute,
-    navController: NavController,
-    onHelpPressed: () -> Unit,
-) {
-    if (route.root == MainRoute.SETTINGS) {
-        Text(
-            text = stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(end = 16.dp),
-        )
-        return
-    }
-
-    Row {
-        // Hidden on the search page itself, where the title has already become the search field
-        // and the button would only lead back to where you are.
-        if (route != MainRoute.SEARCH) {
-            IconButton(
-                onClick = {
-                    navController.navigate(MainRoute.SEARCH.route) { launchSingleTop = true }
-                },
-            ) {
-                Icon(
-                    Icons.Outlined.Search,
-                    stringResource(R.string.title_search),
-                )
-            }
+private fun BannerIcon(currentRoute: MainRoute) {
+    val context = LocalContext.current
+    // Re-read on every page change, because settings is where it can be switched.
+    val icon = remember(currentRoute) { LauncherIcon.current(context) }
+    val (background, foreground) =
+        when (icon) {
+            LauncherIcon.DARK -> R.color.ic_retrofork_bg_dark to R.drawable.ic_retrofork_fg_dark
+            LauncherIcon.LIGHT -> R.color.ic_retrofork_bg_light to R.drawable.ic_retrofork_fg_light
         }
-        IconButton(
-            onClick = { onHelpPressed() },
-        ) {
-            Icon(
-                Icons.Outlined.Info,
-                stringResource(R.string.mobile_settings_help),
-            )
-        }
-    }
-}
-
-@Composable
-private fun LemuroidSearchView(
-    mainUIState: MainViewModel.UiState,
-    onUpdateQueryString: (String) -> Unit,
-) {
-    val focusRequester = remember { FocusRequester() }
-    val focusManager = LocalFocusManager.current
-
-    LaunchedEffect(Unit) {
-        focusRequester.requestFocus()
-    }
 
     Box(
         modifier =
             Modifier
-                .fillMaxWidth()
-                .height(56.dp),
+                .size(ICON_SIZE)
+                .clip(RoundedCornerShape(8.dp))
+                .background(colorResource(background)),
+        contentAlignment = Alignment.Center,
     ) {
-        Surface(
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .padding(top = 8.dp, bottom = 8.dp, end = 8.dp),
-            shape = RoundedCornerShape(100),
-            tonalElevation = 16.dp,
-        ) { }
+        Image(
+            painter = painterResource(foreground),
+            contentDescription = null,
+            modifier = Modifier.requiredSize(ICON_SIZE * 1.5f),
+        )
+    }
+}
 
-        TextField(
-            value = mainUIState.searchQuery,
-            modifier =
-                Modifier
-                    .fillMaxSize()
-                    .focusRequester(focusRequester),
-            textStyle = MaterialTheme.typography.bodyMedium,
-            leadingIcon = { Icon(Icons.Default.Search, contentDescription = null) },
-            onValueChange = { onUpdateQueryString(it) },
-            singleLine = true,
-            keyboardActions =
-                KeyboardActions(
-                    onDone = { focusManager.clearFocus(true) },
-                ),
-            colors =
-                TextFieldDefaults.colors(
-                    focusedContainerColor = Color.Transparent,
-                    unfocusedContainerColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent,
-                    unfocusedIndicatorColor = Color.Transparent,
-                ),
+/**
+ * Name, version and tagline, lined up with the icon: the name's capitals start level with its top
+ * and the tagline ends just above its bottom.
+ *
+ * What does not fit is left out rather than cut short, the tagline first and then the version, and
+ * without a tagline the name sits in the middle of the icon. The words are sized in dp, so they do
+ * not grow with the phone's text size: they have to fit the icon beside them.
+ */
+@Composable
+private fun BannerWords(modifier: Modifier = Modifier) {
+    val quiet = MaterialTheme.colorScheme.onSurfaceVariant
+
+    Layout(
+        modifier = modifier,
+        content = {
+            BannerWord(stringResource(R.string.lemuroid_name), 24.dp, FontWeight.Bold)
+            // Both builds are the same app on the same phone, so the suffix is only in About.
+            val version = BuildConfig.VERSION_NAME.removeSuffix("-debug")
+            BannerWord(stringResource(R.string.settings_version, version), 11.dp, color = quiet)
+            BannerWord(stringResource(R.string.app_tagline), 12.dp, color = quiet)
+        },
+    ) { measurables, constraints ->
+        val (name, version, tagline) = measurables.map { it.measure(Constraints()) }
+        val gap = 5.dp.roundToPx()
+        val height = ICON_SIZE.roundToPx()
+        val capitals = (24.dp.toPx() * CAP_HEIGHT).roundToInt()
+
+        val showTagline = tagline.width <= constraints.maxWidth
+        val showVersion = name.width + gap + version.width <= constraints.maxWidth
+        val nameBaseline = if (showTagline) capitals else (height + capitals) / 2
+
+        layout(constraints.maxWidth, height) {
+            name.place(0, nameBaseline - name[FirstBaseline])
+            if (showVersion) {
+                version.place(name.width + gap, nameBaseline - version[FirstBaseline])
+            }
+            if (showTagline) {
+                tagline.place(0, height - 2.dp.roundToPx() - tagline[FirstBaseline])
+            }
+        }
+    }
+}
+
+@Composable
+private fun BannerWord(
+    text: String,
+    size: Dp,
+    weight: FontWeight = FontWeight.Normal,
+    color: Color = Color.Unspecified,
+) {
+    Text(
+        text = text,
+        style = TextStyle(fontSize = with(LocalDensity.current) { size.toSp() }, fontWeight = weight),
+        color = color,
+        maxLines = 1,
+        softWrap = false,
+    )
+}
+
+@Composable
+private fun BannerButton(
+    page: MainNavigationRoutes,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    val colours = MaterialTheme.colorScheme
+
+    Box(
+        modifier =
+            Modifier
+                .size(BUTTON_SIZE)
+                .clip(RoundedCornerShape(12.dp))
+                .background(if (selected) colours.primaryContainer else Color.Transparent)
+                .selectable(selected = selected, role = Role.Tab, onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Icon(
+            imageVector = page.icon,
+            contentDescription = stringResource(page.titleId),
+            tint = if (selected) colours.onPrimaryContainer else colours.onSurfaceVariant,
+            modifier = Modifier.size(GLYPH_SIZE),
         )
     }
 }

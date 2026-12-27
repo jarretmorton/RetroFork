@@ -17,6 +17,10 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
@@ -25,6 +29,7 @@ import androidx.core.content.ContextCompat
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.input.GamePadBindingActivity
 import com.swordfish.lemuroid.app.mobile.feature.input.GamePadShortcutBindingActivity
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ConfirmResetDialog
 import com.swordfish.lemuroid.app.shared.input.InputBindingUpdater
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.input.InputKey
@@ -43,6 +48,7 @@ import com.swordfish.lemuroid.lib.input.remap.ClipOnPads
 fun InputDevicesSettingsScreen(
     modifier: Modifier = Modifier,
     viewModel: InputDevicesSettingsViewModel,
+    onBack: () -> Unit,
 ) {
     val state =
         viewModel.uiState
@@ -56,7 +62,11 @@ fun InputDevicesSettingsScreen(
     // the pad *does*, so turning it off collapses the card to the switch alone — a disabled pad
     // has nothing worth configuring, and leaving its rows on screen invited edits that would do
     // nothing.
-    LemuroidSettingsPage(modifier = modifier.fillMaxSize()) {
+    LemuroidSettingsPage(
+        modifier = modifier.fillMaxSize(),
+        title = stringResource(R.string.settings_title_gamepad_settings),
+        onBack = onBack,
+    ) {
         ClipOnInsetCategory()
 
         state.devices.forEach { deviceView ->
@@ -151,6 +161,16 @@ private fun DeviceBindingCategory(
 ) {
     val context = LocalContext.current
     val customizableKeys = device.getLemuroidInputDevice().getCustomizableKeys()
+    var askBeforeReset by remember { mutableStateOf(false) }
+
+    if (askBeforeReset) {
+        ConfirmResetDialog(
+            title = stringResource(R.string.controller_reset_question),
+            paragraphs = listOf(stringResource(R.string.controller_reset_clears)),
+            onConfirm = { viewModel.resetAllBindings() },
+            onDismiss = { askBeforeReset = false },
+        )
+    }
 
     Column {
         // Swaps lead the assignments, as they do in the in-game screen. They answer "how is this
@@ -187,7 +207,7 @@ private fun DeviceBindingCategory(
 
         LemuroidSettingsMenuLink(
             title = { Text(text = stringResource(R.string.settings_gamepad_title_reset_bindings)) },
-            onClick = { viewModel.resetAllBindings() },
+            onClick = { askBeforeReset = true },
         )
     }
 }

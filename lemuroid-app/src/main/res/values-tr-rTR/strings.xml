@@ -62,8 +62,6 @@
     <string name="settings_description_enable_rumble">Destekleyen oyunlar ve kontrolcülerde titreşimi aç</string>
     <string name="settings_title_enable_device_rumble">Cihaz titreşimi</string>
     <string name="settings_description_enable_device_rumble">Kontrolcü bağlı değilken cihazı titret</string>
-    <string name="reset_settings_warning_message_title">Emin misiniz?</string>
-    <string name="reset_settings_warning_message_description">Lemuroid fabrika ayarlarına sıfırlanacak. Kayıtlar ve durumlar korunacak.</string>
     <string name="settings_title_save_sync">Bulut Depolama</string>
     <string name="settings_description_save_sync">Kayıtlarınızı, buluta yedekleyin ve eşitleyin</string>
     <string name="settings_save_sync_refresh">Manuel Eşitleme</string>
@@ -154,14 +152,7 @@
     <string name="tv_game_message_missing_gamepad">Gamepad\'ler oynamak için gerekli. Lütfen birini bağlayın.</string>
     <string name="game_edit_touch_controls_error_not_visible">Dokunma kontrollerinizi düzenlemek için pad\'in bağlantısını kesin</string>
     <string name="game_interactory_busy">çalışmakta olan işlemlerin bitmesini bekleyin!</string>
-    <string name="mobile_settings_help">Yardım</string>
     <string name="mobile_settings_support">Destek</string>
-    <string name="lemuroid_help_content"><![CDATA[        <b>&#8226;Lemuroid\'i nasıl kullanırım?</b><br/>
-        Tüm ROMları bir klasör içinde kopyalayın ve Lemuroid içerisinden seçin. Bu klasörün, yalnızca alt klasör olmasına izin verilir. Tarama tamamlandıktan sonra oyunlarınızı görmelisiniz.<br/><br/>
-        <b>&#8226; Neden oyunlarım tespit edilmedi?</b><br/>
-        Eğer oyunlarınız sıkıştırılmış ise (zip - rar - 7z vb.) sıkıştırılmış dosyadan çıkartmayı deneyin. Eğer bu çalışmıyorsa ROMları farklı bir klasöre taşıyın, aşağıdaki adlara sahip her sistem için bir tane:
-$SYSTEMS.
-    ]]></string>
     <string name="lemuroid_crash_disclamer">Görünüşe göre Libretro çekirdeği beklenmedik bir sorunla karşılaştı. Eğer kalıcıysa şunları deneyin:\n
         \n\u2022 Otomatik kayıtı devre dışı bırakın ve oyunu yeniden çalıştırın
         \n\u2022 Android ayarlarına gidin ve uygulama önbelleğini temizleyin

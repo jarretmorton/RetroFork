@@ -1,100 +1,65 @@
 package com.swordfish.lemuroid.app.mobile.shared.compose.ui
 
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathBuilder
-import androidx.compose.ui.graphics.vector.path
+import androidx.compose.ui.graphics.vector.addPathNodes
 import androidx.compose.ui.unit.dp
 
 /**
- * Icons the Material set does not have.
+ * The line icons every app in the family shares: a 24 grid, a 1.75 stroke, round caps and joins.
  *
- * Hand-built `ImageVector`s rather than vector drawables in `res/`, because the navigation
- * destinations hold their icons as constants and `vectorResource` is composable — an XML asset
- * would have forced every call site to become one.
+ * The path data is RockID's and Addonaut's, unchanged. Change an icon in all the apps or in none.
  *
- * Note the `vector.path` import: `path` is a top-level extension on `ImageVector.Builder` rather
- * than a member of it, so it does not come along with the `ImageVector` import. Dropping it fails
- * with "Unresolved reference 'path'" — the same trap as `WindowInsets.systemBars` at build 95.
+ * Hand-built `ImageVector`s rather than drawables, because the navigation destinations hold their
+ * icons as constants and `vectorResource` is composable.
  */
 object RetroForkIcons {
-    /**
-     * Half the arm's width, half its length, and the corner radius, on Material's 24dp grid.
-     *
-     * The arm is 7.6 across a 21 span — the same 0.36 ratio as the D-pad moulded into the app
-     * icon. The first version was half as wide again and read as squat next to it.
-     */
-    private const val ARM = 3.8f
-    private const val REACH = 10.5f
-    private const val RADIUS = 2.5f
-
-    /**
-     * Thick enough to hold its own beside the settings gear, thin enough that the arms stay open:
-     * the hollow ends up half the arm's width, which is the ratio the mockup was drawn at.
-     */
-    private const val STROKE = 1.9f
-
-    val DpadFilled: ImageVector by lazy {
-        builder("DpadFilled")
-            .path(fill = SolidColor(Color.Black)) {
-                cross(ARM, REACH, RADIUS)
-            }
-            .build()
+    val Library: ImageVector by lazy {
+        lineIcon("Library", "M4.5 4.5v15M8.5 7.5v12M12.5 6v13.5M15.8 6.6l4 13")
     }
 
-    val DpadOutlined: ImageVector by lazy {
-        builder("DpadOutlined")
-            .path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
-                cross(ARM, REACH, RADIUS)
-                cross(ARM - STROKE, REACH - STROKE, 0.6f)
-            }
-            .build()
+    val Search: ImageVector by lazy {
+        lineIcon("Search", circle(10.5f, 10.5f, 6.2f) + "M15.2 15.2 20 20")
     }
 
-    private fun builder(name: String) =
+    val Settings: ImageVector by lazy {
+        lineIcon("Settings", GEAR + circle(12f, 12f, 3.2f))
+    }
+
+    private const val STROKE = 1.75f
+
+    private const val GEAR =
+        "M19.05 10.12 L21.28 10.50 L21.28 13.50 L19.05 13.88 L18.32 15.66 L19.62 17.50 " +
+            "L17.50 19.62 L15.66 18.32 L13.88 19.05 L13.50 21.28 L10.50 21.28 L10.12 19.05 " +
+            "L8.34 18.32 L6.50 19.62 L4.38 17.50 L5.68 15.66 L4.95 13.88 L2.72 13.50 " +
+            "L2.72 10.50 L4.95 10.12 L5.68 8.34 L4.38 6.50 L6.50 4.38 L8.34 5.68 " +
+            "L10.12 4.95 L10.50 2.72 L13.50 2.72 L13.88 4.95 L15.66 5.68 L17.50 4.38 " +
+            "L19.62 6.50 L18.32 8.34 Z"
+
+    private fun circle(
+        x: Float,
+        y: Float,
+        r: Float,
+    ) = "M${x - r} ${y}a$r $r 0 1 0 ${2 * r} 0a$r $r 0 1 0 ${-2 * r} 0Z"
+
+    private fun lineIcon(
+        name: String,
+        pathData: String,
+    ): ImageVector =
         ImageVector.Builder(
             name = name,
             defaultWidth = 24.dp,
             defaultHeight = 24.dp,
             viewportWidth = 24f,
             viewportHeight = 24f,
-        )
-}
-
-/**
- * A plus with rounded tips, drawn clockwise from the top-left of the upright arm.
- *
- * Only the eight outer corners are rounded; the four where the arms meet stay square, which is how
- * a moulded D-pad actually looks. Two of these with even-odd filling give the hollow variant.
- */
-private fun PathBuilder.cross(
-    arm: Float,
-    reach: Float,
-    radius: Float,
-) {
-    val c = 12f
-    moveTo(c - arm + radius, c - reach)
-    lineTo(c + arm - radius, c - reach)
-    arcToRelative(radius, radius, 0f, false, true, radius, radius)
-    lineTo(c + arm, c - arm)
-    lineTo(c + reach - radius, c - arm)
-    arcToRelative(radius, radius, 0f, false, true, radius, radius)
-    lineTo(c + reach, c + arm - radius)
-    arcToRelative(radius, radius, 0f, false, true, -radius, radius)
-    lineTo(c + arm, c + arm)
-    lineTo(c + arm, c + reach - radius)
-    arcToRelative(radius, radius, 0f, false, true, -radius, radius)
-    lineTo(c - arm + radius, c + reach)
-    arcToRelative(radius, radius, 0f, false, true, -radius, -radius)
-    lineTo(c - arm, c + arm)
-    lineTo(c - reach + radius, c + arm)
-    arcToRelative(radius, radius, 0f, false, true, -radius, -radius)
-    lineTo(c - reach, c - arm + radius)
-    arcToRelative(radius, radius, 0f, false, true, radius, -radius)
-    lineTo(c - arm, c - arm)
-    lineTo(c - arm, c - reach + radius)
-    arcToRelative(radius, radius, 0f, false, true, radius, -radius)
-    close()
+        ).addPath(
+            pathData = addPathNodes(pathData),
+            stroke = SolidColor(Color.Black),
+            strokeLineWidth = STROKE,
+            strokeLineCap = StrokeCap.Round,
+            strokeLineJoin = StrokeJoin.Round,
+        ).build()
 }

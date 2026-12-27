@@ -1,30 +1,45 @@
 package com.swordfish.lemuroid.app.utils.android.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.Icon
 import androidx.compose.material3.ListItemColors
 import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.alorma.compose.settings.storage.base.SettingValueState
 import com.alorma.compose.settings.ui.SettingsMenuLink
 import com.alorma.compose.settings.ui.SettingsSlider
 import com.alorma.compose.settings.ui.SettingsSwitch
+import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ForkMark
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.IconScreen
 import kotlin.math.roundToInt
@@ -32,6 +47,8 @@ import kotlin.math.roundToInt
 @Composable
 fun LemuroidSettingsPage(
     modifier: Modifier = Modifier,
+    title: String,
+    onBack: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // The library's amber, so settings is the same screen rather than somewhere else. The Box
@@ -56,8 +73,47 @@ fun LemuroidSettingsPage(
                     .padding(top = 16.dp, bottom = 16.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
+            PageTitle(title, onBack)
             content()
         }
+    }
+}
+
+/** The page's name, under a way back to Settings when it is one of the pages inside it. */
+@Composable
+private fun PageTitle(
+    title: String,
+    onBack: (() -> Unit)?,
+) {
+    Column(modifier = Modifier.padding(horizontal = 16.dp)) {
+        if (onBack != null) {
+            Row(
+                modifier =
+                    Modifier
+                        .heightIn(min = 44.dp)
+                        .clickable(role = Role.Button, onClick = onBack),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                    contentDescription = null,
+                    tint = IconScreen.onScreenColour(),
+                    modifier = Modifier.size(16.dp),
+                )
+                Text(
+                    text = stringResource(R.string.back_to_settings),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = IconScreen.onScreenColour(),
+                )
+            }
+        }
+        Text(
+            text = title,
+            style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Medium),
+            color = IconScreen.onScreenColour(),
+            modifier = Modifier.padding(top = if (onBack == null) 6.dp else 0.dp).semantics { heading() },
+        )
     }
 }
 
@@ -128,8 +184,7 @@ fun LemuroidCardSettingsGroup(
     title: @Composable (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    // Title above the card, not inside it — the same shape as a library shelf, where the heading
-    // labels the row from outside rather than sitting in a box with it. No Surface either: it
+    // Title above the card, not inside it — the same shape as a library shelf. No Surface either: it
     // painted the theme's own colour over the amber this page is now drawn on.
     Column(
         modifier =
@@ -197,9 +252,8 @@ private fun SettingsGroupTitleSmall(title: @Composable () -> Unit) {
 /**
  * A card's heading, written on the amber above it.
  *
- * Same style and same near-black as the library's shelf titles, because they are the same thing:
- * a word naming what is under it. `primary` was right when this sat inside a surface-coloured
- * card and is a washed-out amber on amber.
+ * 20sp, the size of a section heading in every app of the family. The same near-black as the
+ * library's shelf titles: `primary` is a washed-out amber on amber.
  */
 @Composable
 private fun SettingsGroupTitle(title: @Composable () -> Unit) {
@@ -214,7 +268,12 @@ private fun SettingsGroupTitle(title: @Composable () -> Unit) {
         contentAlignment = Alignment.CenterStart,
     ) {
         val titleStyle =
-            MaterialTheme.typography.labelLarge.copy(color = IconScreen.onScreenColour())
+            MaterialTheme.typography.titleLarge.copy(
+                color = IconScreen.onScreenColour(),
+                fontSize = 20.sp,
+                lineHeight = 26.sp,
+                fontWeight = FontWeight.Medium,
+            )
         ProvideTextStyle(value = titleStyle) { title() }
     }
 }

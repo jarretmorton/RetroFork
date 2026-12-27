@@ -59,8 +59,6 @@
     <string name="settings_description_enable_rumble">Bật rumble ở các trò chơi và tay cầm điều khiển được hỗ trợ</string>
     <string name="settings_title_enable_device_rumble">Rumble thiết bị</string>
     <string name="settings_description_enable_device_rumble">Khi không có tay cầm điều khiển nào được kết nối, thiết bị sẽ rung</string>
-    <string name="reset_settings_warning_message_title">Bạn có chắc không?</string>
-    <string name="reset_settings_warning_message_description">Việc này sẽ đặt lại Lemuroid về cài đặt gốc. Các Bản lưu và Trạng thái sẽ được giữ lại.</string>
     <string name="settings_title_save_sync">Bản lưu trên đám mây</string>
     <string name="settings_description_save_sync">Sao lưu và Đồng bộ các bản lưu của bạn trên đám mây</string>
     <string name="settings_save_sync_refresh">Đồng bộ thủ công</string>
@@ -139,13 +137,7 @@
     <string name="tv_game_message_missing_gamepad">Yêu cầu có gamepad để chơi. Vui lòng kết nối một cái.</string>
     <string name="game_edit_touch_controls_error_not_visible">Ngắt kết nối pad của bạn để chỉnh sửa điều khiển bằng cảm ứng</string>
     <string name="game_interactory_busy">Hãy đợi các hoạt động đang chờ được hoàn tất</string>
-    <string name="mobile_settings_help">Trợ giúp</string>
     <string name="mobile_settings_support">Hỗ trợ</string>
-    <string name="lemuroid_help_content"><![CDATA[        <b>&#8226;Tôi sử dụng Lemuroid như thế nào?</b><br/>
-        Sao chép tất cả tệp ROM vào một thư mục trên thiết bị và chọn nó từ trong Lemuroid. Thư mục này có thể có các thư mục con. Sau khi việc quét hoàn tất thì bạn sẽ thấy các trò chơi của bạn.<br/><br/>
-        <b>&#8226;Tại sao các trò chơi của tôi không được phát hiện?</b><br/>
-        Nếu các trò chơi của bạn đã được nén, hãy thử giải nén chúng. Nếu việc này không được thì hãy thử đặt các ROM vào các thư mục riêng, mỗi thư mục cho một hệ thống với các tên như sau: $SYSTEMS.
-    ]]></string>
     <string name="lemuroid_crash_disclamer">Có vẻ như lõi Libretro đã gặp một vấn đề không mong đợi. Nếu vấn đề vẫn tiếp diễn thì vui lòng thử những điều sau:\n
         \n\u2022 Tắt tự động lưu và chạy lại trò chơi
         \n\u2022 Đi đến cài đặt của Android và xoá bộ nhớ đệm của ứng dụng

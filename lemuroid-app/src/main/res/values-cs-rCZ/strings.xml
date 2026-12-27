@@ -62,8 +62,6 @@
     <string name="settings_description_enable_rumble">Povolit vybrace v podporovaných hrách a ovladačích</string>
     <string name="settings_title_enable_device_rumble">Vybrace zařízení</string>
     <string name="settings_description_enable_device_rumble">Pokud není připojen žádný ovladač, vibrujte tímto zařízením</string>
-    <string name="reset_settings_warning_message_title">Jste si jisti?</string>
-    <string name="reset_settings_warning_message_description">Tohle vyresetuje Lemuroid do továrního nastavení, Savy a Stavu budou zachovány.</string>
     <string name="settings_title_save_sync">Ukládání do cloudu</string>
     <string name="settings_description_save_sync">Zálohovat a synchronizovat vaše uložené pozice na cloudu</string>
     <string name="settings_save_sync_refresh">Manuální synchronizace</string>
@@ -154,13 +152,7 @@
     <string name="tv_game_message_missing_gamepad">Gamepad je zapotřebí k hraní. Prosím připojte nějaký.</string>
     <string name="game_edit_touch_controls_error_not_visible">Odpojte ovladač pro úpravu dotykového ovládání</string>
     <string name="game_interactory_busy">Vyčkejte pro dokončení zbývajících operací</string>
-    <string name="mobile_settings_help">Nápověda</string>
     <string name="mobile_settings_support">Podpora</string>
-    <string name="lemuroid_help_content"><![CDATA[        <b>&#8226;Jak se používá Lemuroid</b><br/>
-        Zkopírujte veškeré vaše ROM soubory do složky na vašem zařízení a vyberte ji v Lemuroidu. Tahle složka může mít podsložky. Až sken zkončí, měli by jste vidět vaše hry.<br/><br/>
-        <b>&#8226;Proč to nenašlo žádné hry?</b><br/>
-        Pokud jsou vaše ROMky komprimované, zkuste je rozbalit. Pokud to nepomůže, zkuste vložit ROMky každé do složek zvlášť podle systému. Názvy systémů jsou: $SYSTEMS.
-    ]]></string>
     <string name="lemuroid_crash_disclamer">Vypadá to, že jádro od Libretro narazylo na nečekaný problém. Pokud přetrvává zkuste následující:\n
         \n\u2022 Vypněte automatické ukládání a znovu spusťte hru
         \n\u2022 Přejděte do nastavení Androidu a vyčistěte mezipaměť aplikace

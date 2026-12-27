@@ -24,14 +24,14 @@ fun Activity.displayToast(
     string: String,
     length: Int = Toast.LENGTH_SHORT,
 ) {
-    Toast.makeText(this, string, length).show()
+    AppMessages.show(this, string, length)
 }
 
 fun Activity.displayToast(
     stringId: Int,
     length: Int = Toast.LENGTH_SHORT,
 ) {
-    Toast.makeText(this, stringId, length).show()
+    AppMessages.show(this, getString(stringId), length)
 }
 
 fun Context.animationDuration(): Int {

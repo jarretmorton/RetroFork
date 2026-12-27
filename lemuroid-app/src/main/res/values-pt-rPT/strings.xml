@@ -62,8 +62,6 @@
     <string name="settings_description_enable_rumble">Habilitar vibração em jogos e comandos suportados</string>
     <string name="settings_title_enable_device_rumble">Vibração do dispositivo</string>
     <string name="settings_description_enable_device_rumble">Vibrar o dispositivo quando nenhum comando estiver conectado</string>
-    <string name="reset_settings_warning_message_title">Tem a certeza?</string>
-    <string name="reset_settings_warning_message_description">Isto redefinirá o Lemuroid para as suas configurações de fábrica. Gravações e Estados serão preservados.</string>
     <string name="settings_title_save_sync">Gravações da cloud</string>
     <string name="settings_description_save_sync">Fazer backup e sincronizar as gravações na nuvem</string>
     <string name="settings_save_sync_refresh">Sincronização Manual</string>
@@ -154,13 +152,7 @@
     <string name="tv_game_message_missing_gamepad">É necessário comandos para jogar. Por favor, conecte um.</string>
     <string name="game_edit_touch_controls_error_not_visible">Desconecte o seu comando para editar os seus controles de toque</string>
     <string name="game_interactory_busy">Aguarde pela conclusão das operações pendentes</string>
-    <string name="mobile_settings_help">Ajuda</string>
     <string name="mobile_settings_support">Suporte</string>
-    <string name="lemuroid_help_content"><![CDATA[        <b>&#8226;Como usar o Lemuroid?</b><br/>
-        Copie todas as suas ROMs para um directório no seu dispositivo e seleccione-o dentro do Lemuroid. Esse directório pode ter subdirectórios. Após a conclusão do scan, você deve ver os seus jogos.<br/><br/>
-        <b>&#8226;Porque é que os meus jogos não são detectados?</b><br/>
-        Se seus jogos estiverem comprimidos, tente descompactá-los. Se isso não funcionar, tente colocar as ROMs em directórios separados, um para cada sistema com os seguintes nomes: $SYSTEMS.
-    ]]></string>
     <string name="lemuroid_crash_disclamer">Parece que o núcleo Libretro sofreu um erro inesperado. Se persistir, tente o seguinte por favor:\n
         \n\u2022 Desabilite a auto-gravação e corra o jogo de novo
         \n\u2022 Vá às configurações do Android e apague a cache da app
