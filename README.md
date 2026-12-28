@@ -101,7 +101,7 @@ third option that keeps the free flavour free.
 
 ### GitHub save sync, with every earlier save
 
-In-game saves and button layouts can sync through a private GitHub repo instead of OneDrive, chosen
+In-game saves, manual states and button layouts can sync through a private GitHub repo instead of OneDrive, chosen
 under Settings, Save sync.
 
 - **Every save is kept.** Long-press a game, open Save history, and restore any earlier one.
@@ -110,7 +110,8 @@ under Settings, Save sync.
 - **A token for one repo.** It takes a fine-grained token with Contents: Read and write, keeps it
   encrypted on the device, and refuses a public repo. The page has the steps, and the app warns a
   week before the token expires.
-- Save states stay on the device.
+- **Manual states too**, all four slots with their pictures, unless you switch them off. The
+  automatic state stays on the device.
 
 ### A file tree you can actually see
 

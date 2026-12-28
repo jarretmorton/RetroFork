@@ -22,6 +22,7 @@ import com.swordfish.lemuroid.app.shared.game.viewmodel.GameViewModelTouchContro
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.input.remap.RemapSession
 import com.swordfish.lemuroid.app.shared.rumble.RumbleManager
+import com.swordfish.lemuroid.app.shared.savesync.GameSavedReceiver
 import com.swordfish.lemuroid.app.shared.settings.ControllerConfigsManager
 import com.swordfish.lemuroid.app.shared.settings.HapticFeedbackMode
 import com.swordfish.lemuroid.common.longAnimationDuration
@@ -312,6 +313,7 @@ class BaseGameScreenViewModel(
         GameService.schedule {
             val snapshot = saves.captureSaveSnapshot(false)
             saves.writeSaveSnapshot(snapshot)
+            GameSavedReceiver.notify(appContext)
         }
     }
 

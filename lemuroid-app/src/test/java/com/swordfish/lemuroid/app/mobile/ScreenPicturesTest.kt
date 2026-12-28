@@ -1,6 +1,8 @@
 package com.swordfish.lemuroid.app.mobile
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
@@ -9,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
@@ -216,6 +219,22 @@ class ScreenPicturesTest {
 
     @Test
     @Config(qualifiers = "+w384dp")
+    fun saveHistoryState() =
+        picture("save-history-state") {
+            val picture = Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.BLUE) }
+            Column {
+                Banner(MainRoute.SAVE_HISTORY) {}
+                SaveHistory(HISTORY.copy(slot = 1, pictures = mapOf("a" to picture.asImageBitmap())))
+            }
+        }
+
+    @Test
+    @Config(qualifiers = "+w384dp-night")
+    fun saveHistoryStateEmptyDark() =
+        picture("save-history-state-empty-dark") { SaveHistory(HISTORY.copy(slot = 3, copies = emptyList())) }
+
+    @Test
+    @Config(qualifiers = "+w384dp")
     fun saveHistoryFailed() =
         picture("save-history-failed") {
             SaveHistory(HISTORY.copy(copies = emptyList(), problem = GitHubProblem.OFFLINE))
@@ -223,7 +242,7 @@ class ScreenPicturesTest {
 
     @Test
     @Config(qualifiers = "+w384dp")
-    fun restoreQuestion() = picture("restore-question") { RestoreQuestion(GAME, HISTORY.copies[1], {}, {}) }
+    fun restoreQuestion() = picture("restore-question") { RestoreQuestion(GAME, null, HISTORY.copies[1], {}, {}) }
 
     @Test
     @Config(qualifiers = "+w384dp")
@@ -267,7 +286,7 @@ class ScreenPicturesTest {
 
     @Composable
     private fun SaveHistory(state: SaveHistoryViewModel.State) =
-        SaveHistoryContent(state = state, onBack = {}, onRestore = {}, onLoadMore = {}, onRetry = {})
+        SaveHistoryContent(state = state, onBack = {}, onShow = {}, onRestore = {}, onLoadMore = {}, onRetry = {})
 
     @Composable
     private fun Settings() {
@@ -336,6 +355,7 @@ private val GAME =
 private val HISTORY =
     SaveHistoryViewModel.State(
         game = GAME,
+        hasSlots = true,
         copies =
             listOf(
                 SavedCopy("a", SAVED_AT, "Tablet", restored = false),

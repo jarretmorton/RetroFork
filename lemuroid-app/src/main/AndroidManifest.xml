@@ -239,6 +239,11 @@
             </intent-filter>
         </receiver>
 
+        <!-- In the main process: the game's own process tells it that a save was written. -->
+        <receiver
+            android:name=".app.shared.savesync.GameSavedReceiver"
+            android:exported="false" />
+
         <receiver android:name=".app.shared.library.LibraryIndexBroadcastReceiver" />
         <receiver android:name=".app.shared.library.CoreUpdateBroadcastReceiver" />
 

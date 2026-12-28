@@ -22,6 +22,8 @@ class GitHubSyncEngine(
     private val beforeReplace: (path: String) -> Unit = {},
     /** Whether to give up, asked before each file: a game may be about to open one. */
     private val shouldStop: () -> Boolean = { false },
+    /** Whether files here may be replaced. If not, the sync only sends, and leaves the rest for later. */
+    private val canReceive: () -> Boolean = { true },
     private val now: () -> Long = System::currentTimeMillis,
     private val pause: (millis: Long) -> Unit = Thread::sleep,
 ) {
@@ -35,7 +37,13 @@ class GitHubSyncEngine(
 
     private val device = CommitMessage.cleanDevice(device)
 
-    private class LocalFile(val file: File, val sha: String, val savedAt: Long)
+    private class LocalFile(
+        val file: File,
+        val sha: String,
+        val savedAt: Long,
+        /** More than GitHub takes in one piece. Left alone on both sides. */
+        val isTooBig: Boolean,
+    )
 
     /** A version from the repo that stays in use, though this device's own goes in before it. */
     private class Winner(val sha: String, val copy: SavedCopy)
@@ -48,6 +56,20 @@ class GitHubSyncEngine(
         val uploads = mutableListOf<Upload>()
         val downloads = mutableListOf<Download>()
         val conflicts = mutableListOf<Conflict>()
+
+        fun addConflict(
+            path: String,
+            usedDevice: String?,
+        ) {
+            if (!SlotFiles.isExtra(path)) conflicts += Conflict(path, usedDevice)
+        }
+
+        fun keepOnlySending() {
+            val postponed = uploads.filter { it.winner != null }.map { it.path }.toSet()
+            uploads.removeAll { it.path in postponed }
+            conflicts.removeAll { it.path in postponed }
+            downloads.clear()
+        }
     }
 
     /** @param restored a file that was just put back to an older version, to say so in the history. */
@@ -76,6 +98,7 @@ class GitHubSyncEngine(
         val agreed = base.load().toMutableMap()
 
         val plan = plan(local, remote, agreed)
+        if (!canReceive()) plan.keepOnlySending()
         base.save(agreed)
         Timber.i(
             "GitHub sync: %d here, %d in the repo, %d to send, %d to receive",
@@ -86,7 +109,7 @@ class GitHubSyncEngine(
         )
 
         val slowly = plan.uploads.size > UPLOADS_BEFORE_PACING
-        plan.uploads.chunked(FILES_PER_COMMIT).forEach { batch ->
+        batches(plan.uploads).forEach { batch ->
             head = send(batch, head, restored, slowly)
             batch.forEach { agreed[it.path] = it.local.sha }
             base.save(agreed)
@@ -95,6 +118,20 @@ class GitHubSyncEngine(
 
         val received = plan.downloads.count { receive(it, agreed) }
         return Result(received = received, conflicts = plan.conflicts)
+    }
+
+    /** The files of one slot stay together, or an old version of it could come back without its picture. */
+    private fun batches(uploads: List<Upload>): List<List<Upload>> {
+        val batches = mutableListOf<MutableList<Upload>>()
+        uploads.groupBy { SlotFiles.group(it.path) }.values.forEach { group ->
+            val last = batches.lastOrNull()
+            if (last != null && last.size + group.size <= FILES_PER_COMMIT) {
+                last += group
+            } else {
+                batches += group.toMutableList()
+            }
+        }
+        return batches
     }
 
     private fun startRepo(repo: GitHubClient.RepoInfo): GitHubClient.Head {
@@ -113,6 +150,7 @@ class GitHubSyncEngine(
         val plan = Plan()
         (local.keys + remote.keys).sorted().forEach { path ->
             val here = local[path]
+            if (here?.isTooBig == true) return@forEach
             val there = remote[path]?.sha
             when {
                 here == null -> plan.downloads += Download(path, there!!, null)
@@ -150,11 +188,11 @@ class GitHubSyncEngine(
         if (here.savedAt >= copy.savedAt) {
             // Theirs is in the history already, so ours can simply go on top.
             plan.uploads += Upload(path, here)
-            plan.conflicts += Conflict(path, device)
+            plan.addConflict(path, device)
         } else {
             plan.uploads += Upload(path, here, Winner(there, copy))
             plan.downloads += Download(path, there, here.sha)
-            plan.conflicts += Conflict(path, copy.device)
+            plan.addConflict(path, copy.device)
         }
     }
 
@@ -204,6 +242,8 @@ class GitHubSyncEngine(
         stopIfAsked()
         val content = client.download(download.sha)
         stopIfAsked()
+        // A game may have been opened since the sync began.
+        if (!canReceive()) return false
 
         val file = fileFor(download.path)
         if (shaOf(file) != download.expected) {
@@ -211,22 +251,30 @@ class GitHubSyncEngine(
             Timber.i("GitHub sync: left alone, it just changed: %s", download.path)
             return false
         }
-        replace(download.path, file, content)
+        replace(download.path, file, content, savedAtOf(download.path))
         agreed[download.path] = download.sha
         base.save(agreed)
         return true
+    }
+
+    /** A slot is picked by its date, so that has to be when it was saved and not when it arrived. */
+    private fun savedAtOf(path: String): Long {
+        if (!SlotFiles.isState(path)) return now()
+        val copy = client.commits(path, 1).firstOrNull()?.let { CommitMessage.read(path, it) }
+        return copy?.savedAt?.takeIf { it in 1..now() } ?: now()
     }
 
     private fun replace(
         path: String,
         file: File,
         content: ByteArray,
+        savedAt: Long = now(),
     ) {
         beforeReplace(path)
         file.parentFile?.mkdirs()
         file.replaceWith(content)
         // Now, not when it was saved: this is what makes it outrank an older automatic state.
-        file.setLastModified(now())
+        file.setLastModified(savedAt)
     }
 
     /** The versions of [path] in the repo, newest first, and whether there are more pages. */
@@ -254,19 +302,22 @@ class GitHubSyncEngine(
      * Puts [path] back to how it was at [commit]. What is here now is sent first, so it can be
      * gone back to in turn; if it cannot be sent, nothing changes.
      *
+     * @param extras files that belong with it, put back as well if that version has them.
      * @return whether the change has also reached the repo. If not, the next sync sends it.
      */
     fun restore(
         path: String,
         commit: String,
+        extras: List<String> = emptyList(),
     ): Boolean {
         sync()
-        val sha =
-            client.fileAt(path, commit)
+        val content =
+            contentAt(path, commit)
                 ?: throw GitHubException(GitHubProblem.UNEXPECTED, "That version has no such file")
-        val content = client.download(sha)
+        val others = extras.mapNotNull { extra -> contentAt(extra, commit)?.let { extra to it } }
         stopIfAsked()
         replace(path, fileFor(path), content)
+        others.forEach { (extra, itsContent) -> replace(extra, fileFor(extra), itsContent) }
 
         return try {
             sync(restored = path)
@@ -277,13 +328,23 @@ class GitHubSyncEngine(
         }
     }
 
+    /** What [path] held at [commit], or null if it was not there. */
+    fun contentAt(
+        path: String,
+        commit: String,
+    ): ByteArray? = client.fileAt(path, commit)?.let { client.download(it) }
+
     private fun scan(): Map<String, LocalFile> =
         folders.flatMap { (name, folder) ->
             folder.walkTopDown()
                 .filter { it.isFile && it.length() > 0 && !isTemporary(it.name) }
-                .map { file ->
-                    val path = "$name/${file.toRelativeString(folder).replace(File.separatorChar, '/')}"
-                    path to LocalFile(file, GitHash.ofBlob(file.readBytes()), file.lastModified())
+                .map { file -> "$name/${file.toRelativeString(folder).replace(File.separatorChar, '/')}" to file }
+                .filter { (path, _) -> SlotFiles.mayBeSynced(path) }
+                .map { (path, file) ->
+                    val isTooBig = file.length() > LARGEST_FILE
+                    if (isTooBig) Timber.w("GitHub sync: too big to send: %s", path)
+                    val sha = if (isTooBig) "" else GitHash.ofBlob(file.readBytes())
+                    path to LocalFile(file, sha, file.lastModified(), isTooBig)
                 }
         }.toMap()
 
@@ -294,6 +355,7 @@ class GitHubSyncEngine(
         val parts = path.split("/")
         return parts.size > 1 &&
             parts.first() in folders &&
+            SlotFiles.mayBeSynced(path) &&
             parts.none { it.isEmpty() || it == "." || it == ".." || it.contains('\\') || it.contains('\u0000') } &&
             !isTemporary(parts.last())
     }
@@ -315,6 +377,9 @@ class GitHubSyncEngine(
         private const val HISTORY_PAGE = 30
         private const val VERSIONS_TO_CHECK = 10
 
+        /** GitHub takes about 40 MB at once, and sending makes a file a third bigger. */
+        private const val LARGEST_FILE = 30L * 1024 * 1024
+
         /** Small enough that a first sync cut short keeps most of what it sent. */
         private const val FILES_PER_COMMIT = 40
 
@@ -326,9 +391,10 @@ class GitHubSyncEngine(
             """
             # RetroFork saves
 
-            In-game saves and button layouts, kept here by [RetroFork](https://github.com/jarretmorton/RetroFork).
+            In-game saves, manual states and button layouts, kept here by [RetroFork](https://github.com/jarretmorton/RetroFork).
 
             - `saves/<system>/` holds in-game saves.
+            - `states/<system>/` holds manual states, slots 1 to 4, and `previews/` their pictures.
             - `configs/<system>/` holds each game's button layout and screen position.
 
             Every earlier version is in the history. To go back to one, hold the game in RetroFork's

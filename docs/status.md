@@ -2622,13 +2622,13 @@ What is easy to undo by accident:
 - `ScreenPicturesTest` draws the main screens to `lemuroid-app/build/pictures`, and
   `.github/workflows/pull-request.yml` compiles, tests and lints a pull request without publishing.
 
-## GitHub sync, first part (2026-12-27)
+## GitHub sync (2026-12-28)
 
-In-game saves (`saves/`) and button layouts (`configs/`) can sync through a private GitHub repo, with
+In-game saves (`saves/`), manual states (`states/`, slots 1 to 4) and button layouts (`configs/`) can sync through a private GitHub repo, with
 every earlier save kept and restorable in the app. The owner's decisions: OneDrive stays beside it
-until GitHub has proved itself, then goes; one of the two is in use at a time; manual states come
-next, with the same history; the automatic state is never synced. **Not yet run against the real
-GitHub or on a phone.**
+until GitHub has proved itself, then goes; one of the two is in use at a time; manual states keep
+the same history; the automatic state is never synced. The first sync has worked on the owner's
+phone against the real GitHub. **The states have not been tried there yet.**
 
 - **Code:** `lib/savesync/github/` in `retrograde-app-shared`. `GitHubSyncEngine` decides,
   `GitHubClient` talks to the API, `GitHubSaveSync` is what the app calls. The tests run it against
@@ -2641,6 +2641,14 @@ GitHub or on a phone.**
   page reads it, so changing the format breaks old entries.
 - **A save that arrives sets the automatic state aside** (`.state.aside`). Otherwise the game would
   start from that state and the save would seem not to have come.
+- **A sync starts each time a game is left.** Quitting reaches `GameLaunchTaskHandler`; leaving by
+  the Home button writes the save in the game's own process, which tells the main one through
+  `GameSavedReceiver`. Build 147 missed the second, and left the first to work that Android may
+  hold back for hours. While a game is open a sync only sends: the game would write over anything
+  received when it closes.
+- **A state is three files:** the state, its `.metadata`, and a picture under `previews/<core>/`.
+  `SlotFiles` keeps them in one commit, so an old version comes back whole. The picture's folder is
+  the app's private one on the device. A state over 30 MB is left out, and only the log says so.
 - **The token is not a preference.** `TokenStore` keeps it encrypted, outside Android's backup. It
   must never reach a log, an export or an address. A public repo is refused at every sync.
 - **Until someone chooses, a OneDrive that was set up goes on as before** (`GitHubSaveSync.choice`).

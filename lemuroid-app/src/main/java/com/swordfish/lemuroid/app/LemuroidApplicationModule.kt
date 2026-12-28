@@ -32,6 +32,7 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.SettingsManager
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
 import com.swordfish.lemuroid.app.shared.game.ExternalGameLauncherActivity
 import com.swordfish.lemuroid.app.shared.game.GameLauncher
+import com.swordfish.lemuroid.app.shared.game.GameProcessLock
 import com.swordfish.lemuroid.app.shared.input.InputDeviceManager
 import com.swordfish.lemuroid.app.shared.main.GameLaunchTaskHandler
 import com.swordfish.lemuroid.app.shared.rumble.RumbleManager
@@ -230,7 +231,9 @@ abstract class LemuroidApplicationModule {
             context: Context,
             directoriesManager: DirectoriesManager,
             saveSyncManager: SaveSyncManager,
-        ) = GitHubSaveSync(context, directoriesManager, saveSyncManager)
+        ) = GitHubSaveSync(context, directoriesManager, saveSyncManager) {
+            GameProcessLock.isHeldByAnotherProcess(context)
+        }
 
         @Provides
         @PerApp

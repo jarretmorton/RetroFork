@@ -22,6 +22,8 @@ object GameProcessLock {
         lock = channel?.tryLock()
     }
 
+    /** Synchronized, because a second test from this process while one is under way would throw. */
+    @Synchronized
     fun isHeldByAnotherProcess(appContext: Context): Boolean {
         val lockFile = File(appContext.filesDir, LOCK_FILE_NAME)
         RandomAccessFile(lockFile, "rw").channel.use { ch ->
