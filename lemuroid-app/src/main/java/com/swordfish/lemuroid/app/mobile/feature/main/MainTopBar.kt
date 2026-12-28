@@ -10,11 +10,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomAppBarDefaults
@@ -50,6 +52,7 @@ import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
 import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.tokenExpiryText
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LauncherIcon
 import kotlin.math.roundToInt
 
@@ -85,6 +88,10 @@ fun MainTopBar(
             onNavigate = { navController.navigateToPage(currentRoute, it) },
         )
 
+        mainUIState.tokenExpires?.let { expires ->
+            TokenExpiryStrip(expires, onClick = { navController.openSaveSync(currentRoute) })
+        }
+
         AnimatedVisibility(mainUIState.operationInProgress) {
             LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
         }
@@ -101,6 +108,35 @@ private fun NavController.navigateToPage(
     navigate(destination.route) {
         popUpTo(graph.findStartDestination().id)
         launchSingleTop = true
+    }
+}
+
+private fun NavController.openSaveSync(currentRoute: MainRoute) {
+    if (currentRoute == MainRoute.SETTINGS_SAVE_SYNC) return
+    navigate(MainRoute.SETTINGS_SAVE_SYNC.route) { launchSingleTop = true }
+}
+
+/** On every page from a week before the GitHub token expires, until there is a new date. */
+@Composable
+internal fun TokenExpiryStrip(
+    expires: Long,
+    onClick: () -> Unit,
+) {
+    Surface(
+        onClick = onClick,
+        color = MaterialTheme.colorScheme.errorContainer,
+        contentColor = MaterialTheme.colorScheme.onErrorContainer,
+    ) {
+        Text(
+            text = "${stringResource(R.string.github_sync)}: ${tokenExpiryText(expires)}",
+            style = MaterialTheme.typography.bodyMedium,
+            modifier =
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = 44.dp)
+                    .wrapContentHeight()
+                    .padding(horizontal = 16.dp, vertical = 8.dp),
+        )
     }
 }
 

@@ -99,6 +99,19 @@ third option that keeps the free flavour free.
   
 <img width="1080" height="2340" alt="Screenshot_20260807_202117_RetroFork" src="https://github.com/user-attachments/assets/9c085802-f1eb-4695-a9ea-4204f72b673a" style="width: 25%;"/>
 
+### GitHub save sync, with every earlier save
+
+In-game saves and button layouts can sync through a private GitHub repo instead of OneDrive, chosen
+under Settings, Save sync.
+
+- **Every save is kept.** Long-press a game, open Save history, and restore any earlier one.
+- **Two devices, no lost progress.** Files are compared by content with what both sides last agreed
+  on. If both changed, the later save is used and the other stays in the history.
+- **A token for one repo.** It takes a fine-grained token with Contents: Read and write, keeps it
+  encrypted on the device, and refuses a public repo. The page has the steps, and the app warns a
+  week before the token expires.
+- Save states stay on the device.
+
 ### A file tree you can actually see
 
 Saves, states, configs and logs live in a user-visible `Emulation/` tree beside the ROMs, keyed by
@@ -211,7 +224,7 @@ Nothing here compiles locally by design; CI is the builder.
 ```
 ./gradlew assembleFreeDynamicDebug    # debug APK
 ./gradlew assembleFreeDynamicRelease  # R8-minified release APK
-./gradlew test                        # 136 JVM unit tests
+./gradlew test                        # JVM unit tests
 ./gradlew ktlintCheck
 ```
 
@@ -234,7 +247,7 @@ vendored. Clone with `--recursive`.
 | `lemuroid-app-ext-free` | OneDrive auth, Graph client, sync planner |
 | `lemuroid-app-ext-play` | Lemuroid's Play-services variant — reference only, untouched |
 | `lemuroid-touchinput` | On-screen controls |
-| `retrograde-app-shared` | Storage, diagnostics, remap model and resolver, viewport maths |
+| `retrograde-app-shared` | GitHub sync, storage, diagnostics, remap model and resolver, viewport maths |
 | `retrograde-util` | Small shared utilities |
 | `lemuroid-cores` | Prebuilt libretro cores (submodule) |
 

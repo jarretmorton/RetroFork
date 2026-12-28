@@ -4,6 +4,7 @@ import android.content.Context
 import com.swordfish.lemuroid.app.shared.library.LibraryIndexScheduler
 import com.swordfish.lemuroid.app.shared.storage.cache.CacheCleanerWork
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
+import com.swordfish.lemuroid.lib.savesync.github.GitHubSyncSettings
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 
 class SettingsInteractor(
@@ -15,6 +16,7 @@ class SettingsInteractor(
     }
 
     fun resetAllSettings() {
+        GitHubSyncSettings(context).disconnect()
         SharedPreferencesHelper.getLegacySharedPreferences(context).edit().clear().apply()
         SharedPreferencesHelper.getSharedPreferences(context).edit().clear().apply()
         LibraryIndexScheduler.scheduleLibrarySync(context.applicationContext)

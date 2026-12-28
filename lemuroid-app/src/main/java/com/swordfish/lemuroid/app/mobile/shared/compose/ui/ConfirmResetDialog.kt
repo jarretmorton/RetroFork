@@ -14,11 +14,16 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
 
-/** Asks before a reset: the title is the question, and the red button names what it does. */
+/**
+ * Asks before something is reset or replaced: the title is the question, and the button names what
+ * it does. It is red where something is lost.
+ */
 @Composable
 fun ConfirmResetDialog(
     title: String,
     paragraphs: List<String>,
+    action: String = stringResource(id = R.string.reset),
+    isDestructive: Boolean = true,
     onConfirm: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -38,12 +43,16 @@ fun ConfirmResetDialog(
                     onConfirm()
                 },
                 colors =
-                    ButtonDefaults.buttonColors(
-                        containerColor = MaterialTheme.colorScheme.error,
-                        contentColor = MaterialTheme.colorScheme.onError,
-                    ),
+                    if (isDestructive) {
+                        ButtonDefaults.buttonColors(
+                            containerColor = MaterialTheme.colorScheme.error,
+                            contentColor = MaterialTheme.colorScheme.onError,
+                        )
+                    } else {
+                        ButtonDefaults.buttonColors()
+                    },
             ) {
-                Text(text = stringResource(id = R.string.reset))
+                Text(text = action)
             }
         },
         dismissButton = {

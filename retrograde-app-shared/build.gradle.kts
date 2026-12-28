@@ -54,6 +54,8 @@ dependencies {
 
     // RetroFork: upstream ships no tests at all, so these are the first.
     testImplementation("junit:junit:4.13.2")
+    // Pinned to the project's okhttp version, as in lemuroid-app-ext-free.
+    testImplementation("com.squareup.okhttp3:mockwebserver:4.9.1")
 }
 
 android {

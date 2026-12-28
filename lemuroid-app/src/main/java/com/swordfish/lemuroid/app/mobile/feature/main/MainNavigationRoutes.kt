@@ -8,7 +8,9 @@ import androidx.navigation.NamedNavArgument
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavType
 import androidx.navigation.compose.composable
+import androidx.navigation.navArgument
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.RetroForkIcons
 
@@ -22,6 +24,13 @@ fun NavGraphBuilder.composable(
 fun NavController.navigateToRoute(route: MainRoute) {
     this.navigate(route.route)
 }
+
+fun NavController.navigateToSaveHistory(gameId: Int) {
+    this.navigate(MainRoute.SAVE_HISTORY.route.replace("{$GAME_ID}", gameId.toString()))
+}
+
+/** The argument of [MainRoute.SAVE_HISTORY]. */
+const val GAME_ID = "gameId"
 
 enum class MainRoute(
     val route: String,
@@ -38,6 +47,12 @@ enum class MainRoute(
     SEARCH(
         route = "search",
         titleId = R.string.title_search,
+    ),
+    SAVE_HISTORY(
+        route = "savehistory/{$GAME_ID}",
+        titleId = R.string.save_history,
+        parent = HOME,
+        arguments = listOf(navArgument(GAME_ID) { type = NavType.IntType }),
     ),
 
     // Its pages name it as their parent, which keeps the gear lit the whole way down.
@@ -62,7 +77,7 @@ enum class MainRoute(
     ),
     SETTINGS_SAVE_SYNC(
         route = "settings/savesync",
-        titleId = R.string.settings_title_save_sync,
+        titleId = R.string.save_sync_title,
         parent = SETTINGS,
     ),
     SETTINGS_DIAGNOSTICS(

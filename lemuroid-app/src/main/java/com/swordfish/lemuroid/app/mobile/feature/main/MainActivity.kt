@@ -50,6 +50,8 @@ import androidx.navigation.compose.rememberNavController
 import com.fredporciuncula.flow.preferences.FlowSharedPreferences
 import com.swordfish.lemuroid.app.mobile.feature.home.HomeScreen
 import com.swordfish.lemuroid.app.mobile.feature.home.HomeViewModel
+import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryScreen
+import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryViewModel
 import com.swordfish.lemuroid.app.mobile.feature.search.SearchScreen
 import com.swordfish.lemuroid.app.mobile.feature.search.SearchViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.advanced.AdvancedSettingsScreen
@@ -62,6 +64,7 @@ import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsViewMo
 import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.InputDevicesSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.inputdevices.InputDevicesSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.rumbleandtilt.RumbleAndTiltScreen
+import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.GitHubSyncViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.SaveSyncSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.shortcuts.ShortcutsGenerator
@@ -85,6 +88,7 @@ import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.preferences.SharedPreferencesHelper
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
+import com.swordfish.lemuroid.lib.savesync.github.GitHubSaveSync
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import com.swordfish.lemuroid.lib.storage.EmulationTreeMigration
 import dagger.Provides
@@ -147,6 +151,9 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
     lateinit var saveSyncManager: SaveSyncManager
 
     @Inject
+    lateinit var gitHubSaveSync: GitHubSaveSync
+
+    @Inject
     lateinit var retrogradeDb: RetrogradeDatabase
 
     @Inject
@@ -183,7 +190,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
         mutableStateOf(Build.VERSION.SDK_INT < Build.VERSION_CODES.S)
 
     private val mainViewModel: MainViewModel by viewModels {
-        MainViewModel.Factory(applicationContext, saveSyncManager)
+        MainViewModel.Factory(applicationContext)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -533,6 +540,17 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                             onSearchQueryChange = { mainViewModel.changeQueryString(it) },
                         )
                     }
+                    composable(MainRoute.SAVE_HISTORY) { entry ->
+                        val gameId = entry.arguments?.getInt(GAME_ID) ?: return@composable
+                        SaveHistoryScreen(
+                            modifier = Modifier.padding(padding),
+                            viewModel =
+                                viewModel(
+                                    factory = SaveHistoryViewModel.Factory(gameId, retrogradeDb, gitHubSaveSync),
+                                ),
+                            onBack = { navController.popBackStack() },
+                        )
+                    }
                     composable(MainRoute.SETTINGS) {
                         SettingsScreen(
                             modifier = Modifier.padding(padding),
@@ -542,7 +560,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                         SettingsViewModel.Factory(
                                             applicationContext,
                                             settingsInteractor,
-                                            saveSyncManager,
                                             FlowSharedPreferences(
                                                 SharedPreferencesHelper.getLegacySharedPreferences(
                                                     applicationContext,
@@ -615,6 +632,10 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                             saveSyncManager,
                                         ),
                                 ),
+                            gitHubViewModel =
+                                viewModel(
+                                    factory = GitHubSyncViewModel.Factory(application, gitHubSaveSync),
+                                ),
                         )
                     }
                 }
@@ -623,8 +644,10 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
             MainGameContextActions(
                 selectedGameState = selectedGameState,
                 shortcutSupported = gameInteractor.supportShortcuts(),
+                hasSaveHistory = mainUIState.hasSaveHistory,
                 onGamePlay = { gameInteractor.onGamePlay(it) },
                 onGameRestart = { gameInteractor.onGameRestart(it) },
+                onSaveHistory = { navController.navigateToSaveHistory(it.id) },
                 onFavoriteToggle = { game: Game, isFavorite: Boolean ->
                     gameInteractor.onFavoriteToggle(game, isFavorite)
                 },

@@ -62,6 +62,7 @@ import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.lemuroid.lib.saves.StatesPreviewManager
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
+import com.swordfish.lemuroid.lib.savesync.github.GitHubSaveSync
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import com.swordfish.lemuroid.lib.storage.StorageProvider
 import com.swordfish.lemuroid.lib.storage.StorageProviderRegistry
@@ -221,6 +222,15 @@ abstract class LemuroidApplicationModule {
         @PerApp
         @JvmStatic
         fun directoriesManager(context: Context) = DirectoriesManager(context)
+
+        @Provides
+        @PerApp
+        @JvmStatic
+        fun gitHubSaveSync(
+            context: Context,
+            directoriesManager: DirectoriesManager,
+            saveSyncManager: SaveSyncManager,
+        ) = GitHubSaveSync(context, directoriesManager, saveSyncManager)
 
         @Provides
         @PerApp
