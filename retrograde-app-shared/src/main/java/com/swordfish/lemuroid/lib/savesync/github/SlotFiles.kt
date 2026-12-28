@@ -8,24 +8,14 @@ import com.swordfish.lemuroid.lib.storage.EmulationTreePaths
  * - `states/n64/Game.z64.slot1`
  * - `states/n64/Game.z64.slot1.metadata`
  * - `previews/mupen64plus_next_gles3/Game.z64.slot1.jpg`, by core, as on the device
+ *
+ * They have a branch of their own that holds only the latest of each, since they are large and
+ * the slots are history enough.
  */
 internal object SlotFiles {
     const val PREVIEWS = "previews"
     private const val METADATA = ".metadata"
     private const val PICTURE = ".jpg"
-
-    fun state(
-        system: String,
-        gameFile: String,
-        slot: Int,
-    ) = "${EmulationTreePaths.STATES}/$system/$gameFile.slot$slot"
-
-    fun metadata(state: String) = state + METADATA
-
-    fun picture(
-        core: String,
-        state: String,
-    ) = "$PREVIEWS/$core/${state.substringAfterLast("/")}$PICTURE"
 
     /** Only the four slots: the automatic state is never synced, nor anything else in there. */
     fun mayBeSynced(path: String): Boolean =

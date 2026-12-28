@@ -43,7 +43,6 @@ class GitHubSyncEngineTest {
         val branch: String = "main",
         val token: String = "good-token",
         val repo: String = "saves",
-        states: Boolean = true,
     ) {
         val replaced = mutableListOf<String>()
         var stop = false
@@ -52,14 +51,25 @@ class GitHubSyncEngineTest {
         val engine =
             GitHubSyncEngine(
                 client = GitHubClient(OkHttpClient(), GitHubConnection("me", repo, branch, token), server.url("/")),
-                folders =
-                    (listOf("saves", "configs") + if (states) listOf("states", "previews") else emptyList())
-                        .associateWith { File(root, it) },
+                folders = listOf("saves", "configs").associateWith { File(root, it) },
                 base = base,
                 device = name,
                 beforeReplace = { replaced += it },
                 shouldStop = { stop },
                 canReceive = { !gameOpen },
+                now = { NOW },
+                pause = {},
+            )
+
+        private val states = GitHubConnection("me", repo, branch, token).forStates()
+        private val statesEngine =
+            GitHubSyncEngine(
+                client = GitHubClient(OkHttpClient(), states, server.url("/")),
+                folders = listOf("states", "previews").associateWith { File(root, it) },
+                base = FileSyncBase(File(root, "states.json")),
+                device = name,
+                canReceive = { !gameOpen },
+                keepsHistory = false,
                 now = { NOW },
                 pause = {},
             )
@@ -77,6 +87,12 @@ class GitHubSyncEngineTest {
         fun read(path: String = GAME): String? = File(root, path).takeIf { it.exists() }?.readText()
 
         fun sync() = engine.sync()
+
+        /** As the app does it: the saves first, which also starts an empty repo. */
+        fun syncStates(): GitHubSyncEngine.Result {
+            engine.sync()
+            return statesEngine.sync()
+        }
     }
 
     private fun problemOf(block: () -> Unit) = assertThrows(GitHubException::class.java) { block() }.problem
@@ -136,81 +152,115 @@ class GitHubSyncEngineTest {
         phone.saveSlot("one", at = HOUR)
         phone.save("auto", at = HOUR, path = "states/n64/Star Racer.z64.state")
         phone.save("auto", at = HOUR, path = "states/n64/Star Racer.z64.state.metadata")
-        gitHub.commit("states/n64/Other.z64.state", "not ours to take")
 
-        assertEquals(3, phone.sync().sent)
-        assertEquals(3, tablet.sync().received)
+        assertEquals(3, phone.syncStates().sent)
+        assertEquals(3, tablet.syncStates().received)
 
         assertEquals("one", tablet.read(SLOT))
         assertEquals("details of one", tablet.read("$SLOT.metadata"))
         assertEquals("picture of one", tablet.read(PICTURE))
         assertEquals(HOUR, File(tablet.root, SLOT).lastModified())
-        assertNull(tablet.read("states/n64/Other.z64.state"))
-        assertFalse(gitHub.paths().any { it.startsWith("states/n64/Star Racer.z64.state") })
+        assertEquals(setOf(SLOT, "$SLOT.metadata", PICTURE), gitHub.paths(STATES))
+        assertFalse(gitHub.paths().any { it.startsWith("states/") })
     }
 
     @Test
-    fun `an old slot comes back with its picture`() {
+    fun `only the latest of a slot stays, and the dates of the others are not lost`() {
+        val other = "states/snes/Other.smc.slot2"
+        phone.save("other", at = HOUR, path = other)
+        phone.saveSlot("one", at = 2 * HOUR)
+        phone.syncStates()
+        phone.saveSlot("two", at = 3 * HOUR)
+        phone.syncStates()
+
+        assertEquals(1, gitHub.log(STATES).size)
+        assertEquals("two", gitHub.file(SLOT, STATES))
+        assertEquals("other", gitHub.file(other, STATES))
+        tablet.syncStates()
+        assertEquals(HOUR, File(tablet.root, other).lastModified())
+        assertEquals(3 * HOUR, File(tablet.root, SLOT).lastModified())
+
+        assertEquals(GitHubSyncEngine.Result(), phone.syncStates())
+    }
+
+    @Test
+    fun `many slots go in several goes and all arrive`() {
+        repeat(50) { phone.save("state $it", at = HOUR, path = "states/snes/Game $it.smc.slot1") }
+        assertEquals(50, phone.syncStates().sent)
+        assertEquals(1, gitHub.log(STATES).size)
+        assertEquals(50, tablet.syncStates().received)
+        assertEquals("state 0", tablet.read("states/snes/Game 0.smc.slot1"))
+        assertEquals(HOUR, File(tablet.root, "states/snes/Game 0.smc.slot1").lastModified())
+    }
+
+    @Test
+    fun `another device sending a slot meanwhile is not erased`() {
         phone.saveSlot("one", at = HOUR)
-        // Enough to need a second commit, which the picture must not end up in.
-        repeat(45) { phone.save("game $it", at = HOUR, path = "saves/snes/Game $it.srm") }
-        phone.sync()
+        phone.syncStates()
         phone.saveSlot("two", at = 2 * HOUR)
-        phone.sync()
+        gitHub.beforeBranchMoves = { gitHub.commit("states/snes/Other.smc.slot2", "other", branch = STATES) }
 
-        val oldest = phone.engine.history(SLOT).first.last()
-        assertEquals("picture of one", String(phone.engine.contentAt(PICTURE, oldest.commit)!!))
-        phone.engine.restore(
-            SLOT,
-            oldest.commit,
-            extras = listOf("$SLOT.metadata", PICTURE, "previews/other/x.slot1.jpg"),
-        )
+        phone.syncStates()
 
-        tablet.sync()
-        listOf(phone, tablet).forEach {
-            assertEquals("one", it.read(SLOT))
-            assertEquals("details of one", it.read("$SLOT.metadata"))
-            assertEquals("picture of one", it.read(PICTURE))
+        assertEquals("two", gitHub.file(SLOT, STATES))
+        assertEquals("other", gitHub.file("states/snes/Other.smc.slot2", STATES))
+        assertEquals("other", phone.read("states/snes/Other.smc.slot2"))
+    }
+
+    @Test
+    fun `a slot saved on two devices is one conflict, and the later one stays in one piece`() {
+        listOf(phone to tablet, tablet to phone).forEachIndexed { round, (first, second) ->
+            val start = 10 * round * HOUR
+            phone.saveSlot("start $round", at = start + HOUR)
+            phone.syncStates()
+            tablet.syncStates()
+            phone.saveSlot("phone $round", at = start + 2 * HOUR)
+            tablet.saveSlot("tablet $round", at = start + 3 * HOUR)
+            first.syncStates()
+
+            assertEquals(listOf(GitHubSyncEngine.Conflict(SLOT, "Tablet")), second.syncStates().conflicts)
+            first.syncStates()
+            listOf(phone, tablet).forEach {
+                assertEquals("tablet $round", it.read(SLOT))
+                assertEquals("details of tablet $round", it.read("$SLOT.metadata"))
+                assertEquals("picture of tablet $round", it.read(PICTURE))
+            }
         }
-        assertEquals(listOf(true, false, false), phone.engine.history(SLOT).first.map { it.restored })
     }
 
     @Test
-    fun `a slot saved on two devices is one conflict, and stays in one piece`() {
-        phone.saveSlot("start", at = HOUR)
-        phone.sync()
-        tablet.sync()
-        phone.saveSlot("phone", at = 2 * HOUR)
-        tablet.saveSlot("tablet", at = 3 * HOUR)
-        tablet.sync()
-
-        assertEquals(listOf(GitHubSyncEngine.Conflict(SLOT, "Tablet")), phone.sync().conflicts)
-        assertEquals("tablet", phone.read(SLOT))
-        assertEquals("details of tablet", phone.read("$SLOT.metadata"))
-        assertEquals("picture of tablet", phone.read(PICTURE))
-    }
-
-    @Test
-    fun `with states left out they neither go nor come`() {
+    fun `with a game open slots are sent and none is replaced`() {
         phone.saveSlot("one", at = HOUR)
-        phone.sync()
-        val without = Device("Without", states = false)
-        without.saveSlot("mine", at = 2 * HOUR)
+        phone.syncStates()
+        tablet.syncStates()
+        tablet.saveSlot("tablet", at = 3 * HOUR)
+        tablet.syncStates()
 
-        assertEquals(GitHubSyncEngine.Result(), without.sync())
-        assertEquals("mine", without.read(SLOT))
-        assertEquals("one", gitHub.file(SLOT))
+        phone.gameOpen = true
+        phone.saveSlot("phone", at = 2 * HOUR)
+        assertEquals(GitHubSyncEngine.Result(), phone.syncStates())
+        assertEquals("phone", phone.read(SLOT))
+        assertEquals("tablet", gitHub.file(SLOT, STATES))
+    }
+
+    @Test
+    fun `a branch with saves can never be replaced`() {
+        phone.save("one", at = HOUR)
+        phone.sync()
+        val client =
+            GitHubClient(OkHttpClient(), GitHubConnection("me", "saves", "main", "good-token"), server.url("/"))
+        assertThrows(IllegalStateException::class.java) { client.replaceBranch("commit0", client.head()) }
     }
 
     @Test
     fun `a big file arrives whole, and one too big is left alone`() {
         phone.save("x".repeat(100_001), at = HOUR, path = SLOT)
-        phone.sync()
-        tablet.sync()
+        phone.syncStates()
+        tablet.syncStates()
         assertEquals(100_001, tablet.read(SLOT)?.length)
 
         RandomAccessFile(File(phone.root, SLOT), "rw").use { it.setLength(31L * 1024 * 1024) }
-        assertEquals(GitHubSyncEngine.Result(), phone.sync())
+        assertEquals(GitHubSyncEngine.Result(), phone.syncStates())
         assertEquals(31L * 1024 * 1024, File(phone.root, SLOT).length())
     }
 
@@ -383,6 +433,42 @@ class GitHubSyncEngineTest {
     }
 
     @Test
+    fun `a deleted save leaves the history on every device, and nothing else does`() {
+        listOf("one", "two", "three").forEachIndexed { i, content ->
+            phone.save(content, at = (i + 1) * HOUR)
+            phone.sync()
+        }
+        tablet.sync()
+        val middle = phone.engine.history(GAME).first[1]
+
+        gitHub.beforeBranchMoves = { gitHub.commit("saves/gba/Other.srm", "other") }
+        phone.engine.delete(GAME, middle.commit)
+        phone.engine.delete(GAME, middle.commit)
+
+        listOf(phone, tablet).forEach { device ->
+            assertEquals(listOf(3 * HOUR, HOUR), device.engine.history(GAME).first.map { it.savedAt })
+            device.sync()
+            assertEquals("three", device.read(GAME))
+            assertFalse(File(device.root, "deleted-saves.txt").exists())
+        }
+        assertEquals("other", gitHub.file("saves/gba/Other.srm"))
+        assertEquals("${middle.commit} $GAME\n", gitHub.file("deleted-saves.txt"))
+
+        tablet.engine.restore(GAME, tablet.engine.history(GAME).first.last().commit)
+        assertEquals("one", tablet.read(GAME))
+        assertEquals(3, tablet.engine.history(GAME).first.size)
+    }
+
+    @Test
+    fun `the newest save can't be deleted`() {
+        phone.save("one", at = HOUR)
+        phone.sync()
+        val newest = phone.engine.history(GAME).first.single()
+        assertEquals(GitHubProblem.UNEXPECTED, problemOf { phone.engine.delete(GAME, newest.commit) })
+        assertEquals(1, phone.engine.history(GAME).first.size)
+    }
+
+    @Test
     fun `offline changes go up later`() {
         phone.save("one", at = HOUR)
         gitHub.offline = true
@@ -504,6 +590,7 @@ class GitHubSyncEngineTest {
 
     private companion object {
         const val GAME = "saves/snes/Star Racer.srm"
+        const val STATES = "main-states"
         const val SLOT = "states/n64/Star Racer.z64.slot1"
         const val PICTURE = "previews/mupen64plus/Star Racer.z64.slot1.jpg"
         const val HOUR = 3_600_000L

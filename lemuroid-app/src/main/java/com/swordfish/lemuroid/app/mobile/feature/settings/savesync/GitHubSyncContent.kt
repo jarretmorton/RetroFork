@@ -143,7 +143,7 @@ internal fun GitHubSyncContent(
         LemuroidSettingsSwitch(
             state = rememberMemoryBooleanSettingState(settings.includeStates),
             title = { Text(text = stringResource(R.string.github_sync_include_states)) },
-            subtitle = { Text(text = stringResource(R.string.github_sync_include_states_description)) },
+            subtitle = { Text(text = stringResource(R.string.github_sync_include_latest_states_description)) },
             onCheckedChange = actions.onIncludeStatesChange,
         )
     }
@@ -213,7 +213,7 @@ private fun Quiet(text: String) {
     )
 }
 
-/** Saves and states have a history to look at in the app; a layout's is in the repo. */
+/** Saves have a history to look at in the app, a layout's is in the repo, and a state has none. */
 @Composable
 private fun conflictText(conflict: GitHubSyncEngine.Conflict): String {
     val isSave = conflict.path.startsWith("${EmulationTreePaths.SAVES}/")
@@ -224,8 +224,8 @@ private fun conflictText(conflict: GitHubSyncEngine.Conflict): String {
     val slot = conflict.path.substringAfterLast(".slot")
     val game = name.substringBeforeLast(".")
     return when {
-        isState && device == null -> stringResource(R.string.github_conflict_state, slot, game)
-        isState -> stringResource(R.string.github_conflict_state_from, slot, game, device.orEmpty())
+        isState && device == null -> stringResource(R.string.github_conflict_slot, slot, game)
+        isState -> stringResource(R.string.github_conflict_slot_from, slot, game, device.orEmpty())
         !isSave -> stringResource(R.string.github_conflict_layout, name)
         device == null -> stringResource(R.string.github_conflict_save, name)
         else -> stringResource(R.string.github_conflict_save_from, name, device)

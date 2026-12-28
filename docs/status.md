@@ -2624,11 +2624,13 @@ What is easy to undo by accident:
 
 ## GitHub sync (2026-12-28)
 
-In-game saves (`saves/`), manual states (`states/`, slots 1 to 4) and button layouts (`configs/`) can sync through a private GitHub repo, with
-every earlier save kept and restorable in the app. The owner's decisions: OneDrive stays beside it
-until GitHub has proved itself, then goes; one of the two is in use at a time; manual states keep
-the same history; the automatic state is never synced. The first sync has worked on the owner's
-phone against the real GitHub, and so have the states: saves arrived 10 to 17 seconds after they were made.
+In-game saves (`saves/`) and button layouts (`configs/`) sync through a private GitHub repo, with
+every earlier save kept and restorable in the app. Manual states (`states/`, slots 1 to 4) go there
+too, only the latest of each. The owner's decisions: OneDrive stays beside it until GitHub has
+proved itself, then goes; one of the two is in use at a time; the four slots are history enough for
+states; the automatic state is never synced. Build 149 works on the owner's phone against the real
+GitHub, with saves arriving within half a minute. **Builds 148 and 149 kept states with history on
+the main branch; the branch without history has not been tried there yet.**
 
 - **Code:** `lib/savesync/github/` in `retrograde-app-shared`. `GitHubSyncEngine` decides,
   `GitHubClient` talks to the API, `GitHubSaveSync` is what the app calls. The tests run it against
@@ -2639,6 +2641,9 @@ phone against the real GitHub, and so have the states: saves arrived 10 to 17 se
 - **Nothing is ever deleted on either side.** A file missing on one side is copied back.
 - **The commit message carries each file's time and device**, one line per file. The Save history
   page reads it, so changing the format breaks old entries.
+- **Deleting in Save history hides, it does not erase.** Git can't drop one old commit without
+  rewriting everything after it, so `deleted-saves.txt` lists the copies no longer shown, for every
+  device. The newest copy can't be deleted: it is what the devices sync.
 - **A save that arrives sets the automatic state aside** (`.state.aside`). Otherwise the game would
   start from that state and the save would seem not to have come.
 - **A sync starts each time a game is left.** Quitting reaches `GameLaunchTaskHandler`; leaving by
@@ -2646,9 +2651,13 @@ phone against the real GitHub, and so have the states: saves arrived 10 to 17 se
   `GameSavedReceiver`. Build 147 missed the second, and left the first to work that Android may
   hold back for hours. While a game is open a sync only sends: the game would write over anything
   received when it closes.
+- **States have a branch of their own**, named after the saves' one with `-states` added. It is one
+  commit without a parent, replaced at each sync, so it never grows; GitHub clears what fell off in
+  its own time. That one commit lists the date of every file. The replacing is forced, which GitHub
+  can't do conditionally, so the branch is looked at just before; `replaceBranch` refuses any other.
 - **A state is three files:** the state, its `.metadata`, and a picture under `previews/<core>/`.
-  `SlotFiles` keeps them in one commit, so an old version comes back whole. The picture's folder is
-  the app's private one on the device. A state over 30 MB is left out, and only the log says so.
+  `SlotFiles` keeps them in one commit. The picture's folder is the app's private one on the
+  device. A state over 30 MB is left out, and only the log says so.
 - **Replacing a file on the owner's phone left its old time on it** (seen in the repo, build 148:
   two different saves of one slot, both dated 08:30:30). Saves are now dated outright when written,
   and a sync does not believe a changed file that claims to be no newer than the last one.

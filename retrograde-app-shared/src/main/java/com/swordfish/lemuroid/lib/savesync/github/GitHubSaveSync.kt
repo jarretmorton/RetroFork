@@ -1,7 +1,6 @@
 package com.swordfish.lemuroid.lib.savesync.github
 
 import android.content.Context
-import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
@@ -19,7 +18,10 @@ import timber.log.Timber
 import java.io.File
 import java.util.concurrent.TimeUnit
 
-/** In-game saves, manual states and button layouts in a private GitHub repo, with every earlier version kept. */
+/**
+ * In-game saves and button layouts in a private GitHub repo, with every earlier version kept, and
+ * the latest of each manual state on a branch beside them.
+ */
 class GitHubSaveSync(
     context: Context,
     private val directoriesManager: DirectoriesManager,
@@ -53,7 +55,9 @@ class GitHubSaveSync(
     suspend fun sync(): GitHubProblem? =
         exclusively {
             try {
-                settings.recordSuccess(engine().sync().conflicts)
+                var conflicts = engine().sync().conflicts
+                if (settings.read().includeStates) conflicts = conflicts + statesEngine().sync().conflicts
+                settings.recordSuccess(conflicts)
                 null
             } catch (e: CancellationException) {
                 throw e
@@ -74,42 +78,32 @@ class GitHubSaveSync(
             TestResult(repo.fullName, connection.branch, saves)
         }
 
-    /** @param slot the state slot, 1 to 4, or null for the in-game save. */
     suspend fun history(
         game: Game,
-        slot: Int?,
         page: Int,
     ): Result<History> =
         attempt {
             val engine = engine()
-            val path = pathOf(game, slot)
+            val path = pathOf(game)
             val (copies, hasMore) = engine.history(path, page)
             History(copies, hasMore, isCurrent = copies.isNotEmpty() && engine.isCurrent(path))
         }
 
-    /** The picture that was taken with [copy] of a slot, as a JPEG, or null if there is none. */
-    suspend fun picture(
-        game: Game,
-        slot: Int,
-        copy: SavedCopy,
-    ): ByteArray? =
-        attempt {
-            val engine = engine()
-            picturesOf(game, slot).firstNotNullOfOrNull { engine.contentAt(it, copy.commit) }
-        }.getOrNull()
-
     /** @return whether GitHub has it too already; if not, the next sync sends it. */
     suspend fun restore(
         game: Game,
-        slot: Int?,
         copy: SavedCopy,
     ): Result<Boolean> =
         attempt {
             if (isGameOpen()) throw GitHubException(GitHubProblem.GAME_OPEN, "A game is open")
-            val path = pathOf(game, slot)
-            val extras = slot?.let { picturesOf(game, it) + SlotFiles.metadata(path) }.orEmpty()
-            engine().restore(path, copy.commit, extras)
+            engine().restore(pathOf(game), copy.commit)
         }
+
+    /** Takes an earlier save out of the history. The one in use is not touched. */
+    suspend fun delete(
+        game: Game,
+        copy: SavedCopy,
+    ): Result<Unit> = attempt { engine().delete(pathOf(game), copy.commit) }
 
     private suspend fun <T> attempt(block: suspend () -> T): Result<T> =
         exclusively {
@@ -126,33 +120,44 @@ class GitHubSaveSync(
     private suspend fun <T> exclusively(block: suspend () -> T): T =
         withContext(Dispatchers.IO) { mutex.withLock { block() } }
 
-    private suspend fun engine(): GitHubSyncEngine {
-        val connection =
-            settings.connection() ?: throw GitHubException(GitHubProblem.BAD_TOKEN, "GitHub sync is not set up")
-        val job = kotlin.coroutines.coroutineContext
-        job.ensureActive()
-        val state = settings.read()
-        val states =
-            if (state.includeStates) {
-                mapOf(
-                    EmulationTreePaths.STATES to directoriesManager.getStatesDirectory(),
-                    SlotFiles.PREVIEWS to directoriesManager.getStatesPreviewDirectory(),
-                )
-            } else {
-                emptyMap()
-            }
-        return GitHubSyncEngine(
-            client = GitHubClient(httpClient, connection),
+    private suspend fun engine(): GitHubSyncEngine =
+        engine(
+            connection = connection(),
             folders =
                 mapOf(
                     EmulationTreePaths.SAVES to directoriesManager.getSavesDirectory(),
                     EmulationTreePaths.CONFIGS to directoriesManager.getConfigsDirectory(),
-                ) + states,
+                ),
+        )
+
+    private suspend fun statesEngine(): GitHubSyncEngine =
+        engine(
+            connection = connection().forStates(),
+            folders =
+                mapOf(
+                    EmulationTreePaths.STATES to directoriesManager.getStatesDirectory(),
+                    SlotFiles.PREVIEWS to directoriesManager.getStatesPreviewDirectory(),
+                ),
+        )
+
+    private fun connection(): GitHubConnection =
+        settings.connection() ?: throw GitHubException(GitHubProblem.BAD_TOKEN, "GitHub sync is not set up")
+
+    private suspend fun engine(
+        connection: GitHubConnection,
+        folders: Map<String, File>,
+    ): GitHubSyncEngine {
+        val job = kotlin.coroutines.coroutineContext
+        job.ensureActive()
+        return GitHubSyncEngine(
+            client = GitHubClient(httpClient, connection),
+            folders = folders,
             base = settings.base(connection),
-            device = state.details.device,
+            device = settings.read().details.device,
             beforeReplace = ::setAsideAutomaticState,
             shouldStop = { !job.isActive },
             canReceive = { !isGameOpen() },
+            keepsHistory = !connection.isForStates,
         )
     }
 
@@ -167,22 +172,10 @@ class GitHubSaveSync(
         AutomaticStates.setAside(directoriesManager.getStatesDirectory(system), name.substringBeforeLast("."))
     }
 
-    private fun pathOf(
-        game: Game,
-        slot: Int?,
-    ): String {
+    private fun pathOf(game: Game): String {
         val system = EmulationTreePaths.sanitizeSystemId(game.systemId)
-        if (slot != null) return SlotFiles.state(system, game.fileName, slot)
         return "${EmulationTreePaths.SAVES}/$system/${SavesManager.getSaveRAMFileName(game)}"
     }
-
-    /** Pictures are kept by core, and which core a state is from is not written down. */
-    private fun picturesOf(
-        game: Game,
-        slot: Int,
-    ): List<String> =
-        GameSystem.findById(game.systemId).systemCoreConfigs
-            .map { SlotFiles.picture(it.coreID.coreName, pathOf(game, slot)) }
 
     private fun problemOf(e: Exception) = (e as? GitHubException)?.problem ?: GitHubProblem.UNEXPECTED
 

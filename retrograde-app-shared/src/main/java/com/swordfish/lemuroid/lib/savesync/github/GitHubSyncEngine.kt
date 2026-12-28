@@ -24,6 +24,11 @@ class GitHubSyncEngine(
     private val shouldStop: () -> Boolean = { false },
     /** Whether files here may be replaced. If not, the sync only sends, and leaves the rest for later. */
     private val canReceive: () -> Boolean = { true },
+    /**
+     * Whether earlier versions stay in the repo. If not, it holds the latest of each file and
+     * nothing else, and when both sides changed the later one is all that is left.
+     */
+    private val keepsHistory: Boolean = true,
     private val now: () -> Long = System::currentTimeMillis,
     private val pause: (millis: Long) -> Unit = Thread::sleep,
 ) {
@@ -65,7 +70,7 @@ class GitHubSyncEngine(
         }
 
         fun keepOnlySending() {
-            val postponed = uploads.filter { it.winner != null }.map { it.path }.toSet()
+            val postponed = downloads.map { it.path }.toSet()
             uploads.removeAll { it.path in postponed }
             conflicts.removeAll { it.path in postponed }
             downloads.clear()
@@ -92,8 +97,9 @@ class GitHubSyncEngine(
         onSent: (Int) -> Unit,
     ): Result {
         val repo = client.openRepo()
-        var head = client.head() ?: startRepo(repo)
-        val remote = client.files(head.tree).filter { (path, file) -> isOurs(path) && file.size > 0 }
+        var head = if (keepsHistory) client.head() ?: startRepo(repo) else client.headIfAny()
+        val everything = head?.let { client.files(it.tree) }.orEmpty()
+        val remote = everything.filter { (path, file) -> isOurs(path) && file.size > 0 }
         val local = scan()
         val agreed = base.load().toMutableMap()
 
@@ -120,7 +126,7 @@ class GitHubSyncEngine(
         return Result(received = received, conflicts = plan.conflicts)
     }
 
-    /** The files of one slot stay together, or an old version of it could come back without its picture. */
+    /** The files of one slot stay together, so that no device ever gets half of one. */
     private fun batches(uploads: List<Upload>): List<List<Upload>> {
         val batches = mutableListOf<MutableList<Upload>>()
         uploads.groupBy { SlotFiles.group(it.path) }.values.forEach { group ->
@@ -199,11 +205,11 @@ class GitHubSyncEngine(
                 ?: SavedCopy("", 0L, null, false)
 
         if (here.savedAt >= copy.savedAt) {
-            // Theirs is in the history already, so ours can simply go on top.
+            // Theirs is in the history already, if there is one, so ours can simply go on top.
             plan.uploads += Upload(path, here)
             plan.addConflict(path, device)
         } else {
-            plan.uploads += Upload(path, here, Winner(there, copy))
+            if (keepsHistory) plan.uploads += Upload(path, here, Winner(there, copy))
             plan.downloads += Download(path, there, here.sha)
             plan.addConflict(path, copy.device)
         }
@@ -215,7 +221,7 @@ class GitHubSyncEngine(
      */
     private fun send(
         batch: List<Upload>,
-        head: GitHubClient.Head,
+        head: GitHubClient.Head?,
         restored: String?,
         slowly: Boolean,
     ): GitHubClient.Head {
@@ -231,8 +237,10 @@ class GitHubSyncEngine(
             }
         val entries =
             batch.map { CommitMessage.Entry(it.path, it.local.savedAt, device, it.path == restored) }
-        var tree = client.createTree(head.tree, blobs)
-        var commit = client.createCommit(CommitMessage.write(device, entries), tree, head.commit)
+        var tree = client.createTree(head?.tree, blobs)
+        if (!keepsHistory) return replaceAll(entries, tree, head)
+
+        var commit = client.createCommit(CommitMessage.write(device, entries), tree, head?.commit)
 
         val winners = batch.mapNotNull { upload -> upload.winner?.let { upload.path to it } }
         if (winners.isNotEmpty()) {
@@ -246,6 +254,19 @@ class GitHubSyncEngine(
 
         client.moveBranch(commit)
         return GitHubClient.Head(commit, tree)
+    }
+
+    /** The one commit of a branch without history, which so has to tell the date of every file. */
+    private fun replaceAll(
+        entries: List<CommitMessage.Entry>,
+        tree: String,
+        head: GitHubClient.Head?,
+    ): GitHubClient.Head {
+        val others = CommitMessage.linesWithout(entries.map { it.path }.toSet(), head?.message.orEmpty())
+        val message = CommitMessage.write(device, entries, others)
+        val commit = client.createCommit(message, tree, parent = null)
+        client.replaceBranch(commit, head)
+        return GitHubClient.Head(commit, tree, message)
     }
 
     private fun receive(
@@ -290,16 +311,68 @@ class GitHubSyncEngine(
         file.setLastModified(savedAt)
     }
 
-    /** The versions of [path] in the repo, newest first, and whether there are more pages. */
+    /** The versions of [path] in the repo, newest first, without deleted ones, and whether there are more pages. */
     fun history(
         path: String,
         page: Int = 1,
     ): Pair<List<SavedCopy>, Boolean> {
         client.openRepo()
         val commits = client.commits(path, HISTORY_PAGE, page)
-        val copies = commits.map { CommitMessage.read(path, it) }
-        return withoutRepeats(path, copies) to (commits.size == HISTORY_PAGE)
+        val deleted = client.head()?.let { deletedLines(it) }.orEmpty().toSet()
+        // Repeats go first, or deleting one would bring out the other.
+        val copies =
+            withoutRepeats(path, commits.map { CommitMessage.read(path, it) })
+                .filterNot { deletedLine(path, it.commit) in deleted }
+        return copies to (commits.size == HISTORY_PAGE)
     }
+
+    /**
+     * Takes one version of [path] out of the history on every device. Git can't drop a single old
+     * commit without rewriting all that came after it, so the repo keeps the content and a list of
+     * what is no longer shown. The newest version is what the devices sync, so it can't go.
+     */
+    fun delete(
+        path: String,
+        commit: String,
+    ) {
+        repeat(MAX_ROUNDS) { round ->
+            try {
+                return deleteOnce(path, commit)
+            } catch (e: GitHubException) {
+                if (e.problem != GitHubProblem.BRANCH_MOVED || round == MAX_ROUNDS - 1) throw e
+            }
+        }
+    }
+
+    private fun deleteOnce(
+        path: String,
+        commit: String,
+    ) {
+        client.openRepo()
+        val head = client.head() ?: throw GitHubException(GitHubProblem.UNEXPECTED, "The repo is empty")
+        if (client.commits(path, 1).firstOrNull()?.sha == commit) {
+            throw GitHubException(GitHubProblem.UNEXPECTED, "The newest version can't be deleted")
+        }
+        val lines = deletedLines(head)
+        val line = deletedLine(path, commit)
+        if (line in lines) return
+
+        stopIfAsked()
+        val blob = client.upload((lines + line).joinToString("\n", postfix = "\n").toByteArray())
+        val tree = client.createTree(head.tree, mapOf(DELETED to blob))
+        val message = "$device: deleted a save of ${path.substringAfterLast("/")} from the history\n"
+        client.moveBranch(client.createCommit(message, tree, head.commit))
+    }
+
+    private fun deletedLines(head: GitHubClient.Head): List<String> =
+        client.fileAt(DELETED, head.commit)
+            ?.let { String(client.download(it)).lines().filter(String::isNotBlank) }
+            .orEmpty()
+
+    private fun deletedLine(
+        path: String,
+        commit: String,
+    ) = "$commit $path"
 
     /**
      * A version put back after a conflict is there twice, and the newer mention is enough. Two
@@ -329,22 +402,19 @@ class GitHubSyncEngine(
      * Puts [path] back to how it was at [commit]. What is here now is sent first, so it can be
      * gone back to in turn; if it cannot be sent, nothing changes.
      *
-     * @param extras files that belong with it, put back as well if that version has them.
      * @return whether the change has also reached the repo. If not, the next sync sends it.
      */
     fun restore(
         path: String,
         commit: String,
-        extras: List<String> = emptyList(),
     ): Boolean {
         sync()
-        val content =
-            contentAt(path, commit)
+        val sha =
+            client.fileAt(path, commit)
                 ?: throw GitHubException(GitHubProblem.UNEXPECTED, "That version has no such file")
-        val others = extras.mapNotNull { extra -> contentAt(extra, commit)?.let { extra to it } }
+        val content = client.download(sha)
         stopIfAsked()
         replace(path, fileFor(path), content)
-        others.forEach { (extra, itsContent) -> replace(extra, fileFor(extra), itsContent) }
 
         return try {
             sync(restored = path)
@@ -354,12 +424,6 @@ class GitHubSyncEngine(
             false
         }
     }
-
-    /** What [path] held at [commit], or null if it was not there. */
-    fun contentAt(
-        path: String,
-        commit: String,
-    ): ByteArray? = client.fileAt(path, commit)?.let { client.download(it) }
 
     private fun scan(): Map<String, LocalFile> =
         folders.flatMap { (name, folder) ->
@@ -401,6 +465,9 @@ class GitHubSyncEngine(
 
     companion object {
         private const val MAX_ROUNDS = 3
+
+        /** One line for each version that Save history leaves out. */
+        private const val DELETED = "deleted-saves.txt"
         private const val HISTORY_PAGE = 30
         private const val VERSIONS_TO_CHECK = 10
 
@@ -418,15 +485,19 @@ class GitHubSyncEngine(
             """
             # RetroFork saves
 
-            In-game saves, manual states and button layouts, kept here by [RetroFork](https://github.com/jarretmorton/RetroFork).
+            In-game saves and button layouts, kept here by [RetroFork](https://github.com/jarretmorton/RetroFork).
 
             - `saves/<system>/` holds in-game saves.
-            - `states/<system>/` holds manual states, slots 1 to 4, and `previews/` their pictures.
             - `configs/<system>/` holds each game's button layout and screen position.
+            - `deleted-saves.txt` lists the saves you deleted in Save history. They are no longer
+              shown there, but are still in this repo's own history.
 
             Every earlier version is in the history. To go back to one, hold the game in RetroFork's
             library and choose Save history. Deleting a file here does not delete it on a device,
             which will send it again.
+
+            Manual states, slots 1 to 4, are on the branch whose name ends in `-states`. It holds the
+            latest of each and no history.
             """.trimIndent() + "\n"
     }
 }

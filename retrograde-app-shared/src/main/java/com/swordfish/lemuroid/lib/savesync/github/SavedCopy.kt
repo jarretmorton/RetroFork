@@ -34,6 +34,8 @@ internal object CommitMessage {
     fun write(
         device: String,
         entries: List<Entry>,
+        /** Lines about other files, from the commit this one replaces. */
+        kept: List<String> = emptyList(),
     ): String {
         val first = entries.first().path.substringAfterLast("/")
         val title = if (entries.size == 1) "$device: $first" else "$device: $first and ${entries.size - 1} more"
@@ -42,8 +44,14 @@ internal object CommitMessage {
                 val restored = if (it.restored) "$SEPARATOR$RESTORED" else ""
                 listOf(it.path, formatTime(it.savedAt), it.device).joinToString(SEPARATOR) + restored
             }
-        return "$title\n\n${lines.joinToString("\n")}\n"
+        return "$title\n\n${(lines + kept).joinToString("\n")}\n"
     }
+
+    /** The lines of [message] about files other than [paths]. */
+    fun linesWithout(
+        paths: Set<String>,
+        message: String,
+    ): List<String> = message.lines().filter { SEPARATOR in it && it.substringBefore(SEPARATOR) !in paths }
 
     fun read(
         path: String,
