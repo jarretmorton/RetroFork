@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.lib.savesync.github
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
@@ -29,26 +30,37 @@ class PretendGitHub : Dispatcher() {
     /** Answers this many more writes, then refuses with GitHub's rate limit. */
     var writesLeft = Int.MAX_VALUE
 
-    /** Runs once, just before the branch next moves: another device getting there first. */
+    /** Runs once, just before the next commit, and so before a branch moves: another device getting there first. */
     var beforeBranchMoves: (() -> Unit)? = null
     val requests = mutableListOf<String>()
 
     private val blobs = mutableMapOf<String, ByteArray>()
     private val trees = mutableMapOf<String, Map<String, String>>()
     private val commits = mutableMapOf<String, Commit>()
-    private var head: String? = null
+    private val heads = mutableMapOf<String, String>()
+    private var head: String?
+        get() = heads["main"]
+        set(value) {
+            heads["main"] = value!!
+        }
     private var counter = 0
 
-    fun file(path: String): String? =
-        head?.let {
+    fun file(
+        path: String,
+        branch: String = "main",
+    ): String? =
+        heads[branch]?.let {
             trees.getValue(commits.getValue(it).tree)[path]
         }?.let { String(blobs.getValue(it)) }
 
-    fun paths(): Set<String> = head?.let { trees.getValue(commits.getValue(it).tree).keys }.orEmpty()
+    fun paths(branch: String = "main"): Set<String> =
+        heads[branch]?.let {
+            trees.getValue(commits.getValue(it).tree).keys
+        }.orEmpty()
 
-    fun log(): List<Commit> =
+    fun log(branch: String = "main"): List<Commit> =
         generateSequence(
-            head?.let {
+            heads[branch]?.let {
                 commits[it]
             },
         ) { commit -> commit.parent?.let { commits[it] } }.toList()
@@ -58,10 +70,11 @@ class PretendGitHub : Dispatcher() {
         path: String,
         content: String?,
         message: String = "Update $path",
+        branch: String = "main",
     ) {
-        val files = head?.let { trees.getValue(commits.getValue(it).tree) }.orEmpty().toMutableMap()
+        val files = heads[branch]?.let { trees.getValue(commits.getValue(it).tree) }.orEmpty().toMutableMap()
         if (content == null) files.remove(path) else files[path] = store(content.toByteArray())
-        head = addCommit(message, addTree(files), head)
+        heads[branch] = addCommit(message, addTree(files), heads[branch])
     }
 
     @Synchronized
@@ -90,8 +103,8 @@ class PretendGitHub : Dispatcher() {
             path.take(2) == listOf("git", "ref") ->
                 when {
                     isEmpty -> error(409, "Git Repository is empty.")
-                    path.drop(3) != listOf("main") -> error(404, "Not Found")
-                    else -> json { put("object", buildJsonObject { put("sha", head) }) }
+                    path[3] !in heads -> error(404, "Not Found")
+                    else -> json { put("object", buildJsonObject { put("sha", heads.getValue(path[3])) }) }
                 }
             path.first() == "contents" && isWrite -> {
                 val sha = store(body.text("content").decodeBase64()!!.toByteArray())
@@ -105,6 +118,7 @@ class PretendGitHub : Dispatcher() {
             }
             path.first() == "commits" ->
                 listCommits(
+                    url.queryParameter("sha")!!,
                     url.queryParameter("path")!!,
                     url.queryParameter("per_page")!!.toInt(),
                     url.queryParameter("page")!!.toInt(),
@@ -128,36 +142,56 @@ class PretendGitHub : Dispatcher() {
                 }
             "trees" ->
                 if (isWrite) {
-                    val added =
-                        body.getValue(
-                            "tree",
-                        ).jsonArray.map { it.jsonObject }.associate { it.text("path") to it.text("sha") }
+                    val files = body.getValue("tree").jsonArray.map { it.jsonObject }
+                    val (removed, kept) = files.partition { it["sha"] == JsonNull }
+                    val added = kept.associate { it.text("path") to it.text("sha") }
+                    val gone = removed.map { it.text("path") }.toSet()
+                    val base = body["base_tree"]?.let { trees.getValue(it.jsonPrimitive.content) }.orEmpty()
                     require(added.values.all { it in blobs })
-                    json { put("sha", addTree(trees.getValue(body.text("base_tree")) + added)) }
+                    require(base.keys.containsAll(gone)) { "GitHub refuses to delete what is not there" }
+                    require((base - gone + added).isNotEmpty()) { "GitHub refuses an empty tree" }
+                    json { put("sha", addTree(base - gone + added)) }
                 } else {
                     treeListing(trees.getValue(path[2]))
                 }
             "commits" ->
                 if (isWrite) {
-                    val parent = body.getValue("parents").jsonArray.single().jsonPrimitive.content
+                    beforeBranchMoves?.let {
+                        beforeBranchMoves = null
+                        it()
+                    }
+                    val parent = body.getValue("parents").jsonArray.singleOrNull()?.jsonPrimitive?.content
                     json { put("sha", addCommit(body.text("message"), body.text("tree"), parent)) }
                 } else {
-                    json { put("tree", buildJsonObject { put("sha", commits.getValue(path[2]).tree) }) }
+                    json {
+                        put("tree", buildJsonObject { put("sha", commits.getValue(path[2]).tree) })
+                        put("message", commits.getValue(path[2]).message)
+                    }
                 }
-            "refs" -> moveBranch(body)
+            "refs" -> if (path.size == 2) startBranch(body) else moveBranch(path[3], body)
             else -> error(404, "Not Found")
         }
 
-    private fun moveBranch(body: JsonObject): MockResponse {
-        beforeBranchMoves?.let {
-            beforeBranchMoves = null
-            it()
-        }
-        require(!body.getValue("force").jsonPrimitive.boolean)
+    private fun startBranch(body: JsonObject): MockResponse {
+        val branch = body.text("ref").removePrefix("refs/heads/")
+        if (branch in heads) return error(422, "Reference already exists")
+        heads[branch] = body.text("sha")
+        return json { put("ok", true) }
+    }
+
+    private fun moveBranch(
+        branch: String,
+        body: JsonObject,
+    ): MockResponse {
         val target = body.text("sha")
+        if (body.getValue("force").jsonPrimitive.boolean) {
+            require(branch != "main") { "Saves would lose their history" }
+            heads[branch] = target
+            return json { put("ok", true) }
+        }
         val ancestors = generateSequence(commits.getValue(target)) { commit -> commit.parent?.let { commits[it] } }
-        if (ancestors.none { it.sha == head }) return error(422, "Update is not a fast forward")
-        head = target
+        if (ancestors.none { it.sha == heads[branch] }) return error(422, "Update is not a fast forward")
+        heads[branch] = target
         return json { put("ok", true) }
     }
 
@@ -191,12 +225,13 @@ class PretendGitHub : Dispatcher() {
         }
 
     private fun listCommits(
+        branch: String,
         path: String,
         perPage: Int,
         page: Int,
     ): MockResponse {
         val touching =
-            log().filter { commit ->
+            log(branch).filter { commit ->
                 val before = commit.parent?.let { trees.getValue(commits.getValue(it).tree)[path] }
                 trees.getValue(commit.tree)[path] != before
             }

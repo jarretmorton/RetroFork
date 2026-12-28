@@ -34,15 +34,24 @@ class GitHubConnection(
     val branch: String,
     val token: String,
 ) {
+    /** Where the states go: beside the saves, on a branch that keeps no history. */
+    fun forStates() = GitHubConnection(owner, repo, branch + STATES_SUFFIX, token)
+
+    val isForStates get() = branch.endsWith(STATES_SUFFIX)
+
     override fun toString() = "GitHubConnection"
+
+    private companion object {
+        const val STATES_SUFFIX = "-states"
+    }
 }
 
 /**
  * The slice of GitHub's REST API that saves need, over plain OkHttp.
  *
  * Files are written through the Git Data API (blobs, a tree, a commit, then the branch), because
- * that puts many files in one commit. The branch is never forced, so a sync that lost a race
- * finds out instead of erasing what the other device sent.
+ * that puts many files in one commit. A branch with saves is never forced, so a sync that lost a
+ * race finds out instead of erasing what the other device sent.
  */
 class GitHubClient(
     private val httpClient: OkHttpClient,
@@ -53,7 +62,7 @@ class GitHubClient(
 
     data class RemoteFile(val sha: String, val size: Long)
 
-    data class Head(val commit: String, val tree: String)
+    data class Head(val commit: String, val tree: String, val message: String = "")
 
     data class Commit(val sha: String, val message: String, val date: String)
 
@@ -78,9 +87,17 @@ class GitHubClient(
                 }
                 json(response).jsonObject.getValue("object").jsonObject.text("sha")
             }
-        val tree = getJson(url("git", "commits", commit)).jsonObject.getValue("tree").jsonObject.text("sha")
-        return Head(commit, tree)
+        val json = getJson(url("git", "commits", commit)).jsonObject
+        return Head(commit, json.getValue("tree").jsonObject.text("sha"), json.text("message"))
     }
+
+    /** The same, but null as well while the branch does not exist. */
+    fun headIfAny(): Head? =
+        try {
+            head()
+        } catch (e: GitHubException) {
+            if (e.problem == GitHubProblem.NO_BRANCH) null else throw e
+        }
 
     /** The Git Data API cannot build on an empty repo; the contents API can start one. */
     fun startEmptyRepo(readme: String) {
@@ -147,13 +164,16 @@ class GitHubClient(
         }
     }
 
-    /** A tree like [base], with [files] (path to blob) added or replaced. Nothing is ever removed. */
+    /**
+     * A tree like [base], or an empty one, with [files] (path to blob) added or replaced. Those
+     * without a blob are taken out, and have to be in [base]. No other file is ever removed.
+     */
     fun createTree(
-        base: String,
-        files: Map<String, String>,
+        base: String?,
+        files: Map<String, String?>,
     ): String =
         post(url("git", "trees")) {
-            put("base_tree", base)
+            base?.let { put("base_tree", it) }
             put(
                 "tree",
                 buildJsonArray {
@@ -174,12 +194,12 @@ class GitHubClient(
     fun createCommit(
         message: String,
         tree: String,
-        parent: String,
+        parent: String?,
     ): String =
         post(url("git", "commits")) {
             put("message", message)
             put("tree", tree)
-            put("parents", buildJsonArray { add(JsonPrimitive(parent)) })
+            put("parents", buildJsonArray { parent?.let { add(JsonPrimitive(it)) } })
         }.text("sha")
 
     /** Moves the branch to [commit], or throws BRANCH_MOVED if it is no longer where we left it. */
@@ -195,6 +215,39 @@ class GitHubClient(
             }
             requireSuccess(response)
         }
+    }
+
+    /**
+     * Points the states' branch at [commit], which has no parent, so what was there before is gone.
+     * GitHub cannot be asked to do this only if nothing changed, so it is looked at just before.
+     *
+     * @param expected where it was left, or null if there was no such branch.
+     */
+    fun replaceBranch(
+        commit: String,
+        expected: Head?,
+    ) {
+        check(connection.isForStates) { "Only the states have no history to lose" }
+        if (headIfAny()?.commit != expected?.commit) {
+            throw GitHubException(GitHubProblem.BRANCH_MOVED, "The branch moved during the sync")
+        }
+        val request =
+            if (expected == null) {
+                val body =
+                    buildJsonObject {
+                        put("ref", "refs/heads/${connection.branch}")
+                        put("sha", commit)
+                    }
+                request(url("git", "refs")).post(body.toBody())
+            } else {
+                val body =
+                    buildJsonObject {
+                        put("sha", commit)
+                        put("force", true)
+                    }
+                request(url("git", "refs", "heads", connection.branch)).patch(body.toBody())
+            }
+        execute(request).use { requireSuccess(it) }
     }
 
     /** The commits that changed [path], newest first. */

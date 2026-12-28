@@ -8,6 +8,9 @@ import com.swordfish.lemuroid.lib.storage.EmulationTreePaths
  * - `states/n64/Game.z64.slot1`
  * - `states/n64/Game.z64.slot1.metadata`
  * - `previews/mupen64plus_next_gles3/Game.z64.slot1.jpg`, by core, as on the device
+ *
+ * They have a branch of their own that holds only the latest of each, since they are large and
+ * the slots are history enough.
  */
 internal object SlotFiles {
     const val PREVIEWS = "previews"
