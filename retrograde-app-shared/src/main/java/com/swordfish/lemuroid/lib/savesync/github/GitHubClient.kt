@@ -164,10 +164,13 @@ class GitHubClient(
         }
     }
 
-    /** A tree like [base], or an empty one, with [files] (path to blob) added or replaced. Nothing is ever removed. */
+    /**
+     * A tree like [base], or an empty one, with [files] (path to blob) added or replaced. Those
+     * without a blob are taken out, and have to be in [base]. No other file is ever removed.
+     */
     fun createTree(
         base: String?,
-        files: Map<String, String>,
+        files: Map<String, String?>,
     ): String =
         post(url("git", "trees")) {
             base?.let { put("base_tree", it) }

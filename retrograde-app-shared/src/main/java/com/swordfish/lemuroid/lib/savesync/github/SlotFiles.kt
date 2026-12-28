@@ -17,6 +17,19 @@ internal object SlotFiles {
     private const val METADATA = ".metadata"
     private const val PICTURE = ".jpg"
 
+    fun state(
+        system: String,
+        gameFile: String,
+        slot: Int,
+    ) = "${EmulationTreePaths.STATES}/$system/$gameFile.slot$slot"
+
+    fun metadata(state: String) = state + METADATA
+
+    fun picture(
+        core: String,
+        state: String,
+    ) = "$PREVIEWS/$core/${state.substringAfterLast("/")}$PICTURE"
+
     /** Only the four slots: the automatic state is never synced, nor anything else in there. */
     fun mayBeSynced(path: String): Boolean =
         when (path.substringBefore("/")) {

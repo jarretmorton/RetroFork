@@ -86,6 +86,14 @@ class GitHubSyncEngineTest {
 
         fun read(path: String = GAME): String? = File(root, path).takeIf { it.exists() }?.readText()
 
+        fun deleteSlot() =
+            statesEngine.deleteSlot(
+                SLOT,
+                listOf("$SLOT.metadata", PICTURE, "previews/other/a.slot1.jpg"),
+            )
+
+        fun hasSlot() = listOf(SLOT, "$SLOT.metadata", PICTURE).map { read(it) != null }.distinct().single()
+
         fun sync() = engine.sync()
 
         /** As the app does it: the saves first, which also starts an empty repo. */
@@ -160,7 +168,7 @@ class GitHubSyncEngineTest {
         assertEquals("details of one", tablet.read("$SLOT.metadata"))
         assertEquals("picture of one", tablet.read(PICTURE))
         assertEquals(HOUR, File(tablet.root, SLOT).lastModified())
-        assertEquals(setOf(SLOT, "$SLOT.metadata", PICTURE), gitHub.paths(STATES))
+        assertEquals(setOf("README.md", SLOT, "$SLOT.metadata", PICTURE), gitHub.paths(STATES))
         assertFalse(gitHub.paths().any { it.startsWith("states/") })
     }
 
@@ -241,6 +249,101 @@ class GitHubSyncEngineTest {
         assertEquals(GitHubSyncEngine.Result(), phone.syncStates())
         assertEquals("phone", phone.read(SLOT))
         assertEquals("tablet", gitHub.file(SLOT, STATES))
+    }
+
+    @Test
+    fun `a deleted slot goes everywhere and stays gone`() {
+        val other = "states/snes/Other.smc.slot2"
+        phone.saveSlot("one", at = HOUR)
+        phone.save("other", at = HOUR, path = other)
+        phone.syncStates()
+        tablet.syncStates()
+
+        phone.deleteSlot()
+        assertFalse(phone.hasSlot())
+        assertEquals(setOf("README.md", other), gitHub.paths(STATES))
+        phone.syncStates()
+        assertFalse(phone.hasSlot())
+
+        // Something else sent in between does not make the tablet forget.
+        phone.save("newer", at = 2 * HOUR, path = other)
+        phone.syncStates()
+        tablet.syncStates()
+        assertFalse(tablet.hasSlot())
+        assertEquals("newer", tablet.read(other))
+        listOf(phone, tablet).forEach { assertEquals(GitHubSyncEngine.Result(), it.syncStates()) }
+
+        tablet.saveSlot("again", at = 3 * HOUR)
+        tablet.syncStates()
+        phone.syncStates()
+        listOf(phone, tablet).forEach {
+            assertTrue(it.hasSlot())
+            assertEquals("again", it.read(SLOT))
+        }
+    }
+
+    @Test
+    fun `the only slot can be deleted, sent or not`() {
+        phone.saveSlot("one", at = HOUR)
+        phone.deleteSlot()
+        assertFalse(phone.hasSlot())
+        phone.saveSlot("two", at = HOUR)
+        phone.syncStates()
+        phone.saveSlot("three", at = 2 * HOUR)
+        phone.deleteSlot()
+        assertFalse(phone.hasSlot())
+        assertEquals(setOf("README.md"), gitHub.paths(STATES))
+    }
+
+    @Test
+    fun `a slot deleted elsewhere stays if it was saved again here`() {
+        phone.saveSlot("one", at = HOUR)
+        phone.syncStates()
+        tablet.syncStates()
+        phone.deleteSlot()
+        // Its details are the same as before, and still have to stay.
+        tablet.save("two", at = 2 * HOUR, path = SLOT)
+        tablet.syncStates()
+        phone.syncStates()
+        listOf(phone, tablet).forEach {
+            assertTrue(it.hasSlot())
+            assertEquals("two", it.read(SLOT))
+        }
+    }
+
+    @Test
+    fun `deleting a slot leaves a newer one from another device alone`() {
+        phone.saveSlot("one", at = HOUR)
+        phone.syncStates()
+        tablet.syncStates()
+        tablet.saveSlot("newer", at = 2 * HOUR)
+        tablet.syncStates()
+
+        phone.deleteSlot()
+        assertFalse(phone.hasSlot())
+        phone.syncStates()
+        assertEquals("newer", phone.read(SLOT))
+        assertEquals("newer", gitHub.file(SLOT, STATES))
+    }
+
+    @Test
+    fun `offline a slot is not deleted, and with a game open none is taken away`() {
+        phone.saveSlot("one", at = HOUR)
+        phone.syncStates()
+        tablet.syncStates()
+        gitHub.offline = true
+        assertEquals(GitHubProblem.OFFLINE, problemOf { phone.deleteSlot() })
+        assertTrue(phone.hasSlot())
+        gitHub.offline = false
+
+        phone.deleteSlot()
+        tablet.gameOpen = true
+        tablet.syncStates()
+        assertTrue(tablet.hasSlot())
+        assertEquals(setOf("README.md"), gitHub.paths(STATES))
+        tablet.gameOpen = false
+        tablet.syncStates()
+        assertFalse(tablet.hasSlot())
     }
 
     @Test

@@ -1,5 +1,8 @@
 package com.swordfish.lemuroid.app.mobile.feature.savehistory
 
+import android.graphics.BitmapFactory
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
@@ -9,12 +12,14 @@ import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.savesync.github.GitHubProblem
 import com.swordfish.lemuroid.lib.savesync.github.GitHubSaveSync
 import com.swordfish.lemuroid.lib.savesync.github.SavedCopy
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 class SaveHistoryViewModel(
     private val gameId: Int,
@@ -31,8 +36,12 @@ class SaveHistoryViewModel(
             SaveHistoryViewModel(gameId, retrogradeDb, gitHubSaveSync) as T
     }
 
+    /** A manual state on this device, with the picture taken when it was saved. */
+    data class Slot(val slot: Int, val savedAt: Long, val picture: ImageBitmap?)
+
     data class State(
         val game: Game? = null,
+        val slots: List<Slot> = emptyList(),
         val copies: List<SavedCopy> = emptyList(),
         /** Whether the newest copy is the save on this device. */
         val isCurrent: Boolean = false,
@@ -51,6 +60,8 @@ class SaveHistoryViewModel(
 
         object Deleted : Outcome()
 
+        data class SlotDeleted(val slot: Int) : Outcome()
+
         data class NotDeleted(val problem: GitHubProblem) : Outcome()
     }
 
@@ -66,6 +77,7 @@ class SaveHistoryViewModel(
         viewModelScope.launch {
             val game = retrogradeDb.gameDao().selectById(gameId)
             _state.update { it.copy(game = game) }
+            loadSlots()
             load(1)
         }
     }
@@ -108,6 +120,33 @@ class SaveHistoryViewModel(
                 .onFailure { _outcomes.send(Outcome.NotDeleted(it.gitHubProblem())) }
             _state.update { it.copy(isWorking = false) }
         }
+    }
+
+    fun deleteSlot(slot: Slot) {
+        val game = _state.value.game ?: return
+        if (_state.value.isWorking) return
+
+        viewModelScope.launch {
+            _state.update { it.copy(isWorking = true) }
+            gitHubSaveSync.deleteSlot(game, slot.slot)
+                .onSuccess { _outcomes.send(Outcome.SlotDeleted(slot.slot)) }
+                .onFailure { _outcomes.send(Outcome.NotDeleted(it.gitHubProblem())) }
+            loadSlots()
+            _state.update { it.copy(isWorking = false) }
+        }
+    }
+
+    private suspend fun loadSlots() {
+        val game = _state.value.game ?: return
+        val slots =
+            gitHubSaveSync.slots(game).map { slot ->
+                val picture =
+                    withContext(Dispatchers.IO) {
+                        slot.picture?.let { BitmapFactory.decodeFile(it.absolutePath)?.asImageBitmap() }
+                    }
+                Slot(slot.slot, slot.savedAt, picture)
+            }
+        _state.update { it.copy(slots = slots) }
     }
 
     private suspend fun load(wanted: Int) {

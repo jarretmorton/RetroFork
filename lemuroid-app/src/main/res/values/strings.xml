@@ -229,6 +229,12 @@
     <string name="save_history_delete_keeps">The save in use stays as it is.</string>
     <string name="save_history_deleted">The save was deleted.</string>
     <string name="save_history_not_deleted">Nothing was deleted. %1$s</string>
+    <string name="save_history_slots">State slots</string>
+    <string name="save_history_slot_delete">Delete state %1$d</string>
+    <string name="save_history_slot_question">Delete this state?</string>
+    <string name="save_history_slot_question_effect">State %1$d of %2$s, from %3$s, is removed from this device, from GitHub and from your other devices.</string>
+    <string name="save_history_slot_question_keeps">It can\'t be brought back. Your in-game save stays as it is.</string>
+    <string name="save_history_slot_deleted">State %1$d was deleted.</string>
     <string name="save_history_not_restored">Nothing was restored. %1$s</string>
 
     <string name="factory_reset_question">Reset RetroFork?</string>
@@ -269,6 +275,10 @@
     <string name="game_context_menu_resume">Resume</string>
     <string name="game_context_menu_restart">Restart</string>
     <string name="game_context_menu_create_shortcut">Pin to launcher</string>
+    <string name="pin_behind_pad_title">Take the controller off first?</string>
+    <string name="pin_behind_pad_reason">Your launcher asks you to confirm in a box of its own, which can open behind the controller. RetroFork can\'t move it.</string>
+    <string name="pin_behind_pad_what_to_do">Take the controller off, then tap Continue.</string>
+    <string name="pin_behind_pad_continue">Continue</string>
 
     <string name="home_notification_title">Enable notifications</string>
     <string name="home_notification_message">RetroFork uses notifications to let you know when a game or operation is running in background.</string>

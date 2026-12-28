@@ -112,7 +112,7 @@ under Settings, Save sync.
   encrypted on the device, and refuses a public repo. The page has the steps, and the app warns a
   week before the token expires.
 - **Manual states too**, the latest of all four slots, unless you switch them off. They have a
-  branch of their own without history. The automatic state stays on the device.
+  branch of their own without history, and Save history can delete one everywhere. The automatic state stays on the device.
 
 ### A file tree you can actually see
 

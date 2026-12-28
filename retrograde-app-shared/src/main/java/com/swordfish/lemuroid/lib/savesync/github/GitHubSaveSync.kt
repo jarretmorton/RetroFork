@@ -1,8 +1,10 @@
 package com.swordfish.lemuroid.lib.savesync.github
 
 import android.content.Context
+import com.swordfish.lemuroid.lib.library.GameSystem
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SavesManager
+import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.lemuroid.lib.savesync.SaveSyncManager
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import com.swordfish.lemuroid.lib.storage.EmulationTreePaths
@@ -32,6 +34,9 @@ class GitHubSaveSync(
     data class TestResult(val fullName: String, val branch: String, val saves: Int)
 
     data class History(val copies: List<SavedCopy>, val hasMore: Boolean, val isCurrent: Boolean)
+
+    /** A manual state on this device. [slot] is 1 to 4. */
+    data class Slot(val slot: Int, val savedAt: Long, val picture: File?)
 
     val settings = GitHubSyncSettings(context)
 
@@ -105,6 +110,30 @@ class GitHubSaveSync(
         copy: SavedCopy,
     ): Result<Unit> = attempt { engine().delete(pathOf(game), copy.commit) }
 
+    /** The slots in use, as they are on this device. */
+    suspend fun slots(game: Game): List<Slot> =
+        withContext(Dispatchers.IO) {
+            (1..StatesManager.MAX_STATES).mapNotNull { slot ->
+                val state = File(directoriesManager.getStatesDirectory(), slotPath(game, slot).substringAfter("/"))
+                val pictures =
+                    picturePaths(game, slot)
+                        .map { File(directoriesManager.getStatesPreviewDirectory(), it.substringAfter("/")) }
+                Slot(slot, state.lastModified(), pictures.filter { it.isFile }.maxByOrNull { it.lastModified() })
+                    .takeIf { state.isFile && state.length() > 0 }
+            }
+        }
+
+    /** Deletes a state here and on GitHub. The other devices follow at their next sync. */
+    suspend fun deleteSlot(
+        game: Game,
+        slot: Int,
+    ): Result<Unit> =
+        attempt {
+            if (isGameOpen()) throw GitHubException(GitHubProblem.GAME_OPEN, "A game is open")
+            val state = slotPath(game, slot)
+            statesEngine().deleteSlot(state, picturePaths(game, slot) + SlotFiles.metadata(state))
+        }
+
     private suspend fun <T> attempt(block: suspend () -> T): Result<T> =
         exclusively {
             try {
@@ -176,6 +205,19 @@ class GitHubSaveSync(
         val system = EmulationTreePaths.sanitizeSystemId(game.systemId)
         return "${EmulationTreePaths.SAVES}/$system/${SavesManager.getSaveRAMFileName(game)}"
     }
+
+    private fun slotPath(
+        game: Game,
+        slot: Int,
+    ) = SlotFiles.state(EmulationTreePaths.sanitizeSystemId(game.systemId), game.fileName, slot)
+
+    /** Pictures are kept by core, and which core a state is from is not written down. */
+    private fun picturePaths(
+        game: Game,
+        slot: Int,
+    ): List<String> =
+        GameSystem.findById(game.systemId).systemCoreConfigs
+            .map { SlotFiles.picture(it.coreID.coreName, slotPath(game, slot)) }
 
     private fun problemOf(e: Exception) = (e as? GitHubException)?.problem ?: GitHubProblem.UNEXPECTED
 

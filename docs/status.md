@@ -1769,7 +1769,11 @@ of what is left of it.
 - **Configure OneDrive** is a Custom Tab. `ActivateOneDriveActivity` has no UI of its own; it
   launches Chrome at the Microsoft sign-in page and waits for the redirect.
 
-Both are external activities in another process. There is no inset to set and no window to pad.
+**A third, reported 2026-12-28: Pin to launcher.** The launcher draws the box that confirms it. With
+a pad attached the app now says so first (`PinBehindPadQuestion`), so the pad can come off before it
+opens.
+
+All are external activities in another process. There is no inset to set and no window to pad.
 Worth remembering before the next round of "this menu doesn't clear the pad": check whether the
 menu is ours first.
 
@@ -2638,7 +2642,10 @@ the main branch; the branch without history has not been tried there yet.**
 - **Compared by content, not by time.** Each file is compared with what it was when the two sides
   last agreed (`SyncBase`). OneDrive's rule, newest time wins, lets a game exit renew an old save.
 - **Both changed:** the later save is used, and the other goes into the history first.
-- **Nothing is ever deleted on either side.** A file missing on one side is copied back.
+- **Nothing goes missing by itself.** A file missing on one side is copied back. The one thing
+  deleted everywhere is a state slot someone deleted in Save history: the states' commit says so
+  in a line of its own, and a device deletes its copy unless the slot was saved again there. That
+  line stays until the slot is used again.
 - **The commit message carries each file's time and device**, one line per file. The Save history
   page reads it, so changing the format breaks old entries.
 - **Deleting in Save history hides, it does not erase.** Git can't drop one old commit without

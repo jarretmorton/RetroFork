@@ -1,6 +1,8 @@
 package com.swordfish.lemuroid.app.mobile
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Color
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
@@ -9,6 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.test.assertIsDisplayed
@@ -22,8 +25,10 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.main.Banner
 import com.swordfish.lemuroid.app.mobile.feature.main.ContextActionContent
 import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
+import com.swordfish.lemuroid.app.mobile.feature.main.PinBehindPadQuestion
 import com.swordfish.lemuroid.app.mobile.feature.main.TokenExpiryStrip
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.DeleteQuestion
+import com.swordfish.lemuroid.app.mobile.feature.savehistory.DeleteSlotQuestion
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.RestoreQuestion
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryContent
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryViewModel
@@ -200,7 +205,7 @@ class ScreenPicturesTest {
         picture("save-history") {
             Column {
                 Banner(MainRoute.SAVE_HISTORY) {}
-                SaveHistory(HISTORY)
+                SaveHistory(HISTORY.copy(slots = SLOTS))
             }
         }
 
@@ -225,6 +230,14 @@ class ScreenPicturesTest {
     @Test
     @Config(qualifiers = "+w384dp")
     fun restoreQuestion() = picture("restore-question") { RestoreQuestion(GAME, HISTORY.copies[1], {}, {}) }
+
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun pinBehindPad() = picture("pin-behind-pad") { PinBehindPadQuestion({}, {}) }
+
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun deleteSlotQuestion() = picture("delete-slot-question") { DeleteSlotQuestion(GAME, SLOTS[1], {}, {}) }
 
     @Test
     @Config(qualifiers = "+w384dp-night")
@@ -272,7 +285,8 @@ class ScreenPicturesTest {
 
     @Composable
     private fun SaveHistory(state: SaveHistoryViewModel.State) =
-        SaveHistoryContent(state = state, onBack = {}, onRestore = {}, onDelete = {}, onLoadMore = {}, onRetry = {})
+        SaveHistoryContent(state = state, onBack = {
+        }, onRestore = {}, onDelete = {}, onDeleteSlot = {}, onLoadMore = {}, onRetry = {})
 
     @Composable
     private fun Settings() {
@@ -336,6 +350,20 @@ private val GAME =
         developer = null,
         coverFrontUrl = null,
         lastIndexedAt = 0,
+    )
+
+/** One of them without a picture, as after a core changed. */
+private val SLOTS =
+    listOf(
+        SaveHistoryViewModel.Slot(
+            slot = 1,
+            savedAt = SAVED_AT,
+            picture =
+                Bitmap.createBitmap(8, 8, Bitmap.Config.ARGB_8888)
+                    .apply { eraseColor(Color.BLUE) }
+                    .asImageBitmap(),
+        ),
+        SaveHistoryViewModel.Slot(slot = 4, savedAt = SAVED_AT - DAY, picture = null),
     )
 
 private val HISTORY =

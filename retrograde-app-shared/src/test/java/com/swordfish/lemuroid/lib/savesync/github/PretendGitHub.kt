@@ -1,6 +1,7 @@
 package com.swordfish.lemuroid.lib.savesync.github
 
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.boolean
@@ -142,10 +143,14 @@ class PretendGitHub : Dispatcher() {
             "trees" ->
                 if (isWrite) {
                     val files = body.getValue("tree").jsonArray.map { it.jsonObject }
-                    val added = files.associate { it.text("path") to it.text("sha") }
+                    val (removed, kept) = files.partition { it["sha"] == JsonNull }
+                    val added = kept.associate { it.text("path") to it.text("sha") }
+                    val gone = removed.map { it.text("path") }.toSet()
                     val base = body["base_tree"]?.let { trees.getValue(it.jsonPrimitive.content) }.orEmpty()
                     require(added.values.all { it in blobs })
-                    json { put("sha", addTree(base + added)) }
+                    require(base.keys.containsAll(gone)) { "GitHub refuses to delete what is not there" }
+                    require((base - gone + added).isNotEmpty()) { "GitHub refuses an empty tree" }
+                    json { put("sha", addTree(base - gone + added)) }
                 } else {
                     treeListing(trees.getValue(path[2]))
                 }

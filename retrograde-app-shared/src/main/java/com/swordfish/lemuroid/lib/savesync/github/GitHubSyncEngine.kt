@@ -10,7 +10,7 @@ import java.util.concurrent.CancellationException
  * Each file is compared three ways: what it is here, what it is in the repo, and what it was when
  * the two last agreed. If one side changed, that side wins. If both did, the later save is used,
  * and the other is put in the repo's history first. A file missing on one side is copied back
- * rather than deleted on the other.
+ * rather than deleted on the other, unless it is a state someone deleted in the app.
  */
 class GitHubSyncEngine(
     private val client: GitHubClient,
@@ -62,6 +62,9 @@ class GitHubSyncEngine(
         val downloads = mutableListOf<Download>()
         val conflicts = mutableListOf<Conflict>()
 
+        /** Deleted on another device, by path, with what they should still hold here. */
+        val removals = mutableMapOf<String, String>()
+
         fun addConflict(
             path: String,
             usedDevice: String?,
@@ -74,6 +77,7 @@ class GitHubSyncEngine(
             uploads.removeAll { it.path in postponed }
             conflicts.removeAll { it.path in postponed }
             downloads.clear()
+            removals.clear()
         }
     }
 
@@ -103,7 +107,7 @@ class GitHubSyncEngine(
         val local = scan()
         val agreed = base.load().toMutableMap()
 
-        val plan = plan(local, remote, agreed)
+        val plan = plan(local, remote, agreed, CommitMessage.deletedIn(head?.message.orEmpty()))
         if (!canReceive()) plan.keepOnlySending()
         base.save(agreed)
         Timber.i(
@@ -122,6 +126,7 @@ class GitHubSyncEngine(
             onSent(batch.size)
         }
 
+        plan.removals.forEach { (path, expected) -> remove(path, expected, agreed) }
         val received = plan.downloads.count { receive(it, agreed) }
         return Result(received = received, conflicts = plan.conflicts)
     }
@@ -152,14 +157,23 @@ class GitHubSyncEngine(
         local: Map<String, LocalFile>,
         remote: Map<String, GitHubClient.RemoteFile>,
         agreed: MutableMap<String, String>,
+        deleted: Set<String>,
     ): Plan {
         val plan = Plan()
+        // One saved again since is a new state, and stays with all its files.
+        val savedAgain =
+            local.filter {
+                    (path, file) ->
+                file.sha != agreed[path]
+            }.keys.map { SlotFiles.group(it) }.toSet()
         (local.keys + remote.keys).sorted().forEach { path ->
             val here = local[path]
             if (here?.isTooBig == true) return@forEach
             val there = remote[path]?.sha
             when {
                 here == null -> plan.downloads += Download(path, there!!, null)
+                there == null && !keepsHistory && path in deleted && SlotFiles.group(path) !in savedAgain ->
+                    plan.removals[path] = here.sha
                 there == null -> plan.uploads += Upload(path, here)
                 here.sha == there -> agreed[path] = there
                 here.sha == agreed[path] -> plan.downloads += Download(path, there, here.sha)
@@ -237,9 +251,20 @@ class GitHubSyncEngine(
             }
         val entries =
             batch.map { CommitMessage.Entry(it.path, it.local.savedAt, device, it.path == restored) }
-        var tree = client.createTree(head?.tree, blobs)
-        if (!keepsHistory) return replaceAll(entries, tree, head)
+        if (!keepsHistory) {
+            // It says what the branch is, and keeps it from ever being empty, which GitHub refuses.
+            val readme =
+                if (head == null) {
+                    mapOf(
+                        "README.md" to client.upload(STATES_README.toByteArray()),
+                    )
+                } else {
+                    emptyMap()
+                }
+            return replaceAll(entries, client.createTree(head?.tree, blobs + readme), head)
+        }
 
+        var tree = client.createTree(head?.tree, blobs)
         var commit = client.createCommit(CommitMessage.write(device, entries), tree, head?.commit)
 
         val winners = batch.mapNotNull { upload -> upload.winner?.let { upload.path to it } }
@@ -267,6 +292,65 @@ class GitHubSyncEngine(
         val commit = client.createCommit(message, tree, parent = null)
         client.replaceBranch(commit, head)
         return GitHubClient.Head(commit, tree, message)
+    }
+
+    /**
+     * Deletes the files of a slot, [state] and [extras], here and in the repo. The commit says so,
+     * which is how the other devices know to delete theirs instead of sending it again.
+     *
+     * If another device has saved a different state there that has not come in yet, that one stays,
+     * and the next sync brings it: nobody has seen it here, so nobody meant to delete it.
+     */
+    fun deleteSlot(
+        state: String,
+        extras: List<String>,
+    ) {
+        check(!keepsHistory) { "Only states can be deleted" }
+        val paths = listOf(state) + extras
+        repeat(MAX_ROUNDS) { round ->
+            try {
+                deleteInRepo(state, paths)
+                stopIfAsked()
+                val agreed = base.load().toMutableMap()
+                paths.forEach { path ->
+                    shaOf(fileFor(path))?.let { remove(path, it, agreed) }
+                    agreed.remove(path)
+                }
+                base.save(agreed)
+                return
+            } catch (e: GitHubException) {
+                if (e.problem != GitHubProblem.BRANCH_MOVED || round == MAX_ROUNDS - 1) throw e
+            }
+        }
+    }
+
+    private fun deleteInRepo(
+        state: String,
+        paths: List<String>,
+    ) {
+        client.openRepo()
+        val head = client.headIfAny() ?: return
+        val remote = client.files(head.tree)
+        val there = remote[state]?.sha
+        if (there != null && there != shaOf(fileFor(state)) && there != base.load()[state]) return
+
+        val gone = paths.filter { it in remote }
+        if (gone.isEmpty()) return
+        val tree = client.createTree(head.tree, gone.associateWith { null })
+        replaceAll(gone.map { CommitMessage.Entry(it, now(), device, deleted = true) }, tree, head)
+    }
+
+    private fun remove(
+        path: String,
+        expected: String,
+        agreed: MutableMap<String, String>,
+    ) {
+        stopIfAsked()
+        val file = fileFor(path)
+        if (!canReceive() || shaOf(file) != expected) return
+        if (!file.delete()) throw GitHubException(GitHubProblem.UNEXPECTED, "Could not delete a file")
+        agreed.remove(path)
+        base.save(agreed)
     }
 
     private fun receive(
@@ -480,6 +564,15 @@ class GitHubSyncEngine(
         /** GitHub allows about 80 new files a minute, which only a first sync comes near. */
         private const val UPLOADS_BEFORE_PACING = 40
         private const val PACE_MILLIS = 800L
+
+        private val STATES_README =
+            """
+            # RetroFork states
+
+            The latest of each manual state, slots 1 to 4, with its picture. There is no history here:
+            this branch is replaced at each sync. To delete a state, use Save history in RetroFork.
+            A file deleted here comes back from the devices that have it.
+            """.trimIndent() + "\n"
 
         private val README =
             """

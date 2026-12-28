@@ -37,15 +37,21 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ConfirmResetDialog
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameTexts
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidSmallGameImage
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.clipOnPadPadding
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadInset
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -62,6 +68,13 @@ fun MainGameContextActions(
 ) {
     val modalSheetState = rememberModalBottomSheetState(true)
     val selectedGame = selectedGameState.value
+
+    val isPadInTheWay = rememberClipOnPadInset().value > 0.dp
+    var gameToPin by remember { mutableStateOf<Game?>(null) }
+
+    gameToPin?.let { game ->
+        PinBehindPadQuestion(onContinue = { onCreateShortcut(game) }, onDismiss = { gameToPin = null })
+    }
 
     LaunchedEffect(selectedGame) {
         if (selectedGame != null) {
@@ -86,7 +99,7 @@ fun MainGameContextActions(
                 onSaveHistory = onSaveHistory,
                 onFavoriteToggle = onFavoriteToggle,
                 shortcutSupported = shortcutSupported,
-                onCreateShortcut = onCreateShortcut,
+                onCreateShortcut = { if (isPadInTheWay) gameToPin = it else onCreateShortcut(it) },
             )
         }
     }
@@ -171,6 +184,26 @@ internal fun ContextActionContent(
             )
         }
     }
+}
+
+/** The launcher draws its own box for this, at the bottom of the screen, and it cannot be moved from here. */
+@Composable
+internal fun PinBehindPadQuestion(
+    onContinue: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ConfirmResetDialog(
+        title = stringResource(R.string.pin_behind_pad_title),
+        paragraphs =
+            listOf(
+                stringResource(R.string.pin_behind_pad_reason),
+                stringResource(R.string.pin_behind_pad_what_to_do),
+            ),
+        action = stringResource(R.string.pin_behind_pad_continue),
+        isDestructive = false,
+        onConfirm = onContinue,
+        onDismiss = onDismiss,
+    )
 }
 
 @Composable

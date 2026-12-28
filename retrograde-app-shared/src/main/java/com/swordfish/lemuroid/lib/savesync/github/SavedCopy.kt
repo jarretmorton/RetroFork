@@ -29,6 +29,8 @@ internal object CommitMessage {
         val savedAt: Long,
         val device: String,
         val restored: Boolean = false,
+        /** It was deleted at [savedAt], and is not in the commit. */
+        val deleted: Boolean = false,
     )
 
     fun write(
@@ -38,11 +40,12 @@ internal object CommitMessage {
         kept: List<String> = emptyList(),
     ): String {
         val first = entries.first().path.substringAfterLast("/")
-        val title = if (entries.size == 1) "$device: $first" else "$device: $first and ${entries.size - 1} more"
+        val what = if (entries.all { it.deleted }) "deleted $first" else first
+        val title = if (entries.size == 1) "$device: $what" else "$device: $what and ${entries.size - 1} more"
         val lines =
             entries.map {
-                val restored = if (it.restored) "$SEPARATOR$RESTORED" else ""
-                listOf(it.path, formatTime(it.savedAt), it.device).joinToString(SEPARATOR) + restored
+                val note = if (it.deleted) DELETED else RESTORED.takeIf { _ -> it.restored }
+                listOfNotNull(it.path, formatTime(it.savedAt), it.device, note).joinToString(SEPARATOR)
             }
         return "$title\n\n${(lines + kept).joinToString("\n")}\n"
     }
@@ -52,6 +55,10 @@ internal object CommitMessage {
         paths: Set<String>,
         message: String,
     ): List<String> = message.lines().filter { SEPARATOR in it && it.substringBefore(SEPARATOR) !in paths }
+
+    /** The files [message] says were deleted. */
+    fun deletedIn(message: String): Set<String> =
+        message.lines().map { it.split(SEPARATOR) }.filter { it.getOrNull(3) == DELETED }.map { it.first() }.toSet()
 
     fun read(
         path: String,
@@ -84,4 +91,5 @@ internal object CommitMessage {
 
     private const val SEPARATOR = " | "
     private const val RESTORED = "restored"
+    private const val DELETED = "deleted"
 }
