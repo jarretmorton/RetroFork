@@ -48,12 +48,14 @@ class GameLaunchTaskHandler(
     private fun cancelBackgroundWork(context: Context) {
         SaveSyncWork.cancelAutoWork(context)
         SaveSyncWork.cancelManualWork(context)
+        SaveSyncWork.cancelAfterGameWork(context)
         CacheCleanerWork.cancelCleanCacheLRU(context)
     }
 
     private fun rescheduleBackgroundWork(context: Context) {
         // Let's slightly delay the sync. Maybe the user wants to play another game.
         SaveSyncWork.enqueueAutoWork(context, afterGame = true)
+        SaveSyncWork.enqueueAfterGameWork(context)
         CacheCleanerWork.enqueueCleanCacheLRU(context)
     }
 

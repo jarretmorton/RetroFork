@@ -22,6 +22,8 @@ class GitHubSyncEngine(
     private val beforeReplace: (path: String) -> Unit = {},
     /** Whether to give up, asked before each file: a game may be about to open one. */
     private val shouldStop: () -> Boolean = { false },
+    /** Whether files here may be replaced. If not, the sync only sends, and leaves the rest for later. */
+    private val canReceive: () -> Boolean = { true },
     private val now: () -> Long = System::currentTimeMillis,
     private val pause: (millis: Long) -> Unit = Thread::sleep,
 ) {
@@ -48,6 +50,13 @@ class GitHubSyncEngine(
         val uploads = mutableListOf<Upload>()
         val downloads = mutableListOf<Download>()
         val conflicts = mutableListOf<Conflict>()
+
+        fun keepOnlySending() {
+            val postponed = uploads.filter { it.winner != null }.map { it.path }.toSet()
+            uploads.removeAll { it.path in postponed }
+            conflicts.removeAll { it.path in postponed }
+            downloads.clear()
+        }
     }
 
     /** @param restored a file that was just put back to an older version, to say so in the history. */
@@ -76,6 +85,7 @@ class GitHubSyncEngine(
         val agreed = base.load().toMutableMap()
 
         val plan = plan(local, remote, agreed)
+        if (!canReceive()) plan.keepOnlySending()
         base.save(agreed)
         Timber.i(
             "GitHub sync: %d here, %d in the repo, %d to send, %d to receive",
@@ -204,6 +214,8 @@ class GitHubSyncEngine(
         stopIfAsked()
         val content = client.download(download.sha)
         stopIfAsked()
+        // A game may have been opened since the sync began.
+        if (!canReceive()) return false
 
         val file = fileFor(download.path)
         if (shaOf(file) != download.expected) {

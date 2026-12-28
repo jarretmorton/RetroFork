@@ -23,6 +23,8 @@ class GitHubSaveSync(
     context: Context,
     private val directoriesManager: DirectoriesManager,
     private val saveSyncManager: SaveSyncManager,
+    /** Whether a game is open, even in the background. It holds its save in memory until it is left. */
+    private val isGameOpen: () -> Boolean,
 ) {
     data class TestResult(val fullName: String, val branch: String, val saves: Int)
 
@@ -86,7 +88,11 @@ class GitHubSaveSync(
     suspend fun restore(
         game: Game,
         copy: SavedCopy,
-    ): Result<Boolean> = attempt { engine().restore(pathOf(game), copy.commit) }
+    ): Result<Boolean> =
+        attempt {
+            if (isGameOpen()) throw GitHubException(GitHubProblem.GAME_OPEN, "A game is open")
+            engine().restore(pathOf(game), copy.commit)
+        }
 
     private suspend fun <T> attempt(block: suspend () -> T): Result<T> =
         exclusively {
@@ -119,6 +125,7 @@ class GitHubSaveSync(
             device = settings.read().details.device,
             beforeReplace = ::setAsideAutomaticState,
             shouldStop = { !job.isActive },
+            canReceive = { !isGameOpen() },
         )
     }
 

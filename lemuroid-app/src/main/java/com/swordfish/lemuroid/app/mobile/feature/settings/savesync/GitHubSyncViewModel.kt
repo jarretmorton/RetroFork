@@ -79,6 +79,7 @@ class GitHubSyncViewModel(
     fun choose(choice: SaveSyncChoice) {
         settings.choose(choice)
         SaveSyncWork.cancelManualWork(application)
+        SaveSyncWork.cancelAfterGameWork(application)
         SaveSyncWork.enqueueAutoWork(application)
     }
 
@@ -140,6 +141,7 @@ class GitHubSyncViewModel(
 
     fun disconnect() {
         SaveSyncWork.cancelManualWork(application)
+        SaveSyncWork.cancelAfterGameWork(application)
         SaveSyncWork.cancelAutoWork(application)
         settings.disconnect()
         form = Form(device = defaultDevice())
@@ -206,5 +208,6 @@ fun problemText(problem: GitHubProblem): Int =
         GitHubProblem.EMPTY_REPO_OTHER_BRANCH -> R.string.github_problem_empty_repo_other_branch
         GitHubProblem.RATE_LIMITED -> R.string.github_problem_rate_limited
         GitHubProblem.BRANCH_MOVED -> R.string.github_problem_branch_moved
+        GitHubProblem.GAME_OPEN -> R.string.github_problem_game_open
         GitHubProblem.UNEXPECTED -> R.string.github_problem_unexpected
     }

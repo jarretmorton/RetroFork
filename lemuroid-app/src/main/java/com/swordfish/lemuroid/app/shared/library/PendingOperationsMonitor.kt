@@ -11,19 +11,26 @@ import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.map
 
 class PendingOperationsMonitor(private val appContext: Context) {
-    enum class Operation(val uniqueId: String, val isPeriodic: Boolean) {
-        LIBRARY_INDEX(LibraryIndexScheduler.LIBRARY_INDEX_WORK_ID, false),
-        CORE_UPDATE(LibraryIndexScheduler.CORE_UPDATE_WORK_ID, false),
-        SAVES_SYNC_PERIODIC(SaveSyncWork.UNIQUE_PERIODIC_WORK_ID, true),
-        SAVES_SYNC_ONE_SHOT(SaveSyncWork.UNIQUE_WORK_ID, false),
+    /** @param countsWhenWaiting whether work that has not started yet counts as in progress too. */
+    enum class Operation(val uniqueId: String, val countsWhenWaiting: Boolean) {
+        LIBRARY_INDEX(LibraryIndexScheduler.LIBRARY_INDEX_WORK_ID, true),
+        CORE_UPDATE(LibraryIndexScheduler.CORE_UPDATE_WORK_ID, true),
+        SAVES_SYNC_PERIODIC(SaveSyncWork.UNIQUE_PERIODIC_WORK_ID, false),
+        SAVES_SYNC_ONE_SHOT(SaveSyncWork.UNIQUE_WORK_ID, true),
+        SAVES_SYNC_AFTER_GAME(SaveSyncWork.UNIQUE_AFTER_GAME_WORK_ID, false),
     }
 
     fun anyOperationInProgress(): Flow<Boolean> {
-        return operationsInProgress(*Operation.values())
+        // Not the sync after a game: it would keep the next game from being opened, which stops it.
+        return operationsInProgress(*Operation.entries.minus(Operation.SAVES_SYNC_AFTER_GAME).toTypedArray())
     }
 
     fun anySaveOperationInProgress(): Flow<Boolean> {
-        return operationsInProgress(Operation.SAVES_SYNC_ONE_SHOT, Operation.SAVES_SYNC_PERIODIC)
+        return operationsInProgress(
+            Operation.SAVES_SYNC_ONE_SHOT,
+            Operation.SAVES_SYNC_PERIODIC,
+            Operation.SAVES_SYNC_AFTER_GAME,
+        )
     }
 
     fun anyLibraryOperationInProgress(): Flow<Boolean> {
@@ -47,16 +54,16 @@ class PendingOperationsMonitor(private val appContext: Context) {
     private fun operationInProgress(operation: Operation): Flow<Boolean> {
         return WorkManager.getInstance(appContext)
             .getWorkInfosForUniqueWorkFlow(operation.uniqueId)
-            .map { if (operation.isPeriodic) isPeriodicJobRunning(it) else isJobRunning(it) }
+            .map { if (operation.countsWhenWaiting) isStartedOrWaiting(it) else isRunning(it) }
     }
 
-    private fun isJobRunning(workInfos: List<WorkInfo>): Boolean {
+    private fun isStartedOrWaiting(workInfos: List<WorkInfo>): Boolean {
         return workInfos
             .map { it.state }
             .any { it in listOf(WorkInfo.State.RUNNING, WorkInfo.State.ENQUEUED) }
     }
 
-    private fun isPeriodicJobRunning(workInfos: List<WorkInfo>): Boolean {
+    private fun isRunning(workInfos: List<WorkInfo>): Boolean {
         return workInfos
             .map { it.state }
             .any { it in listOf(WorkInfo.State.RUNNING) }

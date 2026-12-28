@@ -28,6 +28,9 @@ enum class GitHubProblem {
     /** Someone else moved the branch while this sync was writing. Retried within the sync. */
     BRANCH_MOVED,
 
+    /** A game is open, and would write its own save over the restored one when it is closed. */
+    GAME_OPEN,
+
     /** Anything else, including an answer that makes no sense. */
     UNEXPECTED,
 }

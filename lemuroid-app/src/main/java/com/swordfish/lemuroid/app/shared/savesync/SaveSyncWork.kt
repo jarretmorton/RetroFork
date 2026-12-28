@@ -6,9 +6,11 @@ import androidx.work.CoroutineWorker
 import androidx.work.Data
 import androidx.work.ExistingPeriodicWorkPolicy
 import androidx.work.ExistingWorkPolicy
+import androidx.work.ForegroundInfo
 import androidx.work.ListenableWorker
 import androidx.work.NetworkType
 import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
 import androidx.work.PeriodicWorkRequestBuilder
 import androidx.work.WorkManager
 import androidx.work.WorkerParameters
@@ -27,6 +29,7 @@ import com.swordfish.lemuroid.lib.savesync.github.SaveSyncChoice
 import dagger.Binds
 import dagger.android.AndroidInjector
 import dagger.multibindings.IntoMap
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.firstOrNull
 import kotlinx.coroutines.flow.flow
 import timber.log.Timber
@@ -60,6 +63,9 @@ class SaveSyncWork(context: Context, workerParams: WorkerParameters) :
         if (!state.isConfigured || (isAutoSync && !state.automatic)) {
             return Result.success()
         }
+
+        // The game's process ends a moment after the game does, and until then nothing can be received.
+        if (inputData.getBoolean(IS_AFTER_GAME, false)) delay(GAME_CLOSING_MILLIS)
 
         // Only for one that was asked for. An automatic one takes seconds, after every game.
         if (!isAutoSync) displayNotification()
@@ -108,20 +114,25 @@ class SaveSyncWork(context: Context, workerParams: WorkerParameters) :
     }
 
     private fun displayNotification() {
-        val notificationsManager = NotificationsManager(applicationContext)
-
-        val foregroundInfo =
-            createSyncForegroundInfo(
-                NotificationsManager.SAVE_SYNC_NOTIFICATION_ID,
-                notificationsManager.saveSyncNotification(),
-            )
-        setForegroundAsync(foregroundInfo)
+        setForegroundAsync(foregroundInfo())
     }
+
+    /** Asked for by Android 11 and older, where work that starts at once needs a notification. */
+    override suspend fun getForegroundInfo(): ForegroundInfo = foregroundInfo()
+
+    private fun foregroundInfo(): ForegroundInfo =
+        createSyncForegroundInfo(
+            NotificationsManager.SAVE_SYNC_NOTIFICATION_ID,
+            NotificationsManager(applicationContext).saveSyncNotification(),
+        )
 
     companion object {
         val UNIQUE_WORK_ID: String = SaveSyncWork::class.java.simpleName
         val UNIQUE_PERIODIC_WORK_ID: String = SaveSyncWork::class.java.simpleName + "Periodic"
+        val UNIQUE_AFTER_GAME_WORK_ID: String = SaveSyncWork::class.java.simpleName + "AfterGame"
         private const val IS_AUTO = "IS_AUTO"
+        private const val IS_AFTER_GAME = "IS_AFTER_GAME"
+        private const val GAME_CLOSING_MILLIS = 2000L
 
         fun enqueueManualWork(applicationContext: Context) {
             val inputData: Data = workDataOf(IS_AUTO to false)
@@ -164,6 +175,28 @@ class SaveSyncWork(context: Context, workerParams: WorkerParameters) :
                     .setInitialDelay(delayMinutes, TimeUnit.MINUTES)
                     .build(),
             )
+        }
+
+        /**
+         * Sends what the game just saved, at once. The periodic work is no use for it: Android may
+         * hold that back for hours once the screen is off.
+         */
+        fun enqueueAfterGameWork(applicationContext: Context) {
+            if (GitHubSyncSettings(applicationContext).chosen() != SaveSyncChoice.GITHUB) return
+
+            WorkManager.getInstance(applicationContext).enqueueUniqueWork(
+                UNIQUE_AFTER_GAME_WORK_ID,
+                ExistingWorkPolicy.REPLACE,
+                OneTimeWorkRequestBuilder<SaveSyncWork>()
+                    .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+                    .setInputData(workDataOf(IS_AUTO to true, IS_AFTER_GAME to true))
+                    .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
+                    .build(),
+            )
+        }
+
+        fun cancelAfterGameWork(applicationContext: Context) {
+            WorkManager.getInstance(applicationContext).cancelUniqueWork(UNIQUE_AFTER_GAME_WORK_ID)
         }
 
         fun cancelManualWork(applicationContext: Context) {

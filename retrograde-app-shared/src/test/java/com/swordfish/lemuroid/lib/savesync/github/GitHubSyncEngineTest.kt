@@ -45,6 +45,7 @@ class GitHubSyncEngineTest {
     ) {
         val replaced = mutableListOf<String>()
         var stop = false
+        var gameOpen = false
         val base = FileSyncBase(File(root, "base.json"))
         val engine =
             GitHubSyncEngine(
@@ -54,6 +55,7 @@ class GitHubSyncEngineTest {
                 device = name,
                 beforeReplace = { replaced += it },
                 shouldStop = { stop },
+                canReceive = { !gameOpen },
                 now = { NOW },
                 pause = {},
             )
@@ -86,6 +88,34 @@ class GitHubSyncEngineTest {
         assertEquals("{}", gitHub.file("configs/snes/Game.remap.json"))
         assertTrue("README.md" in gitHub.paths())
         assertTrue(phone.replaced.isEmpty())
+    }
+
+    @Test
+    fun `with a game open it sends every save and replaces nothing`() {
+        phone.save("one", at = HOUR)
+        phone.sync()
+        tablet.sync()
+
+        phone.gameOpen = true
+        listOf("two", "three").forEachIndexed { index, content ->
+            phone.save(content, at = (index + 2) * HOUR)
+            assertEquals(1, phone.sync().sent)
+            assertEquals(content, gitHub.file(GAME))
+        }
+
+        tablet.sync()
+        tablet.save("four", at = 5 * HOUR)
+        tablet.sync()
+        assertEquals(0, phone.sync().received)
+        assertEquals("three", phone.read())
+
+        phone.save("older", at = 4 * HOUR)
+        assertEquals(GitHubSyncEngine.Result(), phone.sync())
+        assertEquals("four", gitHub.file(GAME))
+
+        phone.gameOpen = false
+        assertEquals(1, phone.sync().conflicts.size)
+        assertEquals("four", phone.read())
     }
 
     @Test

@@ -126,7 +126,7 @@
     </plurals>
     <string name="github_sync_now">Sync now</string>
     <string name="github_sync_automatic">Sync automatically</string>
-    <string name="github_sync_automatic_description">When the app opens and after each game, on any connection</string>
+    <string name="github_sync_automatic_description">When the app opens and each time you leave a game, on any connection</string>
     <string name="github_sync">GitHub sync</string>
     <string name="github_sync_description">Keeps your in-game saves and button layouts in a private GitHub repo, shared by your devices. Save states stay on this device.</string>
     <string name="github_sync_repository">Repository</string>
@@ -198,6 +198,7 @@
     <string name="github_problem_empty_repo_other_branch">The repo is empty, and its first branch has another name. Use that name, which is almost always main.</string>
     <string name="github_problem_rate_limited">GitHub asked to slow down. What was sent stays there. Try again in an hour.</string>
     <string name="github_problem_branch_moved">Another device was syncing at the same time. Try again.</string>
+    <string name="github_problem_game_open">A game is still open. Quit it from its menu first, then try again.</string>
     <string name="github_problem_unexpected">Something went wrong. Try again, and if it stays, look in Diagnostics.</string>
 
     <!-- A game's earlier saves -->

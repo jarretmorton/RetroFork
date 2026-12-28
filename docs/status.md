@@ -2641,6 +2641,11 @@ GitHub or on a phone.**
   page reads it, so changing the format breaks old entries.
 - **A save that arrives sets the automatic state aside** (`.state.aside`). Otherwise the game would
   start from that state and the save would seem not to have come.
+- **A sync starts each time a game is left.** Quitting reaches `GameLaunchTaskHandler`; leaving by
+  the Home button writes the save in the game's own process, which tells the main one through
+  `GameSavedReceiver`. Build 147 missed the second, and left the first to work that Android may
+  hold back for hours. While a game is open a sync only sends: the game would write over anything
+  received when it closes.
 - **The token is not a preference.** `TokenStore` keeps it encrypted, outside Android's backup. It
   must never reach a log, an export or an address. A public repo is refused at every sync.
 - **Until someone chooses, a OneDrive that was set up goes on as before** (`GitHubSaveSync.choice`).
