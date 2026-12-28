@@ -48,6 +48,8 @@ class GitHubSyncSettings(context: Context) {
         val details: Details = Details(),
         val hasToken: Boolean = false,
         val automatic: Boolean = true,
+        /** Whether the four state slots go too. Never the automatic state. */
+        val includeStates: Boolean = true,
         val lastSync: LastSync = LastSync(),
     ) {
         val isConfigured get() = details.repository.isNotEmpty() && hasToken
@@ -89,6 +91,7 @@ class GitHubSyncSettings(context: Context) {
                 ),
             hasToken = token() != null,
             automatic = preferences.getBoolean(AUTOMATIC, true),
+            includeStates = preferences.getBoolean(INCLUDE_STATES, true),
             lastSync =
                 LastSync(
                     completedAt = longOrNull(COMPLETED_AT),
@@ -105,6 +108,8 @@ class GitHubSyncSettings(context: Context) {
     fun choose(choice: SaveSyncChoice) = edit { putString(CHOICE, choice.name) }
 
     fun setAutomatic(automatic: Boolean) = edit { putBoolean(AUTOMATIC, automatic) }
+
+    fun setIncludeStates(include: Boolean) = edit { putBoolean(INCLUDE_STATES, include) }
 
     /** An empty [token] removes the saved one. */
     fun save(
@@ -202,6 +207,7 @@ class GitHubSyncSettings(context: Context) {
         private const val TOKEN_EXPIRES = PREFIX + "token_expires"
         private const val TOKEN_SAVED_AT = PREFIX + "token_saved_at"
         private const val AUTOMATIC = PREFIX + "automatic"
+        private const val INCLUDE_STATES = PREFIX + "include_states"
         private const val COMPLETED_AT = PREFIX + "completed_at"
         private const val PROBLEM = PREFIX + "problem"
         private const val CONFLICTS = PREFIX + "conflicts"

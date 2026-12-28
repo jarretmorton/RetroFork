@@ -63,6 +63,7 @@ fun SaveSyncSettingsScreen(
                         GitHubSyncActions(
                             onSyncNow = gitHubViewModel::syncNow,
                             onAutomaticChange = gitHubViewModel::setAutomatic,
+                            onIncludeStatesChange = gitHubViewModel::setIncludeStates,
                             onFormChange = { gitHubViewModel.form = it },
                             onSave = gitHubViewModel::save,
                             onTest = gitHubViewModel::testConnection,

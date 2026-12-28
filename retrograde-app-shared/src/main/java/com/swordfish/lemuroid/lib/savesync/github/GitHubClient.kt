@@ -20,8 +20,10 @@ import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.RequestBody
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okio.BufferedSink
 import okio.ByteString.Companion.toByteString
 import java.io.IOException
 
@@ -123,11 +125,27 @@ class GitHubClient(
         return bytes
     }
 
+    /** Encoded while it is sent: a state may be 30 MB, which as one text would not fit in memory. */
     fun upload(content: ByteArray): String =
-        post(url("git", "blobs")) {
-            put("content", content.toByteString().base64())
-            put("encoding", "base64")
-        }.text("sha")
+        json(execute(request(url("git", "blobs")).post(BlobBody(content)))).jsonObject.text("sha")
+
+    private class BlobBody(private val content: ByteArray) : RequestBody() {
+        override fun contentType() = "application/json".toMediaType()
+
+        override fun writeTo(sink: BufferedSink) {
+            sink.writeUtf8("{\"encoding\":\"base64\",\"content\":\"")
+            for (start in content.indices step CHUNK_BYTES) {
+                val size = minOf(CHUNK_BYTES, content.size - start)
+                sink.writeUtf8(content.toByteString(start, size).base64())
+            }
+            sink.writeUtf8("\"}")
+        }
+
+        private companion object {
+            /** A multiple of three, so that the pieces join up into one valid text. */
+            const val CHUNK_BYTES = 3 * 16 * 1024
+        }
+    }
 
     /** A tree like [base], with [files] (path to blob) added or replaced. Nothing is ever removed. */
     fun createTree(

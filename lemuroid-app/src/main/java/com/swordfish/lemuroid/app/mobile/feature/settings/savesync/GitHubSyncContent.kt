@@ -80,6 +80,7 @@ private const val CONFLICTS_SHOWN = 5
 internal class GitHubSyncActions(
     val onSyncNow: () -> Unit = {},
     val onAutomaticChange: (Boolean) -> Unit = {},
+    val onIncludeStatesChange: (Boolean) -> Unit = {},
     val onFormChange: (GitHubSyncViewModel.Form) -> Unit = {},
     val onSave: () -> Unit = {},
     val onTest: () -> Unit = {},
@@ -138,6 +139,12 @@ internal fun GitHubSyncContent(
             title = { Text(text = stringResource(R.string.github_sync_automatic)) },
             subtitle = { Text(text = stringResource(R.string.github_sync_automatic_description)) },
             onCheckedChange = actions.onAutomaticChange,
+        )
+        LemuroidSettingsSwitch(
+            state = rememberMemoryBooleanSettingState(settings.includeStates),
+            title = { Text(text = stringResource(R.string.github_sync_include_states)) },
+            subtitle = { Text(text = stringResource(R.string.github_sync_include_states_description)) },
+            onCheckedChange = actions.onIncludeStatesChange,
         )
     }
 
@@ -206,13 +213,19 @@ private fun Quiet(text: String) {
     )
 }
 
-/** Only saves have a history to look at in the app; a layout's is in the repo. */
+/** Saves and states have a history to look at in the app; a layout's is in the repo. */
 @Composable
 private fun conflictText(conflict: GitHubSyncEngine.Conflict): String {
     val isSave = conflict.path.startsWith("${EmulationTreePaths.SAVES}/")
     val name = conflict.path.substringAfterLast("/").substringBeforeLast(".")
     val device = conflict.usedDevice
+    val isState = conflict.path.startsWith("${EmulationTreePaths.STATES}/")
+    // `Star Racer.z64.slot1`
+    val slot = conflict.path.substringAfterLast(".slot")
+    val game = name.substringBeforeLast(".")
     return when {
+        isState && device == null -> stringResource(R.string.github_conflict_state, slot, game)
+        isState -> stringResource(R.string.github_conflict_state_from, slot, game, device.orEmpty())
         !isSave -> stringResource(R.string.github_conflict_layout, name)
         device == null -> stringResource(R.string.github_conflict_save, name)
         else -> stringResource(R.string.github_conflict_save_from, name, device)
@@ -232,7 +245,7 @@ private fun DetailsCard(
 
     LemuroidCardSettingsGroup(title = { Text(text = stringResource(R.string.github_sync)) }) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Quiet(stringResource(R.string.github_sync_description))
+            Quiet(stringResource(R.string.github_sync_description_with_states))
 
             Field(R.string.github_sync_repository, form.repository, R.string.github_sync_repository_example) {
                 actions.onFormChange(form.copy(repository = it))

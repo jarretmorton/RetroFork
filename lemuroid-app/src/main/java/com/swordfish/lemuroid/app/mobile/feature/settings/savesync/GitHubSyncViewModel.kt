@@ -85,6 +85,8 @@ class GitHubSyncViewModel(
 
     fun setAutomatic(automatic: Boolean) = settings.setAutomatic(automatic)
 
+    fun setIncludeStates(include: Boolean) = settings.setIncludeStates(include)
+
     fun syncNow() = SaveSyncWork.enqueueManualWork(application)
 
     fun save() {
