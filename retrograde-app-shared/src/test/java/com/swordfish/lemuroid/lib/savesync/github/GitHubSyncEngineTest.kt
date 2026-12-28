@@ -214,6 +214,26 @@ class GitHubSyncEngineTest {
         assertEquals(31L * 1024 * 1024, File(phone.root, SLOT).length())
     }
 
+    /** Seen on a phone: replacing a file left it with the time of the one before. */
+    @Test
+    fun `a changed file whose time stood still is dated by the sync`() {
+        phone.save("one", at = HOUR)
+        phone.sync()
+        phone.save("two", at = HOUR)
+        phone.sync()
+
+        assertEquals(listOf(NOW, HOUR), phone.engine.history(GAME).first.map { it.savedAt })
+    }
+
+    @Test
+    fun `two different saves with the same date are both in the history`() {
+        val message = "Phone: Star Racer.srm\n\n$GAME | 2026-12-28T08:30:30Z | Phone\n"
+        gitHub.commit(GAME, "one", message)
+        gitHub.commit(GAME, "two", message)
+
+        assertEquals(2, phone.engine.history(GAME).first.size)
+    }
+
     @Test
     fun `names with spaces, brackets and signs survive`() {
         val path = "saves/gba/100% Game #1 (U) [!] + ? 5%20.srm"

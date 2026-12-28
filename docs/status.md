@@ -2628,7 +2628,7 @@ In-game saves (`saves/`), manual states (`states/`, slots 1 to 4) and button lay
 every earlier save kept and restorable in the app. The owner's decisions: OneDrive stays beside it
 until GitHub has proved itself, then goes; one of the two is in use at a time; manual states keep
 the same history; the automatic state is never synced. The first sync has worked on the owner's
-phone against the real GitHub. **The states have not been tried there yet.**
+phone against the real GitHub, and so have the states: saves arrived 10 to 17 seconds after they were made.
 
 - **Code:** `lib/savesync/github/` in `retrograde-app-shared`. `GitHubSyncEngine` decides,
   `GitHubClient` talks to the API, `GitHubSaveSync` is what the app calls. The tests run it against
@@ -2649,6 +2649,9 @@ phone against the real GitHub. **The states have not been tried there yet.**
 - **A state is three files:** the state, its `.metadata`, and a picture under `previews/<core>/`.
   `SlotFiles` keeps them in one commit, so an old version comes back whole. The picture's folder is
   the app's private one on the device. A state over 30 MB is left out, and only the log says so.
+- **Replacing a file on the owner's phone left its old time on it** (seen in the repo, build 148:
+  two different saves of one slot, both dated 08:30:30). Saves are now dated outright when written,
+  and a sync does not believe a changed file that claims to be no newer than the last one.
 - **The token is not a preference.** `TokenStore` keeps it encrypted, outside Android's backup. It
   must never reach a log, an export or an address. A public repo is refused at every sync.
 - **Until someone chooses, a OneDrive that was set up goes on as before** (`GitHubSaveSync.choice`).

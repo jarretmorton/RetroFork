@@ -157,13 +157,26 @@ class GitHubSyncEngine(
                 there == null -> plan.uploads += Upload(path, here)
                 here.sha == there -> agreed[path] = there
                 here.sha == agreed[path] -> plan.downloads += Download(path, there, here.sha)
-                there == agreed[path] -> plan.uploads += Upload(path, here)
+                there == agreed[path] -> plan.uploads += Upload(path, credibleDate(path, here))
                 agreed[path] == null && isOldVersion(path, here.sha) ->
                     plan.downloads += Download(path, there, here.sha)
                 else -> planConflict(plan, path, here, there)
             }
         }
         return plan
+    }
+
+    /**
+     * A file that changed since the repo's version was saved later than it, whatever its own time
+     * says: some phones leave that as it was when a file is replaced.
+     */
+    private fun credibleDate(
+        path: String,
+        here: LocalFile,
+    ): LocalFile {
+        if (SlotFiles.isExtra(path)) return here
+        val last = client.commits(path, 1).firstOrNull()?.let { CommitMessage.read(path, it) } ?: return here
+        return if (here.savedAt > last.savedAt) here else LocalFile(here.file, here.sha, now(), here.isTooBig)
     }
 
     /**
@@ -284,12 +297,26 @@ class GitHubSyncEngine(
     ): Pair<List<SavedCopy>, Boolean> {
         client.openRepo()
         val commits = client.commits(path, HISTORY_PAGE, page)
-        val copies =
-            commits
-                .map { CommitMessage.read(path, it) }
-                // A version put back after a conflict is there twice. The newer mention is enough.
-                .distinctBy { if (it.device == null) it.commit else Triple(it.savedAt, it.device, it.restored) }
-        return copies to (commits.size == HISTORY_PAGE)
+        val copies = commits.map { CommitMessage.read(path, it) }
+        return withoutRepeats(path, copies) to (commits.size == HISTORY_PAGE)
+    }
+
+    /**
+     * A version put back after a conflict is there twice, and the newer mention is enough. Two
+     * with the same date are only taken for one if they also hold the same.
+     */
+    private fun withoutRepeats(
+        path: String,
+        copies: List<SavedCopy>,
+    ): List<SavedCopy> {
+        val alike = copies.groupBy { it.copy(commit = "") }
+        return copies.distinctBy { copy ->
+            val key = copy.copy(commit = "")
+            when {
+                copy.device == null || alike.getValue(key).size == 1 -> copy.commit
+                else -> key to client.fileAt(path, copy.commit)
+            }
+        }
     }
 
     /** Whether what is on this device is the newest version in the repo. */
