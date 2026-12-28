@@ -1,6 +1,8 @@
 # RetroFork
 
-<img width="990" height="984" alt="Screenshot_20260807_205430_Claude(1)" src="https://github.com/user-attachments/assets/19b023ca-50a3-41f3-b810-ec9bbf2207cd" style="width: 15%;"/>
+<img width="120" height="120" alt="RetroFork icon" src="docs/icon.png"/>
+
+**Retro games with over screen control**
 
 A personal Android emulator built on a phone for use with clip-on controllers.
 

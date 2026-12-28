@@ -1161,6 +1161,9 @@ stored copy could drift after a reinstall and then lie about the home screen.
 Resources are generated (`scratchpad/gen_icons.py`, kept out of the repo) — vector foregrounds with
 gradients, a knocked-out monochrome layer for themed icons, raster mipmaps for API 23–25.
 
+**The README logo is `docs/icon.svg` and `docs/icon.png`**: the dark icon, cropped to the middle 72 of its 108 as
+a phone shows it. They are copies of the shapes and colors in `tools/gen_icons.py`; if the icon changes, change them too.
+
 A warm/cool "two plastics" nudge was drawn and **declined** — the human preferred the symmetry of
 one grey inverted.
 
