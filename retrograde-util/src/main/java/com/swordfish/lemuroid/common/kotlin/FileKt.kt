@@ -21,6 +21,7 @@ package com.swordfish.lemuroid.common.kotlin
 
 import android.util.AtomicFile
 import androidx.documentfile.provider.DocumentFile
+import timber.log.Timber
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
@@ -107,6 +108,14 @@ private fun readBytesUncompressedStream(inputStream: InputStream): ByteArray =
         return os.toByteArray()
     }
 
+/**
+ * Said outright, because on shared storage a file that replaces another can keep the time of the
+ * one it replaced. Saves are compared, and shown, by when they were written.
+ */
+private fun File.dateNow() {
+    if (!setLastModified(System.currentTimeMillis())) Timber.w("Could not date %s", name)
+}
+
 /** Write bytes to file using AtomicFile to prevent corruption. */
 fun File.writeBytesAtomic(data: ByteArray) {
     val atomicFile = AtomicFile(this)
@@ -114,6 +123,7 @@ fun File.writeBytesAtomic(data: ByteArray) {
     try {
         outputStream.use { it.write(data) }
         atomicFile.finishWrite(outputStream)
+        dateNow()
     } catch (e: Throwable) {
         atomicFile.failWrite(outputStream)
         throw e
@@ -133,6 +143,7 @@ fun File.writeTextAtomic(text: String) {
     try {
         outputStream.writer().use { it.write(text) }
         atomicFile.finishWrite(outputStream)
+        dateNow()
     } catch (e: Throwable) {
         atomicFile.failWrite(outputStream)
         throw e
@@ -150,6 +161,7 @@ fun File.writeBytesCompressedAtomic(array: ByteArray) {
             }
         }
         atomicFile.finishWrite(outputStream)
+        dateNow()
     } catch (e: Throwable) {
         atomicFile.failWrite(outputStream)
         throw e
