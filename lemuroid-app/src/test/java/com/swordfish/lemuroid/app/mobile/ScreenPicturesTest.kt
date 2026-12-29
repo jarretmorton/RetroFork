@@ -24,6 +24,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -274,6 +275,58 @@ class ScreenPicturesTest {
             press(KeyEvent.KEYCODE_DPAD_UP)
             assertGrown(it)
         }
+    }
+
+    /** Left and Right stay in the row they are in, however often they are pressed. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    @Config(qualifiers = "+w384dp-h532dp-night")
+    fun rowsHaveEnds() {
+        val query = mutableStateOf<String?>(null)
+        lateinit var input: InputModeManager
+        rule.setContent {
+            input = LocalInputModeManager.current
+            AppTheme { Library(query.value, titles = List(8) { "Game $it" }) }
+        }
+
+        fun press(
+            code: Int,
+            times: Int = 1,
+        ) = repeat(times) {
+            rule.onRoot().performKeyInput { pressKey(Key(code)) }
+            rule.waitForIdle()
+        }
+
+        fun assertOn(
+            title: String,
+            shelf: Int = 0,
+        ) = rule.onAllNodesWithText(title)[shelf].assertIsFocused()
+
+        rule.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
+        rule.onAllNodesWithText("Game 0")[0].requestFocus()
+        // Past the games that are on screen, then more often than there are games.
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, times = 4)
+        assertOn("Game 4")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, times = 6)
+        assertOn("Game 7")
+        press(KeyEvent.KEYCODE_DPAD_LEFT, times = 10)
+        assertOn("Game 0")
+
+        // Up still leaves the row, and Down goes back to it.
+        press(KeyEvent.KEYCODE_DPAD_UP)
+        rule.onNodeWithContentDescription("Search games").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        rule.onNodeWithContentDescription("Search games").assertIsNotFocused()
+
+        query.value = "game"
+        rule.waitForIdle()
+        rule.onNodeWithText("Game 7").requestFocus()
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, times = 3)
+        assertOn("Game 6")
+        press(KeyEvent.KEYCODE_DPAD_LEFT, times = 3)
+        assertOn("Game 7")
+        press(KeyEvent.KEYCODE_DPAD_DOWN)
+        assertOn("Game 5")
     }
 
     /** With nothing but the controller: open, type, delete, Done, start a game, and B to close. */
