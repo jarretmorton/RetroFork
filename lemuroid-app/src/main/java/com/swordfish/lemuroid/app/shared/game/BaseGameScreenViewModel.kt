@@ -190,14 +190,18 @@ class BaseGameScreenViewModel(
         return touchControls.getTouchHapticFeedbackMode()
     }
 
+    private var startsFromSlot = false
+
     fun createRetroView(
         context: Context,
         lifecycle: LifecycleOwner,
     ): GLRetroView {
         val (gameData, result) = retroGameView.createRetroView(context, lifecycle)
         viewModelScope.launch {
-            gameData.quickSaveData?.let {
-                saves.restoreAutoSaveAsync(it)
+            if (startsFromSlot) {
+                saves.startFromSlot(gameData.quickSaveData)
+            } else {
+                gameData.quickSaveData?.let { saves.restoreAutoSaveAsync(it) }
             }
         }
         return result
@@ -209,9 +213,18 @@ class BaseGameScreenViewModel(
         systemCoreConfig: SystemCoreConfig,
         gameLoader: GameLoader,
         requestLoadSave: Boolean,
+        requestSlot: Int?,
     ) {
         Timber.i("Calling load game: $game")
-        retroGameView.initialize(applicationContext, game, systemCoreConfig, gameLoader, requestLoadSave)
+        startsFromSlot = requestSlot != null
+        retroGameView.initialize(
+            applicationContext,
+            game,
+            systemCoreConfig,
+            gameLoader,
+            requestLoadSave,
+            requestSlot,
+        )
     }
 
     fun showEditControls(show: Boolean) {

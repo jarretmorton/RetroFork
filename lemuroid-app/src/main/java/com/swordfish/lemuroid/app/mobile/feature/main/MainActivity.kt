@@ -549,6 +549,8 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                     factory = SaveHistoryViewModel.Factory(gameId, retrogradeDb, gitHubSaveSync),
                                 ),
                             onBack = { navController.popBackStack() },
+                            onPlaySave = { gameInteractor.onGameRestart(it) },
+                            onPlaySlot = { game, slot -> gameInteractor.onGamePlayFromSlot(game, slot - 1) },
                         )
                     }
                     composable(MainRoute.SETTINGS) {

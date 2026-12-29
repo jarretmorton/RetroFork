@@ -29,6 +29,8 @@ import com.swordfish.lemuroid.app.mobile.feature.main.PinBehindPadQuestion
 import com.swordfish.lemuroid.app.mobile.feature.main.TokenExpiryStrip
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.DeleteQuestion
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.DeleteSlotQuestion
+import com.swordfish.lemuroid.app.mobile.feature.savehistory.PlayQuestion
+import com.swordfish.lemuroid.app.mobile.feature.savehistory.PlayRequest
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.RestoreQuestion
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryContent
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryViewModel
@@ -237,6 +239,11 @@ class ScreenPicturesTest {
 
     @Test
     @Config(qualifiers = "+w384dp")
+    fun playQuestion() =
+        picture("play-question") { PlayQuestion(GAME, PlayRequest(1, SAVED_AT - DAY) {}, SAVED_AT, {}) }
+
+    @Test
+    @Config(qualifiers = "+w384dp")
     fun deleteSlotQuestion() = picture("delete-slot-question") { DeleteSlotQuestion(GAME, SLOTS[1], {}, {}) }
 
     @Test
@@ -285,8 +292,17 @@ class ScreenPicturesTest {
 
     @Composable
     private fun SaveHistory(state: SaveHistoryViewModel.State) =
-        SaveHistoryContent(state = state, onBack = {
-        }, onRestore = {}, onDelete = {}, onDeleteSlot = {}, onLoadMore = {}, onRetry = {})
+        SaveHistoryContent(
+            state = state,
+            onBack = {},
+            onPlaySave = {},
+            onPlaySlot = {},
+            onRestore = { _, _ -> },
+            onDelete = {},
+            onDeleteSlot = {},
+            onLoadMore = {},
+            onRetry = {},
+        )
 
     @Composable
     private fun Settings() {

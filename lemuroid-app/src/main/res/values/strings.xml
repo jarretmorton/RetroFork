@@ -229,6 +229,13 @@
     <string name="save_history_delete_keeps">The save in use stays as it is.</string>
     <string name="save_history_deleted">The save was deleted.</string>
     <string name="save_history_not_deleted">Nothing was deleted. %1$s</string>
+    <string name="save_history_restore_and_play">Restore and play</string>
+    <string name="save_history_play">Play</string>
+    <string name="save_history_slot_play">Play from state %1$d</string>
+    <string name="save_history_play_question">Play from this save?</string>
+    <string name="save_history_play_from_save">%1$s starts from its in-game save of %2$s.</string>
+    <string name="save_history_play_from_slot">%1$s starts from state %2$d, saved %3$s.</string>
+    <string name="save_history_play_loses">You won\'t be able to go back to where you left the game on %1$s, unless you saved there.</string>
     <string name="save_history_slots">State slots</string>
     <string name="save_history_slot_delete">Delete state %1$d</string>
     <string name="save_history_slot_question">Delete this state?</string>

@@ -123,6 +123,15 @@ class GitHubSaveSync(
             }
         }
 
+    /** When the game was last left, if it would go on from there, which starting from a save undoes. */
+    suspend fun leftAt(game: Game): Long? =
+        withContext(Dispatchers.IO) {
+            val system = EmulationTreePaths.sanitizeSystemId(game.systemId)
+            File(directoriesManager.getStatesDirectory(), "$system/${game.fileName}.state")
+                .takeIf { it.isFile && it.length() > 0 }
+                ?.lastModified()
+        }
+
     /** Deletes a state here and on GitHub. The other devices follow at their next sync. */
     suspend fun deleteSlot(
         game: Game,

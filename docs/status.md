@@ -2665,6 +2665,10 @@ the main branch; the branch without history has not been tried there yet.**
 - **A state is three files:** the state, its `.metadata`, and a picture under `previews/<core>/`.
   `SlotFiles` keeps them in one commit. The picture's folder is the app's private one on the
   device. A state over 30 MB is left out, and only the log says so.
+- **Playing from Save history.** A slot's index travels in the game's intent, and the loader reads
+  that slot where it would have read the automatic state. An in-game save starts as Restart does. If
+  Android closes a game in the background and brings it back, it goes on from its automatic state
+  instead, whatever it was started from. Not tried on a phone yet.
 - **Replacing a file on the owner's phone left its old time on it** (seen in the repo, build 148:
   two different saves of one slot, both dated 08:30:30). Saves are now dated outright when written,
   and a sync does not believe a changed file that claims to be no newer than the last one.

@@ -127,13 +127,18 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             }
         }
 
+        // Android closed the game while it was in the background. It goes on from there, not from
+        // wherever it was first started.
+        val wasBroughtBack = savedInstanceState != null
+
         lifecycleScope.launch {
             baseGameScreenViewModel.loadGame(
                 applicationContext,
                 game,
                 systemCoreConfig,
                 gameLoader,
-                intent.getBooleanExtra(EXTRA_LOAD_SAVE, false),
+                requestLoadSave = intent.getBooleanExtra(EXTRA_LOAD_SAVE, false) || wasBroughtBack,
+                requestSlot = intent.getIntExtra(EXTRA_SLOT, NO_SLOT).takeIf { it != NO_SLOT && !wasBroughtBack },
             )
         }
 
@@ -421,6 +426,8 @@ abstract class BaseGameActivity : ImmersiveActivity() {
 
         private const val EXTRA_GAME = "GAME"
         private const val EXTRA_LOAD_SAVE = "LOAD_SAVE"
+        private const val EXTRA_SLOT = "SLOT"
+        private const val NO_SLOT = -1
         private const val EXTRA_LEANBACK = "LEANBACK"
         private const val EXTRA_SYSTEM_CORE_CONFIG = "EXTRA_SYSTEM_CORE_CONFIG"
 
@@ -439,6 +446,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
             game: Game,
             loadSave: Boolean,
             useLeanback: Boolean,
+            slot: Int? = null,
         ) {
             val gameActivity =
                 if (useLeanback) {
@@ -450,6 +458,7 @@ abstract class BaseGameActivity : ImmersiveActivity() {
                 Intent(activity, gameActivity).apply {
                     putExtra(EXTRA_GAME, game)
                     putExtra(EXTRA_LOAD_SAVE, loadSave)
+                    putExtra(EXTRA_SLOT, slot ?: NO_SLOT)
                     putExtra(EXTRA_LEANBACK, useLeanback)
                     putExtra(EXTRA_SYSTEM_CORE_CONFIG, systemCoreConfig)
                 },
