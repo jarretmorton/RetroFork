@@ -2698,6 +2698,13 @@ the main branch; the branch without history has not been tried there yet.**
 - To remove OneDrive later: the `ACCOUNT` choice, `AccountSyncContent`, and `savesync/` in
   `lemuroid-app-ext-free`.
 
+## README pictures (2026-12-29)
+
+The README's pictures are in `docs/screenshots/`, drawn from the real screens by a copy of
+`ScreenPicturesTest` with made-up games, at 384 by 832 dp. The controller under them and the game
+scenes are drawings. They replaced seven uploads from August that showed the old look. The script is
+not in the repo, because its output is only wanted when a screen in the README changes.
+
 ## Open questions
 
 - ~~**Smoke test:** which option?~~ **Settled 2026-08-02: option 1, accept it.** The KVM

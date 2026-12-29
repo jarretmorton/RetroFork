@@ -9,11 +9,19 @@ A personal Android emulator built on a phone for use with clip-on controllers.
 RetroFork is a fork of [Lemuroid](https://github.com/Swordfish90/Lemuroid), a libretro frontend for
 Android. It exists because the app I wanted didn't exist — Lemuroid was about 90% of it,
 and the missing 10% was specific enough that no store listing was going to cover it: save sync to
-OneDrive without Google Play services, emulator files somewhere I could actually see them, complete
+OneDrive or GitHub without Google Play services, emulator files somewhere I could actually see them, complete
 remapping of a clip-on gamepad, and a picture that gets out of the way of a gamepad that sits on the screen.
 
 It is a personal build. It is not affiliated with the Lemuroid project and not on any store. The
 latest build is an APK on the [releases page](../../releases/tag/latest).
+
+<p>
+  <img src="docs/screenshots/library.png" width="240" alt="The library in the dark theme, with badges for saves on the covers">
+  <img src="docs/screenshots/search.png" width="240" alt="Searching the library with the app's own keyboard above the clip-on controller">
+  <img src="docs/screenshots/save-history.png" width="240" alt="Save history: two state slots and four in-game saves, with play, restore and delete">
+</p>
+
+<sub>The pictures on this page are the app's own screens with made-up games. The controller and the game scenes are drawings.</sub>
 
 ---
 
@@ -27,7 +35,7 @@ That constraint is not a novelty; it shaped the architecture:
 | Constraint | Consequence in the code |
 |---|---|
 | No `adb`, ever | An on-device diagnostics pipeline — rotating file log, crash handler, and a share button — replaces logcat. A bug report is a file share. |
-| No local Android SDK | Logic that matters is extracted into pure Kotlin with no Android imports, specifically so it unit-tests on the JVM. Lemuroid shipped zero tests; this fork has 136. |
+| No local Android SDK | Logic that matters is extracted into pure Kotlin with no Android imports, specifically so it unit-tests on the JVM. Lemuroid shipped zero tests; this fork has 219. |
 | CI is the only compiler | GitHub Actions builds every push and republishes a rolling `latest` pre-release, so the phone has a stable tap-to-install link. |
 | Sessions are ephemeral | All project state lives in the repo — [`PLAN.md`](PLAN.md) for the plan, [`docs/status.md`](docs/status.md) for everything learned. |
 | A test cycle costs ~5 minutes | Work is batched, self-verified in CI, and device testing happens at deliberate checkpoints rather than continuously. |
@@ -75,8 +83,29 @@ per game *and* globally.
 The rectangle itself is one Lemuroid already had and drove from its layout; RetroFork makes it
 something a game can override.
 
-<img width="1080" height="2340" alt="Screenshot_20260807_214517_RetroFork" src="https://github.com/user-attachments/assets/2b9dad1c-339c-4805-a842-0d545085a398" style="width: 25%;"/>
-<img width="1080" height="2340" alt="Screenshot_20260807_202009_RetroFork" src="https://github.com/user-attachments/assets/f7378bfb-8a6a-4dd0-ac3d-c136bf3e002f" style="width: 25%;"/>
+<p>
+  <img src="docs/screenshots/viewport.png" width="240" alt="The Screen position page in the game's menu, with three presets and two sliders">
+  <img src="docs/screenshots/inset.png" width="240" alt="The clip-on controller screen inset slider in Settings">
+</p>
+
+### A library made for the controller
+
+With a pad attached, most of the app can be used without reaching for the screen:
+
+| Button | In the library and Settings |
+|---|---|
+| D-pad | Moves the highlight, and the page with it |
+| A | Opens what is highlighted |
+| B | Goes back a page, or closes the search. It never leaves the app |
+| Home | Opens Settings, and closes it again |
+
+**Search** is the magnifying glass beside the library's first heading. It opens into a bar, and the
+covers narrow as you type.
+
+**A keyboard above the controller.** Android's own keyboard opens at the bottom of the screen, behind
+a clip-on pad, and no app can move it. So with one attached, the search shows a keyboard of
+RetroFork's own just above it: the D-pad moves, A types, X deletes a letter, B closes the search, and
+Done leaves the results. Without a clip-on pad, Android's keyboard is used.
 
 ### OneDrive save sync, without Play services
 
@@ -96,16 +125,22 @@ third option that keeps the free flavour free.
   a test asserting exactly that PATCH.
 - The remote layout mirrors the local one at `/Emulation/{saves,states,configs}`, so the OneDrive
   copy is browsable rather than buried in an app-data folder.
-  
-<img width="1080" height="2340" alt="Screenshot_20260807_202117_RetroFork" src="https://github.com/user-attachments/assets/9c085802-f1eb-4695-a9ea-4204f72b673a" style="width: 25%;"/>
 
 ### GitHub save sync, with every earlier save
 
 In-game saves, manual states and button layouts can sync through a private GitHub repo instead of OneDrive, chosen
-under Settings, Save sync.
+under Settings, Save sync. One of the two is in use at a time.
 
-- **Every save is kept.** Long-press a game, open Save history, and restore any earlier one, play
-  from it, or delete those you no longer want to see there.
+<p>
+  <img src="docs/screenshots/save-sync.png" width="240" alt="The Save sync page, set to GitHub and up to date">
+</p>
+
+- **Every in-game save is kept.** Long-press a game and open Save history to restore an earlier one,
+  or delete those you no longer want to see there. Deleting hides a save in the app; the repo's git
+  history still holds it.
+- **Play from a save.** The play button there starts the game from the in-game save in use, or straight
+  from a state slot.
+- **It syncs by itself** when the app opens and each time you leave a game, on any connection.
 - **Two devices, no lost progress.** Files are compared by content with what both sides last agreed
   on. If both changed, the later save is used and the other stays in the history.
 - **A token for one repo.** It takes a fine-grained token with Contents: Read and write, keeps it
@@ -114,7 +149,20 @@ under Settings, Save sync.
 - **Manual states too**, the latest of all four slots, unless you switch them off. They have a
   branch of their own without history, and Save history can delete one everywhere. The automatic state stays on the device.
 - **Saves show in the library.** A badge on the cover has a disk for an in-game save, and a bookmark
-  with the number of slots in use.
+  with the number of slots in use. Many games write a save file when they first start, so the disk
+  means there is a file, not that there is progress in it.
+
+To set it up:
+
+1. Make a **private** repo on GitHub for the saves. It can be empty.
+2. In RetroFork, open Settings, Save sync, and choose GitHub.
+3. Follow "How to make a token" there, and paste the token on that page only.
+4. Fill in the repository as `Owner/name`, the branch (almost always `main`) and a name for the
+   device, then tap Test connection and Save.
+
+In that repo, in-game saves and button layouts are on the branch you chose, and the state slots are on
+a second one, such as `main-states`. **Don't delete that second branch:** it is the slots' copy on
+GitHub.
 
 ### A file tree you can actually see
 
@@ -162,8 +210,10 @@ Settings that describe the *hardware* rather than a game — the D-pad and shoul
 and each game stores only its disagreement with them. Turning a global switch off therefore undoes it
 everywhere, while a game that deliberately differs keeps its answer.
 
-<img width="1080" height="2340" alt="Screenshot_20260807_203431_RetroFork" src="https://github.com/user-attachments/assets/6aa384de-9c97-496a-bd69-2cb40b9ef1a6" style="width: 25%;"/>
-<img width="1080" height="2340" alt="Screenshot_20260807_202019_RetroFork" src="https://github.com/user-attachments/assets/24a96be3-025d-405b-bfd4-7f0cd1c58414" style="width: 25%;"/>
+<p>
+  <img src="docs/screenshots/swaps.png" width="240" alt="The Controller buttons page in the game's menu, starting with the quick swaps">
+  <img src="docs/screenshots/buttons.png" width="240" alt="The same page further down. A dot marks a button this game changed">
+</p>
 
 ### On-device diagnostics
 
@@ -189,8 +239,12 @@ mark sits behind the library at the same relative size it occupies on the icon, 
 grows until its fork matches the library's and dissolves into it. Missing cover art draws the same
 amber screen rather than the randomly-coloured placeholder it replaced.
 
-<img width="768" height="1476" alt="Screenshot_20260807_201709_One UI Home" src="https://github.com/user-attachments/assets/b9c19694-0bcb-40a0-99c7-27deb4b0a2c0" style="width: 25%;"/>
-<img width="771" height="1475" alt="Screenshot_20260807_201649_One UI Home" src="https://github.com/user-attachments/assets/d69456b2-a96b-4a0d-bcda-b0a74c230107" style="width: 25%;"/>
+Settings, Appearance offers Light, Dark and System.
+
+<p>
+  <img src="docs/screenshots/library-light.png" width="240" alt="The library in the light theme">
+  <img src="docs/screenshots/library.png" width="240" alt="The library in the dark theme">
+</p>
 
 ---
 
@@ -207,10 +261,13 @@ Eight of nine device gates have passed on real hardware. The app is in daily use
 | 4 | Configurable viewport, clip-on inset | Complete |
 | 5 | Hardening and final regression pass | In progress |
 
+Added since, outside those phases: GitHub save sync with Save history, saves shown on the covers,
+library search, and the keyboard for a clip-on pad.
+
 Known gaps, deliberately recorded rather than hidden:
 
-- **Full controller navigation of the app** is partial. Focus, focus visuals and directional
-  handling are proven, but not every surface is focusable yet.
+- **Full controller navigation of the app** is partial. The D-pad, A, B and Home work across the
+  library, search and Settings, but not every surface can be reached yet.
 - **Analog triggers cannot be used as the source of a binding** — the assign-by-pressing screen
   listens for key events, not motion. Binding another button *to* `RETRO_L2` works.
 - **The CI emulator smoke test does not work.** Three configurations, three timeouts. The obvious
@@ -223,7 +280,8 @@ the reasoning that turned out to be wrong.
 
 ## Building
 
-Nothing here compiles locally by design; CI is the builder.
+CI is the builder: a push to `main` publishes the APK, and a pull request is compiled, tested and
+linted without publishing anything. The same commands run anywhere with JDK 17 and the Android SDK:
 
 ```
 ./gradlew assembleFreeDynamicDebug    # debug APK
