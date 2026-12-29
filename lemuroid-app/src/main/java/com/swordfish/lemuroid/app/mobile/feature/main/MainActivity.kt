@@ -374,9 +374,7 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
             KeyEvent.KEYCODE_BACK, KeyEvent.KEYCODE_BUTTON_B -> {
                 if (event.action == KeyEvent.ACTION_DOWN) {
-                    // Deliberately does nothing at the root rather than falling through: "no
-                    // button exits the app" is the whole point.
-                    controller.popBackStack()
+                    onBackPressedDispatcher.goBackInsideTheApp()
                 }
                 true
             }

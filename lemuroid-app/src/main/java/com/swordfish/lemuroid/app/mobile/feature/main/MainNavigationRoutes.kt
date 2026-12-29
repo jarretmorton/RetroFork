@@ -1,5 +1,6 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
+import androidx.activity.OnBackPressedDispatcher
 import androidx.annotation.StringRes
 import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.runtime.Composable
@@ -109,4 +110,16 @@ enum class MainNavigationRoutes(
 ) {
     HOME(MainRoute.HOME, R.string.title_home, RetroForkIcons.Library),
     SETTINGS(MainRoute.SETTINGS, R.string.title_settings, RetroForkIcons.Settings),
+}
+
+/**
+ * Back for a pad's button: closes what is open or goes up a page, and does nothing in the library,
+ * because no button on the pad leaves the app.
+ *
+ * It asks whoever handles Back rather than popping the navigation itself. That missed the library's
+ * search, and in the library it popped the last page: the screen still showed it, but the
+ * navigation was empty, and B then no longer led out of Settings.
+ */
+internal fun OnBackPressedDispatcher.goBackInsideTheApp() {
+    if (hasEnabledCallbacks()) onBackPressed()
 }
