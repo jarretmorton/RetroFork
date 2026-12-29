@@ -3,7 +3,7 @@
 > Living state file. Read this and `PLAN.md` at the start of every session.
 > Update and commit before every session ends.
 
-**Last updated:** 2026-12-27
+**Last updated:** 2026-12-29
 
 ---
 
@@ -2697,6 +2697,13 @@ the main branch; the branch without history has not been tried there yet.**
 - **Until someone chooses, a OneDrive that was set up goes on as before** (`GitHubSaveSync.choice`).
 - To remove OneDrive later: the `ACCOUNT` choice, `AccountSyncContent`, and `savesync/` in
   `lemuroid-app-ext-free`.
+
+## README pictures (2026-12-29)
+
+The README's pictures are in `docs/screenshots/`, drawn from the real screens by a copy of
+`ScreenPicturesTest` with made-up games, at 384 by 832 dp. The controller under them and the game
+scenes are drawings. They replaced seven uploads from August that showed the old look. The script is
+not in the repo, because its output is only wanted when a screen in the README changes.
 
 ## Open questions
 
