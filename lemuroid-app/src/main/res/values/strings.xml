@@ -26,6 +26,9 @@
     <string name="library_search_close">Close search</string>
     <string name="library_search_results">Results</string>
     <string name="library_search_none">No games found</string>
+    <string name="pad_keyboard_space">Space</string>
+    <string name="pad_keyboard_delete">Delete a letter</string>
+    <string name="pad_keyboard_done">Done</string>
 
     <string name="app_tagline">Retro games with over screen control</string>
 

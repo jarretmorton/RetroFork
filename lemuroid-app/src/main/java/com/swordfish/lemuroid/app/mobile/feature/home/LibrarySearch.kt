@@ -2,16 +2,20 @@ package com.swordfish.lemuroid.app.mobile.feature.home
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
@@ -22,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -71,12 +76,15 @@ private fun String.searchable() = Normalizer.normalize(this, Normalizer.Form.NFD
  * towards the heading and becomes the X that closes it, as in HarkenJot.
  *
  * @param query what is searched for, or null while the search is closed.
+ * @param padKeyboard the state of the app's own keyboard, or null where Android's is used.
  */
 @Composable
 internal fun SearchHeading(
     title: String,
     query: String?,
     onQueryChange: (String?) -> Unit,
+    padKeyboard: MutableState<Boolean>? = null,
+    buttonFocus: FocusRequester = remember { FocusRequester() },
 ) {
     val openness by animateFloatAsState(if (query == null) 0f else 1f, label = "SearchBar")
 
@@ -106,9 +114,14 @@ internal fun SearchHeading(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 if (query != null) {
-                    SearchField(query, onQueryChange, Modifier.weight(1f).padding(start = 16.dp))
+                    val field = Modifier.weight(1f).padding(start = 16.dp)
+                    if (padKeyboard == null) {
+                        SearchField(query, onQueryChange, field)
+                    } else {
+                        PadSearchField(query, isTyping = padKeyboard.value, field) { padKeyboard.value = true }
+                    }
                 }
-                SearchButton(isOpen = query != null, isOnBar = openness > 0f) {
+                SearchButton(isOpen = query != null, isOnBar = openness > 0f, buttonFocus) {
                     onQueryChange(if (query == null) "" else null)
                 }
             }
@@ -137,9 +150,10 @@ internal fun Heading(
 private fun SearchButton(
     isOpen: Boolean,
     isOnBar: Boolean,
+    focusRequester: FocusRequester,
     onClick: () -> Unit,
 ) {
-    IconButton(onClick = onClick, modifier = Modifier.size(BUTTON_SIZE)) {
+    IconButton(onClick = onClick, modifier = Modifier.size(BUTTON_SIZE).focusRequester(focusRequester)) {
         Icon(
             imageVector = if (isOpen) RetroForkIcons.Close else RetroForkIcons.Search,
             contentDescription =
@@ -178,19 +192,62 @@ private fun SearchField(
         keyboardActions = KeyboardActions(onSearch = { focusManager.clearFocus() }),
         decorationBox = { field ->
             Box(contentAlignment = Alignment.CenterStart) {
-                if (query.isEmpty()) {
-                    Text(
-                        text = hint,
-                        style = style,
-                        color = colours.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Clip,
-                        softWrap = false,
-                        modifier = Modifier.clearAndSetSemantics {},
-                    )
-                }
+                if (query.isEmpty()) SearchHint(hint)
                 field()
             }
         },
     )
+}
+
+@Composable
+private fun SearchHint(hint: String) =
+    Text(
+        text = hint,
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        maxLines = 1,
+        overflow = TextOverflow.Clip,
+        softWrap = false,
+        modifier = Modifier.clearAndSetSemantics {},
+    )
+
+/**
+ * What [PadKeyboard] has typed. Not a text field, because one with the focus brings up Android's
+ * keyboard. A tap brings back the app's own after Done.
+ */
+@Composable
+private fun PadSearchField(
+    query: String,
+    isTyping: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit,
+) {
+    val hint = stringResource(R.string.game_page_search_suggestion)
+    Row(
+        modifier =
+            modifier
+                .fillMaxHeight()
+                .clickable(onClick = onClick)
+                .semantics { contentDescription = hint },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (query.isNotEmpty()) {
+            Text(
+                text = query,
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                softWrap = false,
+                // Backwards, so that the end of a long one is what shows.
+                modifier =
+                    Modifier
+                        .weight(1f, fill = false)
+                        .horizontalScroll(rememberScrollState(), enabled = false, reverseScrolling = true),
+            )
+        }
+        if (isTyping) {
+            Box(Modifier.padding(horizontal = 1.dp).size(2.dp, 18.dp).background(MaterialTheme.colorScheme.primary))
+        }
+        if (query.isEmpty()) SearchHint(hint)
+    }
 }

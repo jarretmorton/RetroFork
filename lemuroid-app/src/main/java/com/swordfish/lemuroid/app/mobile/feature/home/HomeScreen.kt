@@ -35,15 +35,25 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusDirection
+import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.key.KeyEvent
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.nativeKeyCode
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.input.key.type
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -52,12 +62,15 @@ import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ForkMark
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.IconScreen
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameCard
+import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadAttached
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberEdgeSnapFlingBehavior
 import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
 import com.swordfish.lemuroid.common.displayDetailsSettingsScreen
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SaveMarks
 import kotlinx.coroutines.launch
+import android.view.KeyEvent as AndroidKeyEvent
+import androidx.compose.runtime.key
 
 private val CARD_WIDTH = 144.dp
 
@@ -137,6 +150,7 @@ internal fun HomeScreen(
     onEnableMicrophoneClicked: () -> Unit,
     onSetDirectoryClicked: () -> Unit,
     onGrantStorageAccessClicked: () -> Unit,
+    hasClipOnPad: Boolean = rememberClipOnPadAttached().value,
 ) {
     // A LazyColumn rather than a scrolling Column so the sections are addressable items, which is
     // what makes snapping possible: with a clip-on pad the screen is short enough that a row would
@@ -158,11 +172,48 @@ internal fun HomeScreen(
     val cardsPerLine = cardsPerLine()
     val resultLines = results?.chunked(cardsPerLine).orEmpty()
 
+    // Opens with the search, but not when coming back from a game to its results.
+    val padKeyboard = remember(searchQuery == null) { mutableStateOf(searchQuery?.isEmpty() == true) }
+    val showsPadKeyboard = hasClipOnPad && searchQuery != null && padKeyboard.value
+
     // The keyboard covers the lower results, so it goes as soon as someone scrolls to them.
     val focusManager = LocalFocusManager.current
     val isDragged by listState.interactionSource.collectIsDraggedAsState()
     LaunchedEffect(isDragged) {
-        if (isDragged && searchQuery != null) focusManager.clearFocus()
+        if (isDragged && searchQuery != null) {
+            focusManager.clearFocus()
+            padKeyboard.value = false
+        }
+    }
+
+    val openGame = { game: Game ->
+        padKeyboard.value = false
+        onGameClicked(game)
+    }
+
+    val inputMode = LocalInputModeManager.current
+    val searchButtonFocus = remember { FocusRequester() }
+
+    // The controller's own buttons, wherever the focus is. Without the first, B still closes the
+    // search as Android's Back, but would leave the focus nowhere.
+    fun onPadButton(event: KeyEvent): Boolean {
+        val isDown = event.type == KeyEventType.KeyDown
+        when (event.key.nativeKeyCode) {
+            AndroidKeyEvent.KEYCODE_BUTTON_B -> {
+                if (searchQuery == null) return false
+                if (isDown) {
+                    // Not there if it has scrolled away.
+                    runCatching { searchButtonFocus.requestFocus() }
+                    onSearch(null)
+                }
+            }
+            AndroidKeyEvent.KEYCODE_BUTTON_X -> {
+                if (searchQuery == null || !showsPadKeyboard) return false
+                if (isDown) onSearch(searchQuery.dropLast(1))
+            }
+            else -> return false
+        }
+        return true
     }
 
     // Amber, because the icon is a handheld and this is its screen: the bars keep the colour of
@@ -172,116 +223,136 @@ internal fun HomeScreen(
         modifier =
             modifier
                 .fillMaxSize()
-                .background(IconScreen.brush()),
+                .background(IconScreen.brush())
+                .onPreviewKeyEvent(::onPadButton),
     ) {
         // Fixed, so the rows slide over it. That is the whole point of a single large mark rather
         // than a texture: standing still while the library scrolls is what lets it be read.
         ForkMark(modifier = Modifier.align(Alignment.Center))
 
-        LazyColumn(
-            state = listState,
-            flingBehavior = rememberEdgeSnapFlingBehavior(listState),
-            modifier = Modifier.padding(top = 16.dp - HEADING_GAP, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp - HEADING_GAP),
-        ) {
-            // Emitted only when they have something to say. Each of these used to be an unconditional
-            // item wrapping an AnimatedVisibility, and a hidden card still counted as an item: the
-            // column's 16dp `spacedBy` fired between all five of them, so with nothing to report the
-            // library opened on about 100dp of blank cream above Favorites.
-            if (state.showNoStorageAccessCard) {
-                item {
-                    HomeNotification(
-                        titleId = R.string.home_storage_access_title,
-                        messageId = R.string.home_storage_access_message,
-                        actionId = R.string.home_storage_access_action,
-                        onAction = onGrantStorageAccessClicked,
-                    )
+        Column {
+            LazyColumn(
+                state = listState,
+                flingBehavior = rememberEdgeSnapFlingBehavior(listState),
+                modifier = Modifier.weight(1f).padding(top = 16.dp - HEADING_GAP, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp - HEADING_GAP),
+            ) {
+                // Emitted only when they have something to say. Each of these used to be an unconditional
+                // item wrapping an AnimatedVisibility, and a hidden card still counted as an item: the
+                // column's 16dp `spacedBy` fired between all five of them, so with nothing to report the
+                // library opened on about 100dp of blank cream above Favorites.
+                if (state.showNoStorageAccessCard) {
+                    item {
+                        HomeNotification(
+                            titleId = R.string.home_storage_access_title,
+                            messageId = R.string.home_storage_access_message,
+                            actionId = R.string.home_storage_access_action,
+                            onAction = onGrantStorageAccessClicked,
+                        )
+                    }
                 }
-            }
-            if (state.showNoNotificationPermissionCard) {
-                item {
-                    HomeNotification(
-                        titleId = R.string.home_notification_title,
-                        messageId = R.string.home_notification_message,
-                        actionId = R.string.home_notification_action,
-                        onAction = onEnableNotificationsClicked,
-                    )
+                if (state.showNoNotificationPermissionCard) {
+                    item {
+                        HomeNotification(
+                            titleId = R.string.home_notification_title,
+                            messageId = R.string.home_notification_message,
+                            actionId = R.string.home_notification_action,
+                            onAction = onEnableNotificationsClicked,
+                        )
+                    }
                 }
-            }
-            // A bare button rather than the titled card the others get. With no games there is
-            // nothing under it, so the card sat squarely over the fork and the two fought; the
-            // button clears it and reads as one thing to do rather than a notice to read.
-            if (state.showNoGamesCard) {
-                item {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(top = HEADING_GAP),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        // Its own colours, not the theme's. An OutlinedButton takes its label from
-                        // `primary` and its ring from `outline`, and on this amber that is a
-                        // washed-out amber label inside an invisible grey ring — worse in dark,
-                        // where `primary` is a *bright* amber on a mid one. Same near-black the
-                        // section titles use, so the one thing to do on an empty screen is the
-                        // clearest thing on it.
-                        val onScreen = IconScreen.onScreenColour()
-                        OutlinedButton(
-                            onClick = onSetDirectoryClicked,
-                            enabled = !state.indexInProgress,
-                            colors =
-                                ButtonDefaults.outlinedButtonColors(
-                                    contentColor = onScreen,
-                                    disabledContentColor = onScreen.copy(alpha = 0.38f),
-                                ),
-                            border = BorderStroke(1.dp, onScreen.copy(alpha = 0.5f)),
+                // A bare button rather than the titled card the others get. With no games there is
+                // nothing under it, so the card sat squarely over the fork and the two fought; the
+                // button clears it and reads as one thing to do rather than a notice to read.
+                if (state.showNoGamesCard) {
+                    item {
+                        Box(
+                            modifier = Modifier.fillMaxWidth().padding(top = HEADING_GAP),
+                            contentAlignment = Alignment.Center,
                         ) {
-                            Text(stringResource(id = R.string.home_empty_action))
+                            // Its own colours, not the theme's. An OutlinedButton takes its label from
+                            // `primary` and its ring from `outline`, and on this amber that is a
+                            // washed-out amber label inside an invisible grey ring — worse in dark,
+                            // where `primary` is a *bright* amber on a mid one. Same near-black the
+                            // section titles use, so the one thing to do on an empty screen is the
+                            // clearest thing on it.
+                            val onScreen = IconScreen.onScreenColour()
+                            OutlinedButton(
+                                onClick = onSetDirectoryClicked,
+                                enabled = !state.indexInProgress,
+                                colors =
+                                    ButtonDefaults.outlinedButtonColors(
+                                        contentColor = onScreen,
+                                        disabledContentColor = onScreen.copy(alpha = 0.38f),
+                                    ),
+                                border = BorderStroke(1.dp, onScreen.copy(alpha = 0.5f)),
+                            ) {
+                                Text(stringResource(id = R.string.home_empty_action))
+                            }
+                        }
+                    }
+                }
+                if (state.showNoMicrophonePermissionCard) {
+                    item {
+                        HomeNotification(
+                            titleId = R.string.home_microphone_title,
+                            messageId = R.string.home_microphone_message,
+                            actionId = R.string.home_microphone_action,
+                            onAction = onEnableMicrophoneClicked,
+                        )
+                    }
+                }
+                // One item whether it holds a shelf or results, so that typing does not replace the
+                // search bar that is being typed in.
+                shelves.firstOrNull()?.let { first ->
+                    item(key = FIRST_ITEM) {
+                        LibraryItem {
+                            SearchHeading(
+                                title = first.title,
+                                query = searchQuery,
+                                onQueryChange = onSearch,
+                                padKeyboard = padKeyboard.takeIf { hasClipOnPad },
+                                buttonFocus = searchButtonFocus,
+                            )
+                            when {
+                                results == null ->
+                                    ShelfCards(first.games, saveMarks, openGame, onGameLongClick, top = 4.dp)
+                                results.isEmpty() ->
+                                    Heading(
+                                        stringResource(R.string.library_search_none),
+                                        Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                    )
+                                else ->
+                                    ResultCards(resultLines.first(), saveMarks, openGame, onGameLongClick, top = 4.dp)
+                            }
+                        }
+                    }
+                }
+                if (results == null) {
+                    items(shelves.drop(1), key = { it.id }) { shelf ->
+                        LibraryItem {
+                            Heading(shelf.title, Modifier.padding(start = 16.dp, top = HEADING_GAP, end = 16.dp))
+                            ShelfCards(shelf.games, saveMarks, openGame, onGameLongClick)
+                        }
+                    }
+                } else {
+                    items(resultLines.drop(1), key = { "result ${it.first().id}" }) { line ->
+                        LibraryItem {
+                            ResultCards(line, saveMarks, openGame, onGameLongClick, top = 0.dp)
                         }
                     }
                 }
             }
-            if (state.showNoMicrophonePermissionCard) {
-                item {
-                    HomeNotification(
-                        titleId = R.string.home_microphone_title,
-                        messageId = R.string.home_microphone_message,
-                        actionId = R.string.home_microphone_action,
-                        onAction = onEnableMicrophoneClicked,
-                    )
-                }
-            }
-            // One item whether it holds a shelf or results, so that typing does not replace the
-            // search bar that is being typed in.
-            shelves.firstOrNull()?.let { first ->
-                item(key = FIRST_ITEM) {
-                    LibraryItem {
-                        SearchHeading(first.title, searchQuery, onSearch)
-                        when {
-                            results == null ->
-                                ShelfCards(first.games, saveMarks, onGameClicked, onGameLongClick, top = 4.dp)
-                            results.isEmpty() ->
-                                Heading(
-                                    stringResource(R.string.library_search_none),
-                                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-                                )
-                            else ->
-                                ResultCards(resultLines.first(), saveMarks, onGameClicked, onGameLongClick, top = 4.dp)
-                        }
-                    }
-                }
-            }
-            if (results == null) {
-                items(shelves.drop(1), key = { it.id }) { shelf ->
-                    LibraryItem {
-                        Heading(shelf.title, Modifier.padding(start = 16.dp, top = HEADING_GAP, end = 16.dp))
-                        ShelfCards(shelf.games, saveMarks, onGameClicked, onGameLongClick)
-                    }
-                }
-            } else {
-                items(resultLines.drop(1), key = { "result ${it.first().id}" }) { line ->
-                    LibraryItem {
-                        ResultCards(line, saveMarks, onGameClicked, onGameLongClick, top = 0.dp)
-                    }
-                }
+
+            if (showsPadKeyboard) {
+                PadKeyboard(
+                    onCharacter = { onSearch(searchQuery.orEmpty() + it) },
+                    onDelete = { onSearch(searchQuery.orEmpty().dropLast(1)) },
+                    onDone = {
+                        if (inputMode.inputMode == InputMode.Keyboard) focusManager.moveFocus(FocusDirection.Up)
+                        padKeyboard.value = false
+                    },
+                )
             }
         }
     }
