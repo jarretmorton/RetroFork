@@ -1,7 +1,10 @@
 package com.swordfish.lemuroid.app.utils.android.settings
 
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,8 +29,11 @@ import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
@@ -44,6 +50,35 @@ import com.swordfish.lemuroid.app.mobile.shared.compose.ui.ForkMark
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.IconScreen
 import kotlin.math.roundToInt
 
+/** What stays visible around the control that has the focus. */
+private val FOCUS_MARGIN = 64.dp
+
+/**
+ * Scrolls a page further than to the edge of the button that has the focus.
+ *
+ * The D-pad is what scrolls a page while a pad is attached, and there is nothing below the last
+ * button to move on to. Stopping at its edge cut off the end of its card, and on the way up the
+ * heading above the first.
+ */
+@OptIn(ExperimentalFoundationApi::class)
+private class FocusMargin(private val margin: Float) : BringIntoViewSpec {
+    override fun calculateScrollDistance(
+        offset: Float,
+        size: Float,
+        containerSize: Float,
+    ): Float {
+        val room = margin.coerceAtMost((containerSize - size) / 2).coerceAtLeast(0f)
+        val above = offset - room
+        val below = offset + size + room - containerSize
+        return when {
+            above < 0f -> above
+            below > 0f -> below
+            else -> 0f
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun LemuroidSettingsPage(
     modifier: Modifier = Modifier,
@@ -66,16 +101,19 @@ fun LemuroidSettingsPage(
         // so the cards slide over it rather than under it.
         ForkMark(modifier = Modifier.align(Alignment.Center))
 
-        Column(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(top = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            PageTitle(title, backLabel, onBack)
-            content()
+        val margin = with(LocalDensity.current) { FOCUS_MARGIN.toPx() }
+        CompositionLocalProvider(LocalBringIntoViewSpec provides remember(margin) { FocusMargin(margin) }) {
+            Column(
+                modifier =
+                    Modifier
+                        .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(top = 16.dp, bottom = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(16.dp),
+            ) {
+                PageTitle(title, backLabel, onBack)
+                content()
+            }
         }
     }
 }

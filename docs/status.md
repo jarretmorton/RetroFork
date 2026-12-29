@@ -2678,6 +2678,8 @@ the main branch; the branch without history has not been tried there yet.**
   deletes, B closes the search (owner's choice), and Done leaves the results. It is one focusable with
   its own highlight, because a button can't hold the focus in touch mode. Without a pad, and in the
   GitHub fields, where a token is pasted, Android's keyboard is used. Not tried on a phone yet.
+- **A page scrolls 64dp past the button that has the focus** (`FocusMargin`). With a pad attached the
+  D-pad does the scrolling, and Compose stops at the button's own edge, which cut off the last save.
 - **A pad's B is Android's Back, except that it never leaves the app** (`goBackInsideTheApp`).
   `MainActivity` takes B before any screen sees the key, so a screen that wants it needs a
   `BackHandler`, not a key handler; build 154's search had the second, and B did not close it. Until

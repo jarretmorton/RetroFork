@@ -24,6 +24,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -35,6 +36,7 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.dp
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -84,6 +86,7 @@ import com.swordfish.lemuroid.lib.savesync.github.SaveSyncChoice
 import com.swordfish.lemuroid.lib.savesync.github.SavedCopy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -375,6 +378,30 @@ class ScreenPicturesTest {
                 SaveHistory(HISTORY.copy(slots = SLOTS))
             }
         }
+
+    /** Above a clip-on pad, where the D-pad does the scrolling: the last save shows whole. */
+    @Test
+    @Config(qualifiers = "+w384dp-h532dp-night")
+    fun saveHistoryLast() {
+        lateinit var input: InputModeManager
+        rule.setContent {
+            input = LocalInputModeManager.current
+            AppTheme {
+                Column {
+                    Banner(MainRoute.SAVE_HISTORY) {}
+                    SaveHistory(HISTORY.copy(slots = SLOTS + SLOTS, copies = HISTORY.copies.take(1)))
+                }
+            }
+        }
+        rule.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
+        rule.onNodeWithContentDescription("Play").requestFocus()
+        rule.waitForIdle()
+        captureScreenRoboImage("build/pictures/save-history-last.png")
+
+        val button = rule.onNodeWithContentDescription("Play").getUnclippedBoundsInRoot()
+        val screen = rule.onRoot().getUnclippedBoundsInRoot()
+        assertTrue("$button in $screen", screen.bottom - button.bottom > 24.dp)
+    }
 
     @Test
     @Config(qualifiers = "+w384dp-night")
