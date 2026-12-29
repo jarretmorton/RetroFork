@@ -15,9 +15,11 @@ remapping of a clip-on gamepad, and a picture that gets out of the way of a game
 It is a personal build. It is not affiliated with the Lemuroid project and not on any store. The
 latest build is an APK on the [releases page](../../releases/tag/latest).
 
-<img src="docs/screenshots/library.png" width="240" alt="The library in the dark theme, with badges for saves on the covers">
-<img src="docs/screenshots/search.png" width="240" alt="Searching the library with the app's own keyboard above the clip-on controller">
-<img src="docs/screenshots/save-history.png" width="240" alt="Save history: two state slots and four in-game saves, with play, restore and delete">
+<p>
+  <img src="docs/screenshots/library.png" width="240" alt="The library in the dark theme, with badges for saves on the covers">
+  <img src="docs/screenshots/search.png" width="240" alt="Searching the library with the app's own keyboard above the clip-on controller">
+  <img src="docs/screenshots/save-history.png" width="240" alt="Save history: two state slots and four in-game saves, with play, restore and delete">
+</p>
 
 <sub>The pictures on this page are the app's own screens with made-up games. The controller and the game scenes are drawings.</sub>
 
@@ -81,8 +83,10 @@ per game *and* globally.
 The rectangle itself is one Lemuroid already had and drove from its layout; RetroFork makes it
 something a game can override.
 
-<img src="docs/screenshots/viewport.png" width="240" alt="The Screen position page in the game's menu, with three presets and two sliders">
-<img src="docs/screenshots/inset.png" width="240" alt="The clip-on controller screen inset slider in Settings">
+<p>
+  <img src="docs/screenshots/viewport.png" width="240" alt="The Screen position page in the game's menu, with three presets and two sliders">
+  <img src="docs/screenshots/inset.png" width="240" alt="The clip-on controller screen inset slider in Settings">
+</p>
 
 ### A library made for the controller
 
@@ -127,7 +131,9 @@ third option that keeps the free flavour free.
 In-game saves, manual states and button layouts can sync through a private GitHub repo instead of OneDrive, chosen
 under Settings, Save sync. One of the two is in use at a time.
 
-<img src="docs/screenshots/save-sync.png" width="240" alt="The Save sync page, set to GitHub and up to date">
+<p>
+  <img src="docs/screenshots/save-sync.png" width="240" alt="The Save sync page, set to GitHub and up to date">
+</p>
 
 - **Every in-game save is kept.** Long-press a game and open Save history to restore an earlier one,
   or delete those you no longer want to see there. Deleting hides a save in the app; the repo's git
@@ -204,8 +210,10 @@ Settings that describe the *hardware* rather than a game — the D-pad and shoul
 and each game stores only its disagreement with them. Turning a global switch off therefore undoes it
 everywhere, while a game that deliberately differs keeps its answer.
 
-<img src="docs/screenshots/swaps.png" width="240" alt="The Controller buttons page in the game's menu, starting with the quick swaps">
-<img src="docs/screenshots/buttons.png" width="240" alt="The same page further down. A dot marks a button this game changed">
+<p>
+  <img src="docs/screenshots/swaps.png" width="240" alt="The Controller buttons page in the game's menu, starting with the quick swaps">
+  <img src="docs/screenshots/buttons.png" width="240" alt="The same page further down. A dot marks a button this game changed">
+</p>
 
 ### On-device diagnostics
 
@@ -233,8 +241,10 @@ amber screen rather than the randomly-coloured placeholder it replaced.
 
 Settings, Appearance offers Light, Dark and System.
 
-<img src="docs/screenshots/library-light.png" width="240" alt="The library in the light theme">
-<img src="docs/screenshots/library.png" width="240" alt="The library in the dark theme">
+<p>
+  <img src="docs/screenshots/library-light.png" width="240" alt="The library in the light theme">
+  <img src="docs/screenshots/library.png" width="240" alt="The library in the dark theme">
+</p>
 
 ---
 
