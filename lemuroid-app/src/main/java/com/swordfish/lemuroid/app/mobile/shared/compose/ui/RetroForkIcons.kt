@@ -11,7 +11,8 @@ import androidx.compose.ui.unit.dp
 /**
  * The line icons every app in the family shares: a 24 grid, a 1.75 stroke, round caps and joins.
  *
- * The path data is RockID's and Addonaut's, and the trash DinnerCart's, unchanged. Change an icon in all the apps or in none.
+ * The path data is RockID's and Addonaut's, and the trash DinnerCart's, unchanged. Play is
+ * HarkenJot's shape, drawn as a line. Change an icon in all the apps or in none.
  *
  * Hand-built `ImageVector`s rather than drawables, because the navigation destinations hold their
  * icons as constants and `vectorResource` is composable.
@@ -27,6 +28,10 @@ object RetroForkIcons {
 
     val Settings: ImageVector by lazy {
         lineIcon("Settings", GEAR + circle(12f, 12f, 3.2f))
+    }
+
+    val Play: ImageVector by lazy {
+        lineIcon("Play", "M8 5v14l11-7Z")
     }
 
     val Trash: ImageVector by lazy {

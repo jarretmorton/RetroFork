@@ -65,6 +65,8 @@ class GameLoader(
         appContext: Context,
         game: Game,
         loadSave: Boolean,
+        /** The state slot to start from instead, counted from 0. */
+        slot: Int?,
         systemCoreConfig: SystemCoreConfig,
         directLoad: Boolean,
     ): Flow<LoadingState> =
@@ -113,7 +115,9 @@ class GameLoader(
                                 saveRAM.timestampOverride,
                             )
 
-                        if (systemCoreConfig.statesSupported && loadSave && shouldDiscardSave) {
+                        if (slot != null) {
+                            statesManager.getSlotSave(game, systemCoreConfig.coreID, slot)
+                        } else if (systemCoreConfig.statesSupported && loadSave && shouldDiscardSave) {
                             statesManager.getAutoSave(game, systemCoreConfig.coreID)
                         } else {
                             null

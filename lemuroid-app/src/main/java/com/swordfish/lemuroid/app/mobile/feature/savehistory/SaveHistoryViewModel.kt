@@ -42,6 +42,8 @@ class SaveHistoryViewModel(
     data class State(
         val game: Game? = null,
         val slots: List<Slot> = emptyList(),
+        /** When the game was left, if Play in the library goes on from there. */
+        val leftAt: Long? = null,
         val copies: List<SavedCopy> = emptyList(),
         /** Whether the newest copy is the save on this device. */
         val isCurrent: Boolean = false,
@@ -54,7 +56,7 @@ class SaveHistoryViewModel(
     )
 
     sealed class Outcome {
-        data class Restored(val game: Game, val isSent: Boolean) : Outcome()
+        data class Restored(val game: Game, val isSent: Boolean, val thenPlay: Boolean) : Outcome()
 
         data class NotRestored(val problem: GitHubProblem) : Outcome()
 
@@ -90,7 +92,19 @@ class SaveHistoryViewModel(
         viewModelScope.launch { load(page + 1) }
     }
 
-    fun restore(copy: SavedCopy) {
+    /** After a game was played from here, its slots and saves are not what they were. */
+    fun refresh() {
+        if (_state.value.game == null || _state.value.isLoading || _state.value.isWorking) return
+        viewModelScope.launch {
+            loadSlots()
+            load(1)
+        }
+    }
+
+    fun restore(
+        copy: SavedCopy,
+        thenPlay: Boolean,
+    ) {
         val game = _state.value.game ?: return
         if (_state.value.isWorking) return
 
@@ -98,7 +112,8 @@ class SaveHistoryViewModel(
             _state.update { it.copy(isWorking = true) }
             gitHubSaveSync.restore(game, copy)
                 .onSuccess {
-                    _outcomes.send(Outcome.Restored(game, isSent = it))
+                    _outcomes.send(Outcome.Restored(game, isSent = it, thenPlay = thenPlay))
+                    loadSlots()
                     load(1)
                 }
                 .onFailure { _outcomes.send(Outcome.NotRestored(it.gitHubProblem())) }
@@ -146,7 +161,8 @@ class SaveHistoryViewModel(
                     }
                 Slot(slot.slot, slot.savedAt, picture)
             }
-        _state.update { it.copy(slots = slots) }
+        val leftAt = gitHubSaveSync.leftAt(game)
+        _state.update { it.copy(slots = slots, leftAt = leftAt) }
     }
 
     private suspend fun load(wanted: Int) {

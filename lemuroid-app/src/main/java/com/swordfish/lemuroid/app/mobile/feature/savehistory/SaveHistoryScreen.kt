@@ -27,6 +27,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,8 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.formatTime
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.problemText
@@ -55,12 +58,22 @@ fun SaveHistoryScreen(
     modifier: Modifier = Modifier,
     viewModel: SaveHistoryViewModel,
     onBack: () -> Unit,
+    onPlaySave: (Game) -> Unit,
+    onPlaySlot: (Game, slot: Int) -> Unit,
 ) {
     val state by viewModel.state.collectAsState()
     val context = LocalContext.current
 
+    val currentOnPlaySave by rememberUpdatedState(onPlaySave)
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refresh() }
+
     LaunchedEffect(viewModel) {
         viewModel.outcomes.collect { outcome ->
+            if (outcome is SaveHistoryViewModel.Outcome.Restored && outcome.thenPlay) {
+                currentOnPlaySave(outcome.game)
+                return@collect
+            }
             val text =
                 when (outcome) {
                     is SaveHistoryViewModel.Outcome.NotRestored ->
@@ -90,6 +103,8 @@ fun SaveHistoryScreen(
         modifier = modifier,
         state = state,
         onBack = onBack,
+        onPlaySave = { state.game?.let(onPlaySave) },
+        onPlaySlot = { slot -> state.game?.let { onPlaySlot(it, slot.slot) } },
         onRestore = viewModel::restore,
         onDelete = viewModel::delete,
         onDeleteSlot = viewModel::deleteSlot,
@@ -103,7 +118,9 @@ internal fun SaveHistoryContent(
     modifier: Modifier = Modifier,
     state: SaveHistoryViewModel.State,
     onBack: () -> Unit,
-    onRestore: (SavedCopy) -> Unit,
+    onPlaySave: () -> Unit,
+    onPlaySlot: (SaveHistoryViewModel.Slot) -> Unit,
+    onRestore: (SavedCopy, thenPlay: Boolean) -> Unit,
     onDelete: (SavedCopy) -> Unit,
     onDeleteSlot: (SaveHistoryViewModel.Slot) -> Unit,
     onLoadMore: () -> Unit,
@@ -112,6 +129,13 @@ internal fun SaveHistoryContent(
     var toRestore by remember { mutableStateOf<SavedCopy?>(null) }
     var toDelete by remember { mutableStateOf<SavedCopy?>(null) }
     var slotToDelete by remember { mutableStateOf<SaveHistoryViewModel.Slot?>(null) }
+
+    var toPlay by remember { mutableStateOf<PlayRequest?>(null) }
+
+    fun play(request: PlayRequest) {
+        val leftAt = state.leftAt
+        if (leftAt != null && leftAt > request.savedAt) toPlay = request else request.start()
+    }
 
     LemuroidSettingsPage(
         modifier = modifier,
@@ -122,11 +146,22 @@ internal fun SaveHistoryContent(
         state.game?.let { GameName(it) }
 
         // First, as there are never more than four and the saves can go on for long.
-        if (state.slots.isNotEmpty()) SlotsCard(state, onDelete = { slotToDelete = it })
+        if (state.slots.isNotEmpty()) {
+            SlotsCard(
+                state = state,
+                onPlay = { play(PlayRequest(it.slot, it.savedAt) { onPlaySlot(it) }) },
+                onDelete = { slotToDelete = it },
+            )
+        }
 
         if (state.copies.isNotEmpty()) {
             if (!state.isCurrent) OnThePage(stringResource(R.string.save_history_newer_here))
-            CopiesCard(state, onRestore = { toRestore = it }, onDelete = { toDelete = it })
+            CopiesCard(
+                state = state,
+                onPlay = { play(PlayRequest(null, it.savedAt, onPlaySave)) },
+                onRestore = { toRestore = it },
+                onDelete = { toDelete = it },
+            )
         }
 
         when {
@@ -146,7 +181,10 @@ internal fun SaveHistoryContent(
     val game = state.game
     if (game != null) {
         toRestore?.let { copy ->
-            RestoreQuestion(game, copy, onRestore = { onRestore(copy) }, onDismiss = { toRestore = null })
+            RestoreQuestion(game, copy, onRestore = { onRestore(copy, it) }, onDismiss = { toRestore = null })
+        }
+        toPlay?.let { request ->
+            PlayQuestion(game, request, state.leftAt ?: 0L, onDismiss = { toPlay = null })
         }
         slotToDelete?.let { slot ->
             DeleteSlotQuestion(game, slot, onDelete = { onDeleteSlot(slot) }, onDismiss = { slotToDelete = null })
@@ -156,6 +194,9 @@ internal fun SaveHistoryContent(
         }
     }
 }
+
+/** A wish to play from a save: the one in [slot], or the in-game one if that is null. */
+internal class PlayRequest(val slot: Int?, val savedAt: Long, val start: () -> Unit)
 
 @Composable
 private fun GameName(game: Game) {
@@ -196,6 +237,7 @@ private fun PageButton(
 @Composable
 private fun SlotsCard(
     state: SaveHistoryViewModel.State,
+    onPlay: (SaveHistoryViewModel.Slot) -> Unit,
     onDelete: (SaveHistoryViewModel.Slot) -> Unit,
 ) {
     LemuroidCardSettingsGroup(title = { Text(text = stringResource(R.string.save_history_slots)) }) {
@@ -204,10 +246,9 @@ private fun SlotsCard(
             Row(
                 modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
             ) {
                 SlotPicture(slot.picture)
-                Column(modifier = Modifier.weight(1f)) {
+                Column(modifier = Modifier.weight(1f).padding(start = 12.dp)) {
                     Text(text = slotName(slot), style = MaterialTheme.typography.bodyLarge)
                     Text(
                         text = formatTime(slot.savedAt),
@@ -215,6 +256,11 @@ private fun SlotsCard(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
+                PlayButton(
+                    description = stringResource(R.string.save_history_slot_play, slot.slot),
+                    enabled = !state.isWorking,
+                    onClick = { onPlay(slot) },
+                )
                 TrashButton(
                     description = stringResource(R.string.save_history_slot_delete, slot.slot),
                     enabled = !state.isLoading && !state.isWorking,
@@ -249,6 +295,22 @@ private fun SlotPicture(picture: ImageBitmap?) {
 }
 
 @Composable
+private fun PlayButton(
+    description: String,
+    enabled: Boolean,
+    onClick: () -> Unit,
+) {
+    IconButton(onClick = onClick, enabled = enabled) {
+        Icon(
+            imageVector = RetroForkIcons.Play,
+            contentDescription = description,
+            tint = if (enabled) MaterialTheme.colorScheme.primary else LocalContentColor.current,
+            modifier = Modifier.size(24.dp),
+        )
+    }
+}
+
+@Composable
 private fun TrashButton(
     description: String,
     enabled: Boolean,
@@ -267,6 +329,7 @@ private fun TrashButton(
 @Composable
 private fun CopiesCard(
     state: SaveHistoryViewModel.State,
+    onPlay: (SavedCopy) -> Unit,
     onRestore: (SavedCopy) -> Unit,
     onDelete: (SavedCopy) -> Unit,
 ) {
@@ -277,6 +340,7 @@ private fun CopiesCard(
                 copy = copy,
                 inUse = index == 0 && state.isCurrent,
                 enabled = !state.isLoading && !state.isWorking,
+                onPlay = { onPlay(copy) },
                 onRestore = { onRestore(copy) },
                 // The newest is what the devices sync, whether or not this one has it.
                 onDelete = if (index > 0) ({ onDelete(copy) }) else null,
@@ -290,6 +354,7 @@ private fun CopyRow(
     copy: SavedCopy,
     inUse: Boolean,
     enabled: Boolean,
+    onPlay: () -> Unit,
     onRestore: () -> Unit,
     onDelete: (() -> Unit)?,
 ) {
@@ -298,8 +363,13 @@ private fun CopyRow(
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = 72.dp)
-                // The trash has room around it already, and the date needs the width to stay on one line.
-                .padding(start = 16.dp, end = if (onDelete != null) 4.dp else 16.dp, top = 8.dp, bottom = 8.dp),
+                // An icon button has room around it already, and the date needs the width to stay on one line.
+                .padding(
+                    start = 16.dp,
+                    end = if (inUse || onDelete != null) 4.dp else 16.dp,
+                    top = 8.dp,
+                    bottom = 8.dp,
+                ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
@@ -320,6 +390,7 @@ private fun CopyRow(
                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                 )
             }
+            PlayButton(stringResource(R.string.save_history_play), enabled, onPlay)
         } else {
             OutlinedButton(onClick = onRestore, enabled = enabled) {
                 Text(text = stringResource(R.string.save_history_restore))
@@ -339,7 +410,7 @@ private fun CopyRow(
 internal fun RestoreQuestion(
     game: Game,
     copy: SavedCopy,
-    onRestore: () -> Unit,
+    onRestore: (thenPlay: Boolean) -> Unit,
     onDismiss: () -> Unit,
 ) {
     ConfirmResetDialog(
@@ -349,10 +420,36 @@ internal fun RestoreQuestion(
                 stringResource(R.string.save_history_question_effect, game.title, formatTime(copy.savedAt)),
                 stringResource(R.string.save_history_question_keeps),
             ),
-        action = stringResource(R.string.save_history_restore),
+        action = stringResource(R.string.save_history_restore_and_play),
         // Nothing is lost by it, so the button is not red.
         isDestructive = false,
-        onConfirm = onRestore,
+        onConfirm = { onRestore(true) },
+        otherAction = stringResource(R.string.save_history_restore),
+        onOther = { onRestore(false) },
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+internal fun PlayQuestion(
+    game: Game,
+    request: PlayRequest,
+    leftAt: Long,
+    onDismiss: () -> Unit,
+) {
+    val from =
+        if (request.slot == null) {
+            stringResource(R.string.save_history_play_from_save, game.title, formatTime(request.savedAt))
+        } else {
+            stringResource(R.string.save_history_play_from_slot, game.title, request.slot, formatTime(request.savedAt))
+        }
+    ConfirmResetDialog(
+        title = stringResource(R.string.save_history_play_question),
+        paragraphs = listOf(from, stringResource(R.string.save_history_play_loses, formatTime(leftAt))),
+        action = stringResource(R.string.save_history_play),
+        // Only the place it was left at is given up, and every save stays.
+        isDestructive = false,
+        onConfirm = request.start,
         onDismiss = onDismiss,
     )
 }

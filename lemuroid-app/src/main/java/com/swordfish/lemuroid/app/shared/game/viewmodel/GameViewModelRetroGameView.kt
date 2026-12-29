@@ -84,6 +84,7 @@ class GameViewModelRetroGameView(
         systemCoreConfig: SystemCoreConfig,
         gameLoader: GameLoader,
         requestLoadSave: Boolean,
+        requestSlot: Int?,
     ) {
         val currentState = gameState.value
         if (currentState != GameState.Uninitialized) return
@@ -110,6 +111,7 @@ class GameViewModelRetroGameView(
                 applicationContext,
                 game,
                 requestLoadSave && autoSaveEnabled,
+                requestSlot,
                 systemCoreConfig,
                 directLoad,
             )

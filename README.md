@@ -104,8 +104,8 @@ third option that keeps the free flavour free.
 In-game saves, manual states and button layouts can sync through a private GitHub repo instead of OneDrive, chosen
 under Settings, Save sync.
 
-- **Every save is kept.** Long-press a game, open Save history, and restore any earlier one, or
-  delete those you no longer want to see there.
+- **Every save is kept.** Long-press a game, open Save history, and restore any earlier one, play
+  from it, or delete those you no longer want to see there.
 - **Two devices, no lost progress.** Files are compared by content with what both sides last agreed
   on. If both changed, the later save is used and the other stays in the history.
 - **A token for one repo.** It takes a fine-grained token with Contents: Read and write, keeps it

@@ -25,6 +25,9 @@ fun ConfirmResetDialog(
     action: String = stringResource(id = R.string.reset),
     isDestructive: Boolean = true,
     onConfirm: () -> Unit,
+    /** A second way to go ahead, shown between Cancel and [action]. */
+    otherAction: String? = null,
+    onOther: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
@@ -58,6 +61,16 @@ fun ConfirmResetDialog(
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(text = stringResource(id = R.string.cancel))
+            }
+            if (otherAction != null) {
+                TextButton(
+                    onClick = {
+                        onDismiss()
+                        onOther()
+                    },
+                ) {
+                    Text(text = otherAction)
+                }
             }
         },
     )

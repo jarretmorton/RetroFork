@@ -31,6 +31,20 @@ class GameInteractor(
         gameLauncher.launchGameAsync(activity.activity(), game, true, useLeanback)
     }
 
+    /** @param slot the state slot to start from, counted from 0. */
+    fun onGamePlayFromSlot(
+        game: Game,
+        slot: Int,
+    ) {
+        if (!ensureNotBusy()) {
+            return
+        }
+        if (!ensureNotificationsPermissionAvailable()) {
+            return
+        }
+        gameLauncher.launchGameAsync(activity.activity(), game, false, useLeanback, slot)
+    }
+
     fun onGameRestart(game: Game) {
         if (!ensureNotBusy()) {
             return

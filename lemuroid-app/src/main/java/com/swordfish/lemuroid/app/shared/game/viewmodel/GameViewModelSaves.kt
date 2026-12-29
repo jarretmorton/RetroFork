@@ -14,6 +14,7 @@ import com.swordfish.lemuroid.lib.saves.SavesManager
 import com.swordfish.lemuroid.lib.saves.StatesManager
 import com.swordfish.lemuroid.lib.saves.StatesPreviewManager
 import com.swordfish.libretrodroid.GLRetroView
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -61,12 +62,31 @@ class GameViewModelSaves(
                 }
             }
         } catch (e: Throwable) {
-            val errorMessageId =
-                when (e) {
-                    is IncompatibleStateException -> R.string.error_message_incompatible_state
-                    else -> R.string.game_toast_load_state_failed
-                }
-            sideEffects.showToast(appContext.getString(errorMessageId))
+            showLoadError(e)
+        }
+    }
+
+    private fun showLoadError(e: Throwable) {
+        val errorMessageId =
+            when (e) {
+                is IncompatibleStateException -> R.string.error_message_incompatible_state
+                else -> R.string.game_toast_load_state_failed
+            }
+        sideEffects.showToast(appContext.getString(errorMessageId))
+    }
+
+    /** Goes to the state the game was started for, or says that it could not: null is an unreadable one. */
+    suspend fun startFromSlot(saveState: SaveState?) {
+        try {
+            // For the first frame and the thread, see restoreAutoSaveAsync.
+            retroGameView.waitGLEvent<GLRetroView.GLRetroEvents.FrameRendered>()
+            val loaded = saveState != null && restoreQuickSave(saveState)
+            if (!loaded) sideEffects.showToast(appContext.getString(R.string.game_toast_load_state_failed))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Throwable) {
+            Timber.e(e, "Error while starting from a slot")
+            showLoadError(e)
         }
     }
 
@@ -132,13 +152,12 @@ class GameViewModelSaves(
     }
 
     // Now that we wait for the first rendered frame this is probably no longer needed, but we'll keep it just to be sure
-    private suspend fun restoreQuickSave(saveState: SaveState) {
-        var times = 10
-
-        while (!loadSaveState(saveState) && times > 0) {
+    private suspend fun restoreQuickSave(saveState: SaveState): Boolean {
+        repeat(10) {
+            if (loadSaveState(saveState)) return true
             delay(200)
-            times--
         }
+        return loadSaveState(saveState)
     }
 
     private fun loadSaveState(saveState: SaveState): Boolean {
