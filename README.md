@@ -35,7 +35,7 @@ That constraint is not a novelty; it shaped the architecture:
 | Constraint | Consequence in the code |
 |---|---|
 | No `adb`, ever | An on-device diagnostics pipeline — rotating file log, crash handler, and a share button — replaces logcat. A bug report is a file share. |
-| No local Android SDK | Logic that matters is extracted into pure Kotlin with no Android imports, specifically so it unit-tests on the JVM. Lemuroid shipped zero tests; this fork has 219. |
+| No local Android SDK | Logic that matters is extracted into pure Kotlin with no Android imports, specifically so it unit-tests on the JVM. Lemuroid shipped zero tests; this fork has 221. |
 | CI is the only compiler | GitHub Actions builds every push and republishes a rolling `latest` pre-release, so the phone has a stable tap-to-install link. |
 | Sessions are ephemeral | All project state lives in the repo — [`PLAN.md`](PLAN.md) for the plan, [`docs/status.md`](docs/status.md) for everything learned. |
 | A test cycle costs ~5 minutes | Work is batched, self-verified in CI, and device testing happens at deliberate checkpoints rather than continuously. |
@@ -94,7 +94,7 @@ With a pad attached, most of the app can be used without reaching for the screen
 
 | Button | In the library and Settings |
 |---|---|
-| D-pad | Moves the highlight, and the page with it |
+| D-pad | Moves between games and buttons. The game you are on grows, and Left and Right stop at the ends of a row |
 | A | Opens what is highlighted |
 | B | Goes back a page, or closes the search. It never leaves the app |
 | Home | Opens Settings, and closes it again |
