@@ -1,6 +1,6 @@
 # RetroFork
 
-<img width="120" height="120" alt="RetroFork icon" src="docs/icon.png"/>
+<img width="120" height="120" alt="RetroFork icon" src="docs/icon-rounded.png"/>
 
 **Retro games with over screen control**
 
