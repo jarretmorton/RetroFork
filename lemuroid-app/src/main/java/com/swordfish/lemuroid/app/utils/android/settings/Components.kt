@@ -54,14 +54,14 @@ import kotlin.math.roundToInt
 private val FOCUS_MARGIN = 64.dp
 
 /**
- * Scrolls a page further than to the edge of the button that has the focus.
+ * Scrolls further than to the edge of what has the focus.
  *
- * The D-pad is what scrolls a page while a pad is attached, and there is nothing below the last
- * button to move on to. Stopping at its edge cut off the end of its card, and on the way up the
- * heading above the first.
+ * On a page of settings the D-pad is what scrolls while a pad is attached, and there is nothing
+ * below the last button to move on to. Stopping at its edge cut off the end of its card, and on the
+ * way up the heading above the first.
  */
 @OptIn(ExperimentalFoundationApi::class)
-private class FocusMargin(private val margin: Float) : BringIntoViewSpec {
+internal class FocusMargin(private val margin: Float) : BringIntoViewSpec {
     override fun calculateScrollDistance(
         offset: Float,
         size: Float,

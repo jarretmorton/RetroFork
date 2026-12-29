@@ -2685,6 +2685,11 @@ the main branch; the branch without history has not been tried there yet.**
   `BackHandler`, not a key handler; build 154's search had the second, and B did not close it. Until
   then B also popped the library itself, which emptied the navigation. The pad's Home opens Settings
   and closes it again.
+- **The game the controller is on grows** (`LemuroidGameCard`), with no outline (owner's choice), over
+  what is around it. The box with the focus keeps its size and the card inside it grows, because
+  scrolling to a box that is growing stops short. Every place for a card has to leave it 9dp at the
+  sides and 12dp above and below; a shelf's margin is inside the row for that reason. Not tried on a
+  phone yet.
 - **The badge on a cover** tells what is on this device (`SaveMarksReader`), looked at when the library
   opens, comes back, or a sync ends. Many games write a save file when first started, before anyone
   saves, so the disk means "has a save file", not "has progress". Only a file of one repeated byte is

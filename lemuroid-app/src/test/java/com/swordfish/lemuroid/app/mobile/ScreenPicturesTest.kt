@@ -27,6 +27,7 @@ import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
@@ -205,6 +206,74 @@ class ScreenPicturesTest {
         rule.onAllNodesWithText("Space").assertCountEquals(0)
         rule.onNodeWithText("tu").performClick()
         rule.onNodeWithText("Space").assertIsDisplayed()
+    }
+
+    /** The game the controller is on is bigger than the rest, and whole, also at the ends of a shelf. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    @Config(qualifiers = "+w384dp-h532dp-night")
+    fun highlightedGame() {
+        val query = mutableStateOf<String?>(null)
+        val titles = mutableStateOf(GAMES)
+        lateinit var input: InputModeManager
+        rule.setContent {
+            input = LocalInputModeManager.current
+            AppTheme { Library(query.value, titles = titles.value) }
+        }
+
+        fun assertGrown(title: String) {
+            rule.waitForIdle()
+            val card = rule.onAllNodesWithText(title)[0]
+            card.assertIsFocused()
+            // The cover's bounds are without what the screen or an end of the shelf cuts off, so it
+            // is that wide only if whole.
+            val cover = rule.onAllNodesWithContentDescription(title, useUnmergedTree = true)[0]
+            val node = card.fetchSemanticsNode()
+            assertEquals(title, node.size.width * 1.12f, cover.fetchSemanticsNode().boundsInRoot.width, 2f)
+            // A shelf lets things stick out above and below, but the banner doesn't.
+            val growth = node.size.height * 0.06f
+            val banner = rule.onNodeWithText("RetroFork").fetchSemanticsNode().boundsInRoot
+            assertTrue(title, node.positionInRoot.y - growth > banner.bottom)
+            val bottom = rule.onRoot().fetchSemanticsNode().size.height
+            assertTrue(title, node.positionInRoot.y + node.size.height + growth < bottom)
+        }
+
+        fun press(code: Int) = rule.onRoot().performKeyInput { pressKey(Key(code)) }
+
+        rule.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
+        rule.onAllNodesWithText("Star Racer")[0].requestFocus()
+        assertGrown("Star Racer")
+        captureScreenRoboImage("build/pictures/highlight-first.png")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertGrown("Turbo Karts")
+        press(KeyEvent.KEYCODE_DPAD_RIGHT)
+        assertGrown("Mini Golf")
+        captureScreenRoboImage("build/pictures/highlight-last.png")
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        press(KeyEvent.KEYCODE_DPAD_LEFT)
+        assertGrown("Star Racer")
+
+        query.value = "r"
+        rule.waitForIdle()
+        rule.onNodeWithText("Turbo Karts").requestFocus()
+        assertGrown("Turbo Karts")
+        captureScreenRoboImage("build/pictures/highlight-results.png")
+
+        // Lines of results, down past the end of the screen and back up under the banner.
+        titles.value = List(8) { "Game $it" }
+        query.value = "game"
+        rule.waitForIdle()
+        rule.onNodeWithText("Game 7").requestFocus()
+        assertGrown("Game 7")
+        listOf("Game 5", "Game 3", "Game 1").forEach {
+            press(KeyEvent.KEYCODE_DPAD_DOWN)
+            assertGrown(it)
+        }
+        captureScreenRoboImage("build/pictures/highlight-lines.png")
+        listOf("Game 3", "Game 5", "Game 7").forEach {
+            press(KeyEvent.KEYCODE_DPAD_UP)
+            assertGrown(it)
+        }
     }
 
     /** With nothing but the controller: open, type, delete, Done, start a game, and B to close. */
@@ -465,11 +534,12 @@ class ScreenPicturesTest {
     private fun Library(
         query: String? = null,
         hasClipOnPad: Boolean = false,
+        titles: List<String> = GAMES,
         onGame: (Game) -> Unit = {},
         onSearch: (String?) -> Unit = {},
     ) {
         val games =
-            listOf("Star Racer", "Turbo Karts", "Mini Golf").mapIndexed {
+            titles.mapIndexed {
                     i,
                     it,
                 ->
@@ -556,6 +626,8 @@ class ScreenPicturesTest {
 }
 
 private const val PHONE = "w412dp-h915dp-xhdpi"
+
+private val GAMES = listOf("Star Racer", "Turbo Karts", "Mini Golf")
 
 private const val DAY = 24 * 60 * 60 * 1000L
 private const val SAVED_AT = 1_798_391_520_000L
