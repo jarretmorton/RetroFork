@@ -22,6 +22,8 @@ import androidx.navigation.compose.rememberNavController
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
 import com.swordfish.lemuroid.R
+import com.swordfish.lemuroid.app.mobile.feature.home.HomeScreen
+import com.swordfish.lemuroid.app.mobile.feature.home.HomeViewModel
 import com.swordfish.lemuroid.app.mobile.feature.main.Banner
 import com.swordfish.lemuroid.app.mobile.feature.main.ContextActionContent
 import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
@@ -54,6 +56,7 @@ import com.swordfish.lemuroid.app.utils.android.settings.LemuroidSettingsPage
 import com.swordfish.lemuroid.common.displayToast
 import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import com.swordfish.lemuroid.lib.saves.SaveMarks
 import com.swordfish.lemuroid.lib.savesync.github.GitHubProblem
 import com.swordfish.lemuroid.lib.savesync.github.GitHubSyncEngine
 import com.swordfish.lemuroid.lib.savesync.github.GitHubSyncSettings
@@ -112,6 +115,15 @@ class ScreenPicturesTest {
         picture("about") {
             LemuroidSettingsPage(title = "Advanced settings", onBack = {}) { AboutSettings(initiallyOpen = true) }
         }
+
+    /** The badges on the covers, for each mix of saves. */
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun library() = picture("library") { Library() }
+
+    @Test
+    @Config(qualifiers = "+w384dp-night")
+    fun libraryDark() = picture("library-dark") { Library() }
 
     @Test
     fun search() =
@@ -268,6 +280,31 @@ class ScreenPicturesTest {
                 )
             }
         }
+
+    @Composable
+    private fun Library() {
+        val games =
+            listOf("Star Racer", "Turbo Karts", "Mini Golf").mapIndexed {
+                    i,
+                    it,
+                ->
+                GAME.copy(id = i, title = it)
+            }
+        val row = HomeViewModel.SystemRow("n64", "Nintendo 64", 64, 1996, games.reversed())
+        Column {
+            Banner(MainRoute.HOME) {}
+            HomeScreen(
+                state = HomeViewModel.UIState(favoritesGames = games, systemRows = listOf(row)),
+                saveMarks = mapOf(0 to SaveMarks(true, 2), 1 to SaveMarks(true, 0), 2 to SaveMarks(false, 1)),
+                onGameClicked = {},
+                onGameLongClick = {},
+                onEnableNotificationsClicked = {},
+                onEnableMicrophoneClicked = {},
+                onSetDirectoryClicked = {},
+                onGrantStorageAccessClicked = {},
+            )
+        }
+    }
 
     @Composable
     private fun SaveSync(

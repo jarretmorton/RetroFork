@@ -134,12 +134,12 @@ class StatesManager(private val directoriesManager: DirectoriesManager) {
 
     private fun getAutoSaveFileName(game: Game) = "${game.fileName}.state"
 
-    private fun getSlotSaveFileName(
-        game: Game,
-        index: Int,
-    ) = "${game.fileName}.slot${index + 1}"
-
     companion object {
+        fun getSlotSaveFileName(
+            game: Game,
+            index: Int,
+        ) = "${game.fileName}.slot${index + 1}"
+
         const val MAX_STATES = 4
         private const val FILE_ACCESS_RETRIES = 3
     }

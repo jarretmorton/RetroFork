@@ -17,18 +17,24 @@ import com.swordfish.lemuroid.lib.library.SystemID
 import com.swordfish.lemuroid.lib.library.db.RetrogradeDatabase
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.library.metaSystemID
+import com.swordfish.lemuroid.lib.saves.SaveMarks
+import com.swordfish.lemuroid.lib.saves.SaveMarksReader
 import com.swordfish.lemuroid.lib.storage.DirectoriesManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.mapLatest
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 @OptIn(FlowPreview::class)
@@ -88,6 +94,17 @@ class HomeViewModel(
     private val microphonePermissionEnabledState = MutableStateFlow(true)
     private val permissionsState = MutableStateFlow(PermissionsState())
     private val uiStates = MutableStateFlow(UIState())
+
+    private val saveMarksRefresh = MutableStateFlow(0)
+    private val saveMarksState = MutableStateFlow(emptyMap<Int, SaveMarks>())
+
+    /** By game id. Apart from the state above, which need not wait for the files to be looked at. */
+    val saveMarks = saveMarksState.asStateFlow()
+
+    /** After a game was played, or a save was deleted, the covers may be out of date. */
+    fun refreshSaveMarks() {
+        saveMarksRefresh.update { it + 1 }
+    }
 
     fun getViewStates(): Flow<UIState> {
         return uiStates
@@ -177,6 +194,26 @@ class HomeViewModel(
                 .flowOn(Dispatchers.IO)
                 .collect { uiStates.value = it }
         }
+
+        viewModelScope.launch {
+            saveMarks(retrogradeDb, appContext).collect { saveMarksState.value = it }
+        }
+    }
+
+    /** Looked at again when a sync ends too, because it can bring saves from another device. */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    private fun saveMarks(
+        retrogradeDb: RetrogradeDatabase,
+        appContext: Context,
+    ): Flow<Map<Int, SaveMarks>> {
+        val reader = SaveMarksReader(DirectoriesManager(appContext))
+        return combine(
+            retrogradeDb.gameDao().selectAllAsFlow(),
+            PendingOperationsMonitor(appContext).anySaveOperationInProgress().distinctUntilChanged(),
+            saveMarksRefresh,
+        ) { games, _, _ -> games }
+            .mapLatest { reader.read(it) }
+            .flowOn(Dispatchers.IO)
     }
 
     private fun indexingInProgress(appContext: Context) =

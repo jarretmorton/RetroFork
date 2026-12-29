@@ -113,6 +113,8 @@ under Settings, Save sync.
   week before the token expires.
 - **Manual states too**, the latest of all four slots, unless you switch them off. They have a
   branch of their own without history, and Save history can delete one everywhere. The automatic state stays on the device.
+- **Saves show in the library.** A badge on the cover has a disk for an in-game save, and a bookmark
+  with the number of slots in use.
 
 ### A file tree you can actually see
 
