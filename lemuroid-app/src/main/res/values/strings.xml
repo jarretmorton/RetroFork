@@ -23,6 +23,9 @@
     <string name="close">Close</string>
 
     <string name="game_page_search_suggestion">Search games</string>
+    <string name="library_search_close">Close search</string>
+    <string name="library_search_results">Results</string>
+    <string name="library_search_none">No games found</string>
 
     <string name="app_tagline">Retro games with over screen control</string>
 

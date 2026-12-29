@@ -26,6 +26,10 @@ object RetroForkIcons {
         lineIcon("Search", circle(10.5f, 10.5f, 6.2f) + "M15.2 15.2 20 20")
     }
 
+    val Close: ImageVector by lazy {
+        lineIcon("Close", "M6 6l12 12M18 6 6 18")
+    }
+
     val Settings: ImageVector by lazy {
         lineIcon("Settings", GEAR + circle(12f, 12f, 3.2f))
     }

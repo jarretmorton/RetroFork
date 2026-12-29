@@ -12,7 +12,7 @@ import com.swordfish.lemuroid.R
 /**
  * The fork from the app icon, drawn large.
  *
- * Sits behind the library and behind search, on the amber both of those screens are painted with,
+ * Sits behind the library, on the amber that screen is painted with,
  * in a deeper amber than the background — engraved on the screen rather than glowing on it, which
  * is how the icon draws its own.
  *

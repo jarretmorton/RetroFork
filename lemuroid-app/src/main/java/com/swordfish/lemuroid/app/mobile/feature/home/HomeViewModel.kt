@@ -4,6 +4,9 @@ import android.Manifest
 import android.content.Context
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
@@ -94,6 +97,14 @@ class HomeViewModel(
     private val microphonePermissionEnabledState = MutableStateFlow(true)
     private val permissionsState = MutableStateFlow(PermissionsState())
     private val uiStates = MutableStateFlow(UIState())
+
+    /** What the library is searched for, or null while the search is closed. Kept while in a game. */
+    var searchQuery by mutableStateOf<String?>(null)
+        private set
+
+    fun search(query: String?) {
+        searchQuery = query
+    }
 
     private val saveMarksRefresh = MutableStateFlow(0)
     private val saveMarksState = MutableStateFlow(emptyMap<Int, SaveMarks>())

@@ -52,8 +52,6 @@ import com.swordfish.lemuroid.app.mobile.feature.home.HomeScreen
 import com.swordfish.lemuroid.app.mobile.feature.home.HomeViewModel
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryScreen
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryViewModel
-import com.swordfish.lemuroid.app.mobile.feature.search.SearchScreen
-import com.swordfish.lemuroid.app.mobile.feature.search.SearchViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.advanced.AdvancedSettingsScreen
 import com.swordfish.lemuroid.app.mobile.feature.settings.advanced.AdvancedSettingsViewModel
 import com.swordfish.lemuroid.app.mobile.feature.settings.bios.BiosScreen
@@ -435,10 +433,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                     ?.let { MainRoute.findByRoute(it) }
                     ?: MainRoute.HOME
 
-            LaunchedEffect(currentRoute) {
-                mainViewModel.changeRoute(currentRoute)
-            }
-
             val selectedGameState =
                 remember {
                     mutableStateOf<Game?>(null)
@@ -450,10 +444,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
 
             val onGameClick = { game: Game ->
                 gameInteractor.onGamePlay(game)
-            }
-
-            val onGameFavoriteToggle = { game: Game, isFavorite: Boolean ->
-                gameInteractor.onFavoriteToggle(game, isFavorite)
             }
 
             val mainUIState =
@@ -524,20 +514,6 @@ class MainActivity : RetrogradeComponentActivity(), BusyActivity {
                                 ),
                             onGameClick = onGameClick,
                             onGameLongClick = onGameLongClick,
-                        )
-                    }
-                    composable(MainRoute.SEARCH) {
-                        SearchScreen(
-                            modifier = Modifier.padding(padding),
-                            viewModel =
-                                viewModel(
-                                    factory = SearchViewModel.Factory(retrogradeDb),
-                                ),
-                            searchQuery = mainUIState.searchQuery,
-                            onGameClick = onGameClick,
-                            onGameLongClick = onGameLongClick,
-                            onGameFavoriteToggle = onGameFavoriteToggle,
-                            onSearchQueryChange = { mainViewModel.changeQueryString(it) },
                         )
                     }
                     composable(MainRoute.SAVE_HISTORY) { entry ->

@@ -2669,6 +2669,10 @@ the main branch; the branch without history has not been tried there yet.**
   that slot where it would have read the automatic state. An in-game save starts as Restart does. If
   Android closes a game in the background and brings it back, it goes on from its automatic state
   instead, whatever it was started from. Works on the owner's phone (build 151).
+- **Search is in the library**, at the right end of the first heading, and the Search page and its
+  banner button are gone (owner's choice). It filters titles in memory, so part of a word is enough;
+  the database search it replaced is only used by the TV interface. The first shelf and the first line
+  of results share one list item, or typing would take the field away.
 - **The badge on a cover** tells what is on this device (`SaveMarksReader`), looked at when the library
   opens, comes back, or a sync ends. Many games write a save file when first started, before anyone
   saves, so the disk means "has a save file", not "has progress". Only a file of one repeated byte is

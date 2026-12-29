@@ -2,18 +2,23 @@ package com.swordfish.lemuroid.app.mobile.feature.home
 
 import android.Manifest
 import android.os.Build
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
@@ -27,14 +32,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import com.swordfish.lemuroid.R
@@ -47,6 +58,16 @@ import com.swordfish.lemuroid.common.displayDetailsSettingsScreen
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SaveMarks
 import kotlinx.coroutines.launch
+
+private val CARD_WIDTH = 144.dp
+
+/**
+ * The part of the space above a heading that belongs to its own item. The first heading does
+ * without, because its search button needs the room.
+ */
+private val HEADING_GAP = 12.dp
+
+private const val FIRST_ITEM = "first"
 
 @Composable
 fun HomeScreen(
@@ -79,10 +100,15 @@ fun HomeScreen(
 
     val state = viewModel.getViewStates().collectAsState(HomeViewModel.UIState())
     val saveMarks = viewModel.saveMarks.collectAsState()
+
+    BackHandler(enabled = viewModel.searchQuery != null) { viewModel.search(null) }
+
     HomeScreen(
         modifier,
         state.value,
         saveMarks.value,
+        viewModel.searchQuery,
+        viewModel::search,
         onGameClick,
         onGameLongClick,
         {
@@ -103,6 +129,8 @@ internal fun HomeScreen(
     modifier: Modifier = Modifier,
     state: HomeViewModel.UIState,
     saveMarks: Map<Int, SaveMarks>,
+    searchQuery: String?,
+    onSearch: (String?) -> Unit,
     onGameClicked: (Game) -> Unit,
     onGameLongClick: (Game) -> Unit,
     onEnableNotificationsClicked: () -> Unit,
@@ -118,6 +146,24 @@ internal fun HomeScreen(
     // rememberEdgeSnapFlingBehavior; the short version is that Foundation's own snapping left the
     // row you were chasing half off the bottom of the screen on the way down.
     val listState = rememberLazyListState()
+
+    val shelves = shelves(state)
+    val results =
+        remember(state.systemRows, searchQuery) {
+            searchQuery
+                ?.takeIf { it.isNotBlank() }
+                ?.let { query -> searchGames(state.systemRows.flatMap { it.games }, query) }
+        }
+    // On a line of its own: called only when there are results, it rebuilt the list as typing began.
+    val cardsPerLine = cardsPerLine()
+    val resultLines = results?.chunked(cardsPerLine).orEmpty()
+
+    // The keyboard covers the lower results, so it goes as soon as someone scrolls to them.
+    val focusManager = LocalFocusManager.current
+    val isDragged by listState.interactionSource.collectIsDraggedAsState()
+    LaunchedEffect(isDragged) {
+        if (isDragged && searchQuery != null) focusManager.clearFocus()
+    }
 
     // Amber, because the icon is a handheld and this is its screen: the bars keep the colour of
     // the device's body and the content takes the colour of the display set into it. See
@@ -135,8 +181,8 @@ internal fun HomeScreen(
         LazyColumn(
             state = listState,
             flingBehavior = rememberEdgeSnapFlingBehavior(listState),
-            modifier = Modifier.padding(top = 16.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+            modifier = Modifier.padding(top = 16.dp - HEADING_GAP, bottom = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp - HEADING_GAP),
         ) {
             // Emitted only when they have something to say. Each of these used to be an unconditional
             // item wrapping an AnimatedVisibility, and a hidden card still counted as an item: the
@@ -168,7 +214,7 @@ internal fun HomeScreen(
             if (state.showNoGamesCard) {
                 item {
                     Box(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().padding(top = HEADING_GAP),
                         contentAlignment = Alignment.Center,
                     ) {
                         // Its own colours, not the theme's. An OutlinedButton takes its label from
@@ -203,59 +249,74 @@ internal fun HomeScreen(
                     )
                 }
             }
-            // Same reason these are conditional: an empty shelf is a zero-height item, and the column
-            // would still put 16dp under it.
-            if (state.favoritesGames.isNotEmpty()) {
-                item {
-                    HomeRow(
-                        stringResource(id = R.string.favorites),
-                        state.favoritesGames,
-                        saveMarks,
-                        onGameClicked,
-                        onGameLongClick,
-                    )
+            // One item whether it holds a shelf or results, so that typing does not replace the
+            // search bar that is being typed in.
+            shelves.firstOrNull()?.let { first ->
+                item(key = FIRST_ITEM) {
+                    LibraryItem {
+                        SearchHeading(first.title, searchQuery, onSearch)
+                        when {
+                            results == null ->
+                                ShelfCards(first.games, saveMarks, onGameClicked, onGameLongClick, top = 4.dp)
+                            results.isEmpty() ->
+                                Heading(
+                                    stringResource(R.string.library_search_none),
+                                    Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+                                )
+                            else ->
+                                ResultCards(resultLines.first(), saveMarks, onGameClicked, onGameLongClick, top = 4.dp)
+                        }
+                    }
                 }
             }
-            if (state.recentGames.isNotEmpty()) {
-                item {
-                    HomeRow(
-                        stringResource(id = R.string.recent),
-                        state.recentGames,
-                        saveMarks,
-                        onGameClicked,
-                        onGameLongClick,
-                    )
+            if (results == null) {
+                items(shelves.drop(1), key = { it.id }) { shelf ->
+                    LibraryItem {
+                        Heading(shelf.title, Modifier.padding(start = 16.dp, top = HEADING_GAP, end = 16.dp))
+                        ShelfCards(shelf.games, saveMarks, onGameClicked, onGameLongClick)
+                    }
                 }
-            }
-            // The whole library, one row per system, oldest console first. This is what the Systems tab
-            // and its grid became: the games are here rather than two taps away, and the two shelves
-            // above are the shortcuts to the ones you actually want.
-            items(state.systemRows, key = { it.id }) { row ->
-                HomeRow(
-                    row.title,
-                    row.games,
-                    saveMarks,
-                    onGameClicked,
-                    onGameLongClick,
-                )
+            } else {
+                items(resultLines.drop(1), key = { "result ${it.first().id}" }) { line ->
+                    LibraryItem {
+                        ResultCards(line, saveMarks, onGameClicked, onGameLongClick, top = 0.dp)
+                    }
+                }
             }
         }
     }
 }
 
+private data class Shelf(val id: String, val title: String, val games: List<Game>)
+
+/**
+ * The shelves that hold anything: an empty one is a zero-height item, and the column would still
+ * put its spacing under it.
+ *
+ * After Favorites and Recents comes the whole library, one shelf per system, oldest console first.
+ * This is what the Systems tab and its grid became: the games are here rather than two taps away,
+ * and the two shelves above are the shortcuts to the ones you actually want.
+ */
+@Composable
+private fun shelves(state: HomeViewModel.UIState): List<Shelf> {
+    val favorites = Shelf("favorites", stringResource(R.string.favorites), state.favoritesGames)
+    val recents = Shelf("recents", stringResource(R.string.recent), state.recentGames)
+    return remember(state, favorites.title, recents.title) {
+        (listOf(favorites, recents) + state.systemRows.map { Shelf(it.id, it.title, it.games) })
+            .filter { it.games.isNotEmpty() }
+    }
+}
+
+/** How many covers fit side by side, with the shelves' margins and spacing. */
+@Composable
+private fun cardsPerLine(): Int {
+    val forCards = LocalConfiguration.current.screenWidthDp.dp - 32.dp
+    return ((forCards + 16.dp) / (CARD_WIDTH + 16.dp)).toInt().coerceAtLeast(1)
+}
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun HomeRow(
-    title: String,
-    games: List<Game>,
-    saveMarks: Map<Int, SaveMarks>,
-    onGameClicked: (Game) -> Unit,
-    onGameLongClick: (Game) -> Unit,
-) {
-    if (games.isEmpty()) {
-        return
-    }
-
+private fun LibraryItem(content: @Composable ColumnScope.() -> Unit) {
     // D-pad navigation scrolls the *focused card* into view, and a card's bounds stop at the card —
     // so arriving at a row from below parked its title just above the fold, which is why a flick
     // with a finger showed the heading and the same move on the pad did not. Asking for the whole
@@ -269,35 +330,63 @@ private fun HomeRow(
                 .fillMaxWidth()
                 .bringIntoViewRequester(bringRowIntoView)
                 .onFocusChanged { if (it.hasFocus) scope.launch { bringRowIntoView.bringIntoView() } },
+        content = content,
+    )
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun ShelfCards(
+    games: List<Game>,
+    saveMarks: Map<Int, SaveMarks>,
+    onGameClicked: (Game) -> Unit,
+    onGameLongClick: (Game) -> Unit,
+    top: Dp = 16.dp,
+) {
+    // Margin as layout padding rather than contentPadding. Focus-driven scrolling brings a
+    // card's bounds to the edge of the *viewport*, which ate the content padding and left the
+    // first card flush against the screen after D-pad navigation. Padding the row instead
+    // makes the margin part of the viewport, so nothing can scroll into it.
+    LazyRow(
+        modifier =
+            Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+        contentPadding = PaddingValues(top = top, bottom = 16.dp),
     ) {
-        // Near-black in both themes, because both backgrounds are now light amber. This was
-        // onPrimaryContainer, which is a *pale* amber in the dark theme — fine over the deep brown
-        // the background used to be there, washed out over the light amber it is now.
-        Text(
-            text = title,
-            style = MaterialTheme.typography.labelLarge,
-            color = IconScreen.onScreenColour(),
-            modifier = Modifier.padding(start = 16.dp, end = 16.dp),
-        )
-        // Margin as layout padding rather than contentPadding. Focus-driven scrolling brings a
-        // card's bounds to the edge of the *viewport*, which ate the content padding and left the
-        // first card flush against the screen after D-pad navigation. Padding the row instead
-        // makes the margin part of the viewport, so nothing can scroll into it.
-        LazyRow(
-            modifier =
-                Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 16.dp),
-            horizontalArrangement = Arrangement.spacedBy(16.dp),
-            contentPadding = PaddingValues(vertical = 16.dp),
-        ) {
-            items(games.size, key = { games[it].id }) { index ->
-                val game = games[index]
+        items(games.size, key = { games[it].id }) { index ->
+            val game = games[index]
+            LemuroidGameCard(
+                modifier =
+                    Modifier
+                        .widthIn(0.dp, CARD_WIDTH)
+                        .animateItem(),
+                game = game,
+                saveMarks = saveMarks[game.id],
+                onClick = { onGameClicked(game) },
+                onLongClick = { onGameLongClick(game) },
+            )
+        }
+    }
+}
+
+@Composable
+private fun ResultCards(
+    games: List<Game>,
+    saveMarks: Map<Int, SaveMarks>,
+    onGameClicked: (Game) -> Unit,
+    onGameLongClick: (Game) -> Unit,
+    top: Dp,
+) {
+    Row(
+        modifier = Modifier.padding(start = 16.dp, top = top, end = 16.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        games.forEach { game ->
+            key(game.id) {
                 LemuroidGameCard(
-                    modifier =
-                        Modifier
-                            .widthIn(0.dp, 144.dp)
-                            .animateItem(),
+                    modifier = Modifier.width(CARD_WIDTH),
                     game = game,
                     saveMarks = saveMarks[game.id],
                     onClick = { onGameClicked(game) },
@@ -320,7 +409,7 @@ private fun HomeNotification(
         modifier =
             Modifier
                 .fillMaxWidth()
-                .padding(start = 16.dp, end = 16.dp),
+                .padding(start = 16.dp, top = HEADING_GAP, end = 16.dp),
     ) {
         Column(
             modifier =

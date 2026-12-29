@@ -4,20 +4,24 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
-import androidx.compose.ui.unit.dp
+import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTextInput
 import androidx.navigation.compose.rememberNavController
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -36,7 +40,6 @@ import com.swordfish.lemuroid.app.mobile.feature.savehistory.PlayRequest
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.RestoreQuestion
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryContent
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.SaveHistoryViewModel
-import com.swordfish.lemuroid.app.mobile.feature.search.SearchField
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.AboutSettings
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsContent
 import com.swordfish.lemuroid.app.mobile.feature.settings.general.SettingsViewModel
@@ -62,6 +65,7 @@ import com.swordfish.lemuroid.lib.savesync.github.GitHubSyncEngine
 import com.swordfish.lemuroid.lib.savesync.github.GitHubSyncSettings
 import com.swordfish.lemuroid.lib.savesync.github.SaveSyncChoice
 import com.swordfish.lemuroid.lib.savesync.github.SavedCopy
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Rule
 import org.junit.Test
@@ -125,14 +129,38 @@ class ScreenPicturesTest {
     @Config(qualifiers = "+w384dp-night")
     fun libraryDark() = picture("library-dark") { Library() }
 
+    /** The bar open and nothing typed yet, then two results, then none. */
     @Test
-    fun search() =
-        picture("search") {
-            Column {
-                Banner(MainRoute.SEARCH) {}
-                SearchField("star", {}, Modifier.padding(16.dp))
-            }
-        }
+    @Config(qualifiers = "+w384dp")
+    fun searchOpen() = picture("search-open") { Library(query = "") }
+
+    @Test
+    @Config(qualifiers = "+w384dp-night")
+    fun searchResults() = picture("search-results") { Library(query = "r") }
+
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun searchNone() = picture("search-none") { Library(query = "zz") }
+
+    /** The bar opens, narrows the library as it is typed in, and closes again. */
+    @Test
+    @Config(qualifiers = "+w384dp")
+    fun searchWorks() {
+        val query = mutableStateOf<String?>(null)
+        rule.setContent { AppTheme { Library(query.value) { query.value = it } } }
+
+        rule.onNodeWithContentDescription("Search games").performClick()
+        rule.onNode(hasSetTextAction()).assertIsFocused().performTextInput("tur")
+        rule.onNode(hasSetTextAction()).assertIsFocused().performTextInput("bo")
+        assertEquals("turbo", query.value)
+        rule.onNodeWithText("Results").assertIsDisplayed()
+        rule.onAllNodesWithText("Turbo Karts").assertCountEquals(1)
+        rule.onAllNodesWithText("Star Racer").assertCountEquals(0)
+
+        rule.onNodeWithContentDescription("Close search").performClick()
+        assertNull(query.value)
+        rule.onNodeWithText("Favorites").assertIsDisplayed()
+    }
 
     @Test
     fun resetQuestion() =
@@ -282,7 +310,10 @@ class ScreenPicturesTest {
         }
 
     @Composable
-    private fun Library() {
+    private fun Library(
+        query: String? = null,
+        onSearch: (String?) -> Unit = {},
+    ) {
         val games =
             listOf("Star Racer", "Turbo Karts", "Mini Golf").mapIndexed {
                     i,
@@ -296,6 +327,8 @@ class ScreenPicturesTest {
             HomeScreen(
                 state = HomeViewModel.UIState(favoritesGames = games, systemRows = listOf(row)),
                 saveMarks = mapOf(0 to SaveMarks(true, 2), 1 to SaveMarks(true, 0), 2 to SaveMarks(false, 1)),
+                searchQuery = query,
+                onSearch = onSearch,
                 onGameClicked = {},
                 onGameLongClick = {},
                 onEnableNotificationsClicked = {},

@@ -6,7 +6,6 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import com.swordfish.lemuroid.app.shared.library.PendingOperationsMonitor
 import com.swordfish.lemuroid.lib.savesync.github.GitHubSyncSettings
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
@@ -27,31 +26,23 @@ class MainViewModel(appContext: Context) : ViewModel() {
         val hasSaveHistory: Boolean = false,
         /** When the GitHub token expires, if that is close enough to warn about. */
         val tokenExpires: Long? = null,
-        val displaySearch: Boolean = false,
-        val searchQuery: String = "",
     )
 
-    private val currentRouteFlow = MutableStateFlow(MainRoute.HOME)
     private val gitHubFlow = GitHubSyncSettings(appContext).states()
     private val operationInProgressFlow = PendingOperationsMonitor(appContext).anyOperationInProgress()
-    private val searchQueryFlow = MutableStateFlow("")
 
     val state = buildStateFlow()
 
     private fun buildStateFlow(): StateFlow<UiState> {
         val combinedFlows =
             combine(
-                currentRouteFlow,
                 gitHubFlow,
                 operationInProgressFlow,
-                searchQueryFlow,
-            ) { currentRoute, gitHub, operationInProgress, searchQuery ->
+            ) { gitHub, operationInProgress ->
                 UiState(
                     operationInProgress = operationInProgress,
                     hasSaveHistory = gitHub.isInUse,
                     tokenExpires = gitHub.expiryToWarnAbout,
-                    displaySearch = currentRoute == MainRoute.SEARCH,
-                    searchQuery = searchQuery,
                 )
             }
 
@@ -61,13 +52,5 @@ class MainViewModel(appContext: Context) : ViewModel() {
                 started = SharingStarted.Lazily,
                 initialValue = UiState(),
             )
-    }
-
-    fun changeRoute(currentRoute: MainRoute) {
-        currentRouteFlow.value = currentRoute
-    }
-
-    fun changeQueryString(newSearchQuery: String) {
-        searchQueryFlow.value = newSearchQuery
     }
 }
