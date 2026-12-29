@@ -2673,6 +2673,11 @@ the main branch; the branch without history has not been tried there yet.**
   banner button are gone (owner's choice). It filters titles in memory, so part of a word is enough;
   the database search it replaced is only used by the TV interface. The first shelf and the first line
   of results share one list item, or typing would take the field away.
+- **With a clip-on pad attached, the search has a keyboard of its own** (`PadKeyboard`), just above the
+  pad. Android's sits behind it and an app can't move that one. The D-pad moves the highlight, A types, X
+  deletes, B closes the search (owner's choice), and Done leaves the results. It is one focusable with
+  its own highlight, because a button can't hold the focus in touch mode. Without a pad, and in the
+  GitHub fields, where a token is pasted, Android's keyboard is used. Not tried on a phone yet.
 - **The badge on a cover** tells what is on this device (`SaveMarksReader`), looked at when the library
   opens, comes back, or a sync ends. Many games write a save file when first started, before anyone
   saves, so the disk means "has a save file", not "has progress". Only a file of one repeated byte is

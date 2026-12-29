@@ -30,6 +30,13 @@ object RetroForkIcons {
         lineIcon("Close", "M6 6l12 12M18 6 6 18")
     }
 
+    val Backspace: ImageVector by lazy {
+        lineIcon(
+            "Backspace",
+            "M9 6h11a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H9l-5-5a1.5 1.5 0 0 1 0-2ZM12 10l4 4M16 10l-4 4",
+        )
+    }
+
     val Settings: ImageVector by lazy {
         lineIcon("Settings", GEAR + circle(12f, 12f, 3.2f))
     }

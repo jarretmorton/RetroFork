@@ -3,6 +3,7 @@ package com.swordfish.lemuroid.app.mobile
 import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
+import android.view.KeyEvent
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -10,8 +11,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.input.InputMode
+import androidx.compose.ui.input.InputModeManager
+import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
@@ -20,8 +26,12 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.pressKey
+import androidx.compose.ui.test.requestFocus
 import androidx.navigation.compose.rememberNavController
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -160,6 +170,82 @@ class ScreenPicturesTest {
         rule.onNodeWithContentDescription("Close search").performClick()
         assertNull(query.value)
         rule.onNodeWithText("Favorites").assertIsDisplayed()
+    }
+
+    /** The app's own keyboard, above where a clip-on controller would be. */
+    @Test
+    @Config(qualifiers = "+w384dp-h532dp-night")
+    fun padKeyboard() = picture("pad-keyboard") { Library(query = "", hasClipOnPad = true) }
+
+    @Test
+    @Config(qualifiers = "+w384dp-h532dp")
+    fun padKeyboardLight() {
+        val query = mutableStateOf<String?>("")
+        picture("pad-keyboard-light") { Library(query.value, hasClipOnPad = true) { query.value = it } }
+        rule.onNodeWithText("t").performClick()
+        rule.onNodeWithText("u").performClick()
+        rule.onNodeWithText("123").performClick()
+        rule.waitForIdle()
+        captureScreenRoboImage("build/pictures/pad-keyboard-typed.png")
+        rule.onNodeWithText("6").performClick()
+        rule.onNodeWithContentDescription("Delete a letter").performClick()
+        assertEquals("tu", query.value)
+
+        rule.onNodeWithText("Done").performClick()
+        rule.onAllNodesWithText("Space").assertCountEquals(0)
+        rule.onNodeWithText("tu").performClick()
+        rule.onNodeWithText("Space").assertIsDisplayed()
+    }
+
+    /** With nothing but the controller: open, type, delete, Done, start a game, and B to close. */
+    @OptIn(ExperimentalTestApi::class)
+    @Test
+    @Config(qualifiers = "+w384dp-h532dp-night")
+    fun padKeyboardByController() {
+        val query = mutableStateOf<String?>(null)
+        val started = mutableListOf<String>()
+        lateinit var input: InputModeManager
+        rule.setContent {
+            input = LocalInputModeManager.current
+            AppTheme {
+                Library(query.value, hasClipOnPad = true, onGame = { started += it.title }) { query.value = it }
+            }
+        }
+
+        fun press(vararg codes: Int) =
+            codes.forEach {
+                rule.onRoot().performKeyInput { pressKey(Key(it)) }
+                rule.waitForIdle()
+            }
+        rule.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
+        rule.onNodeWithContentDescription("Search games").requestFocus()
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals("", query.value)
+
+        // From g, up is t; then right is y, and X takes that away again.
+        press(KeyEvent.KEYCODE_DPAD_UP, KeyEvent.KEYCODE_BUTTON_A)
+        press(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_BUTTON_A)
+        assertEquals("ty", query.value)
+        press(KeyEvent.KEYCODE_BUTTON_X)
+        assertEquals("t", query.value)
+        captureScreenRoboImage("build/pictures/pad-keyboard-highlight.png")
+
+        repeat(3) { press(KeyEvent.KEYCODE_DPAD_DOWN) }
+        repeat(3) { press(KeyEvent.KEYCODE_DPAD_RIGHT) }
+        press(KeyEvent.KEYCODE_BUTTON_A)
+        rule.onAllNodesWithText("Space").assertCountEquals(0)
+        assertEquals("t", query.value)
+        assertEquals(emptyList<String>(), started)
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        assertEquals(1, started.size)
+
+        press(KeyEvent.KEYCODE_BUTTON_B)
+        assertNull(query.value)
+        rule.onNodeWithContentDescription("Search games").assertIsFocused()
+        press(KeyEvent.KEYCODE_DPAD_CENTER)
+        rule.onNodeWithText("Space").assertIsDisplayed()
+        press(KeyEvent.KEYCODE_BUTTON_B)
+        assertNull(query.value)
     }
 
     @Test
@@ -312,6 +398,8 @@ class ScreenPicturesTest {
     @Composable
     private fun Library(
         query: String? = null,
+        hasClipOnPad: Boolean = false,
+        onGame: (Game) -> Unit = {},
         onSearch: (String?) -> Unit = {},
     ) {
         val games =
@@ -329,12 +417,13 @@ class ScreenPicturesTest {
                 saveMarks = mapOf(0 to SaveMarks(true, 2), 1 to SaveMarks(true, 0), 2 to SaveMarks(false, 1)),
                 searchQuery = query,
                 onSearch = onSearch,
-                onGameClicked = {},
+                onGameClicked = onGame,
                 onGameLongClick = {},
                 onEnableNotificationsClicked = {},
                 onEnableMicrophoneClicked = {},
                 onSetDirectoryClicked = {},
                 onGrantStorageAccessClicked = {},
+                hasClipOnPad = hasClipOnPad,
             )
         }
     }
