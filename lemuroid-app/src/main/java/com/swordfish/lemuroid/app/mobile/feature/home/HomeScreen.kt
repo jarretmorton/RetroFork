@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.focusGroup
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -46,6 +47,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.InputMode
@@ -413,6 +415,19 @@ private fun LibraryItem(content: @Composable ColumnScope.() -> Unit) {
     )
 }
 
+/**
+ * Left and Right stop at the ends of a row of games. Without this, Compose goes on to the nearest
+ * thing further that way on the whole screen: from the last game, a button in the banner.
+ */
+private fun Modifier.staysInRow(): Modifier =
+    focusProperties {
+        onExit = {
+            if (requestedFocusDirection == FocusDirection.Left || requestedFocusDirection == FocusDirection.Right) {
+                cancelFocusChange()
+            }
+        }
+    }.focusGroup()
+
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun ShelfCards(
@@ -428,7 +443,7 @@ private fun ShelfCards(
     val margin = with(LocalDensity.current) { SHELF_MARGIN.toPx() }
     CompositionLocalProvider(LocalBringIntoViewSpec provides remember(margin) { FocusMargin(margin) }) {
         LazyRow(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().staysInRow(),
             horizontalArrangement = Arrangement.spacedBy(16.dp),
             contentPadding = PaddingValues(start = SHELF_MARGIN, top = top, end = SHELF_MARGIN, bottom = 16.dp),
         ) {
@@ -458,7 +473,7 @@ private fun ResultCards(
     top: Dp,
 ) {
     Row(
-        modifier = Modifier.padding(start = 16.dp, top = top, end = 16.dp, bottom = 12.dp),
+        modifier = Modifier.staysInRow().padding(start = 16.dp, top = top, end = 16.dp, bottom = 12.dp),
         horizontalArrangement = Arrangement.spacedBy(16.dp),
     ) {
         games.forEach { game ->

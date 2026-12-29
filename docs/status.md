@@ -2688,8 +2688,10 @@ the main branch; the branch without history has not been tried there yet.**
 - **The game the controller is on grows** (`LemuroidGameCard`), with no outline (owner's choice), over
   what is around it. The box with the focus keeps its size and the card inside it grows, because
   scrolling to a box that is growing stops short. Every place for a card has to leave it 9dp at the
-  sides and 12dp above and below; a shelf's margin is inside the row for that reason. Not tried on a
-  phone yet.
+  sides and 12dp above and below; a shelf's margin is inside the row for that reason. Works on the
+  owner's phone (build 156).
+- **Left and Right stop at the ends of a row of games** (`staysInRow`). Compose otherwise goes on to the
+  nearest thing further that way anywhere on the screen, which was a button in the banner.
 - **The badge on a cover** tells what is on this device (`SaveMarksReader`), looked at when the library
   opens, comes back, or a sync ends. Many games write a save file when first started, before anyone
   saves, so the disk means "has a save file", not "has progress". Only a file of one repeated byte is
