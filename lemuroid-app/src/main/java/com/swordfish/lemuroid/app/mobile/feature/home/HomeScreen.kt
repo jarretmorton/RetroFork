@@ -114,8 +114,6 @@ fun HomeScreen(
     val state = viewModel.getViewStates().collectAsState(HomeViewModel.UIState())
     val saveMarks = viewModel.saveMarks.collectAsState()
 
-    BackHandler(enabled = viewModel.searchQuery != null) { viewModel.search(null) }
-
     HomeScreen(
         modifier,
         state.value,
@@ -194,26 +192,18 @@ internal fun HomeScreen(
     val inputMode = LocalInputModeManager.current
     val searchButtonFocus = remember { FocusRequester() }
 
-    // The controller's own buttons, wherever the focus is. Without the first, B still closes the
-    // search as Android's Back, but would leave the focus nowhere.
+    // Also the pad's B, which MainActivity turns into Back before any key reaches this screen.
+    BackHandler(enabled = searchQuery != null) {
+        // The button is not there if it has scrolled away.
+        if (inputMode.inputMode == InputMode.Keyboard) runCatching { searchButtonFocus.requestFocus() }
+        onSearch(null)
+    }
+
+    // X deletes, also while the focus is on a game above the keyboard.
     fun onPadButton(event: KeyEvent): Boolean {
-        val isDown = event.type == KeyEventType.KeyDown
-        when (event.key.nativeKeyCode) {
-            AndroidKeyEvent.KEYCODE_BUTTON_B -> {
-                if (searchQuery == null) return false
-                if (isDown) {
-                    // Not there if it has scrolled away.
-                    runCatching { searchButtonFocus.requestFocus() }
-                    onSearch(null)
-                }
-            }
-            AndroidKeyEvent.KEYCODE_BUTTON_X -> {
-                if (searchQuery == null || !showsPadKeyboard) return false
-                if (isDown) onSearch(searchQuery.dropLast(1))
-            }
-            else -> return false
-        }
-        return true
+        val isDelete = showsPadKeyboard && event.key.nativeKeyCode == AndroidKeyEvent.KEYCODE_BUTTON_X
+        if (isDelete && event.type == KeyEventType.KeyDown) onSearch(searchQuery.orEmpty().dropLast(1))
+        return isDelete
     }
 
     // Amber, because the icon is a handheld and this is its screen: the bars keep the colour of

@@ -4,8 +4,11 @@ import android.app.Application
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.view.KeyEvent
+import androidx.activity.OnBackPressedDispatcher
+import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -21,6 +24,7 @@ import androidx.compose.ui.test.ExperimentalTestApi
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.getUnclippedBoundsInRoot
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -32,6 +36,10 @@ import androidx.compose.ui.test.performKeyInput
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.test.pressKey
 import androidx.compose.ui.test.requestFocus
+import androidx.compose.ui.unit.dp
+import androidx.navigation.NavHostController
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.captureScreenRoboImage
@@ -43,6 +51,7 @@ import com.swordfish.lemuroid.app.mobile.feature.main.ContextActionContent
 import com.swordfish.lemuroid.app.mobile.feature.main.MainRoute
 import com.swordfish.lemuroid.app.mobile.feature.main.PinBehindPadQuestion
 import com.swordfish.lemuroid.app.mobile.feature.main.TokenExpiryStrip
+import com.swordfish.lemuroid.app.mobile.feature.main.goBackInsideTheApp
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.DeleteQuestion
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.DeleteSlotQuestion
 import com.swordfish.lemuroid.app.mobile.feature.savehistory.PlayQuestion
@@ -77,6 +86,7 @@ import com.swordfish.lemuroid.lib.savesync.github.SaveSyncChoice
 import com.swordfish.lemuroid.lib.savesync.github.SavedCopy
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -205,8 +215,10 @@ class ScreenPicturesTest {
         val query = mutableStateOf<String?>(null)
         val started = mutableListOf<String>()
         lateinit var input: InputModeManager
+        lateinit var back: OnBackPressedDispatcher
         rule.setContent {
             input = LocalInputModeManager.current
+            back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
             AppTheme {
                 Library(query.value, hasClipOnPad = true, onGame = { started += it.title }) { query.value = it }
             }
@@ -217,6 +229,12 @@ class ScreenPicturesTest {
                 rule.onRoot().performKeyInput { pressKey(Key(it)) }
                 rule.waitForIdle()
             }
+
+        // MainActivity makes this of B, before any key gets here.
+        fun pressB() {
+            rule.runOnIdle { back.goBackInsideTheApp() }
+            rule.waitForIdle()
+        }
         rule.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
         rule.onNodeWithContentDescription("Search games").requestFocus()
         press(KeyEvent.KEYCODE_DPAD_CENTER)
@@ -239,13 +257,37 @@ class ScreenPicturesTest {
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         assertEquals(1, started.size)
 
-        press(KeyEvent.KEYCODE_BUTTON_B)
+        pressB()
         assertNull(query.value)
         rule.onNodeWithContentDescription("Search games").assertIsFocused()
         press(KeyEvent.KEYCODE_DPAD_CENTER)
         rule.onNodeWithText("Space").assertIsDisplayed()
-        press(KeyEvent.KEYCODE_BUTTON_B)
+        pressB()
         assertNull(query.value)
+    }
+
+    /** B leads out of Settings, however often it was pressed in the library before. */
+    @Test
+    fun backNeverEmptiesTheNavigation() {
+        lateinit var navController: NavHostController
+        lateinit var back: OnBackPressedDispatcher
+        rule.setContent {
+            navController = rememberNavController()
+            back = LocalOnBackPressedDispatcherOwner.current!!.onBackPressedDispatcher
+            NavHost(navController, "library") {
+                composable("library") { Text("Library") }
+                composable("settings") { Text("Settings") }
+            }
+        }
+        repeat(2) {
+            rule.runOnIdle { back.goBackInsideTheApp() }
+            rule.runOnIdle { back.goBackInsideTheApp() }
+            rule.runOnIdle { navController.navigate("settings") { launchSingleTop = true } }
+            rule.onNodeWithText("Settings").assertIsDisplayed()
+            rule.runOnIdle { back.goBackInsideTheApp() }
+            rule.onNodeWithText("Library").assertIsDisplayed()
+            assertEquals("library", navController.currentDestination?.route)
+        }
     }
 
     @Test
@@ -336,6 +378,30 @@ class ScreenPicturesTest {
                 SaveHistory(HISTORY.copy(slots = SLOTS))
             }
         }
+
+    /** Above a clip-on pad, where the D-pad does the scrolling: the last save shows whole. */
+    @Test
+    @Config(qualifiers = "+w384dp-h532dp-night")
+    fun saveHistoryLast() {
+        lateinit var input: InputModeManager
+        rule.setContent {
+            input = LocalInputModeManager.current
+            AppTheme {
+                Column {
+                    Banner(MainRoute.SAVE_HISTORY) {}
+                    SaveHistory(HISTORY.copy(slots = SLOTS + SLOTS, copies = HISTORY.copies.take(1)))
+                }
+            }
+        }
+        rule.runOnIdle { input.requestInputMode(InputMode.Keyboard) }
+        rule.onNodeWithContentDescription("Play").requestFocus()
+        rule.waitForIdle()
+        captureScreenRoboImage("build/pictures/save-history-last.png")
+
+        val button = rule.onNodeWithContentDescription("Play").getUnclippedBoundsInRoot()
+        val screen = rule.onRoot().getUnclippedBoundsInRoot()
+        assertTrue("$button in $screen", screen.bottom - button.bottom > 24.dp)
+    }
 
     @Test
     @Config(qualifiers = "+w384dp-night")
