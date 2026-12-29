@@ -38,15 +38,11 @@ enum class MainRoute(
     val parent: MainRoute? = null,
     val arguments: List<NamedNavArgument> = emptyList(),
 ) {
-    // The library. Favorites and Systems used to be tabs of their own; both are rows of this
-    // screen now, so neither needs a route.
+    // The library. Favorites, Systems and Search used to be pages of their own; all are part of
+    // this screen now, so none needs a route.
     HOME(
         route = "home",
         titleId = R.string.title_home,
-    ),
-    SEARCH(
-        route = "search",
-        titleId = R.string.title_search,
     ),
     SAVE_HISTORY(
         route = "savehistory/{$GAME_ID}",
@@ -112,6 +108,5 @@ enum class MainNavigationRoutes(
     val icon: ImageVector,
 ) {
     HOME(MainRoute.HOME, R.string.title_home, RetroForkIcons.Library),
-    SEARCH(MainRoute.SEARCH, R.string.title_search, RetroForkIcons.Search),
     SETTINGS(MainRoute.SETTINGS, R.string.title_settings, RetroForkIcons.Settings),
 }
