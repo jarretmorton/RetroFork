@@ -2668,7 +2668,11 @@ the main branch; the branch without history has not been tried there yet.**
 - **Playing from Save history.** A slot's index travels in the game's intent, and the loader reads
   that slot where it would have read the automatic state. An in-game save starts as Restart does. If
   Android closes a game in the background and brings it back, it goes on from its automatic state
-  instead, whatever it was started from. Not tried on a phone yet.
+  instead, whatever it was started from. Works on the owner's phone (build 151).
+- **The badge on a cover** tells what is on this device (`SaveMarksReader`), looked at when the library
+  opens, comes back, or a sync ends. Many games write a save file when first started, before anyone
+  saves, so the disk means "has a save file", not "has progress". Only a file of one repeated byte is
+  known to be blank.
 - **Replacing a file on the owner's phone left its old time on it** (seen in the repo, build 148:
   two different saves of one slot, both dated 08:30:30). Saves are now dated outright when written,
   and a sync does not believe a changed file that claims to be no newer than the last one.

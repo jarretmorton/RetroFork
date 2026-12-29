@@ -45,6 +45,7 @@ import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberEdgeSnapFling
 import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
 import com.swordfish.lemuroid.common.displayDetailsSettingsScreen
 import com.swordfish.lemuroid.lib.library.db.entity.Game
+import com.swordfish.lemuroid.lib.saves.SaveMarks
 import kotlinx.coroutines.launch
 
 @Composable
@@ -61,6 +62,7 @@ fun HomeScreen(
         when (event) {
             Lifecycle.Event.ON_RESUME -> {
                 viewModel.updatePermissions(applicationContext)
+                viewModel.refreshSaveMarks()
             }
             else -> { }
         }
@@ -76,9 +78,11 @@ fun HomeScreen(
         }
 
     val state = viewModel.getViewStates().collectAsState(HomeViewModel.UIState())
+    val saveMarks = viewModel.saveMarks.collectAsState()
     HomeScreen(
         modifier,
         state.value,
+        saveMarks.value,
         onGameClick,
         onGameLongClick,
         {
@@ -95,9 +99,10 @@ fun HomeScreen(
 }
 
 @Composable
-private fun HomeScreen(
+internal fun HomeScreen(
     modifier: Modifier = Modifier,
     state: HomeViewModel.UIState,
+    saveMarks: Map<Int, SaveMarks>,
     onGameClicked: (Game) -> Unit,
     onGameLongClick: (Game) -> Unit,
     onEnableNotificationsClicked: () -> Unit,
@@ -205,6 +210,7 @@ private fun HomeScreen(
                     HomeRow(
                         stringResource(id = R.string.favorites),
                         state.favoritesGames,
+                        saveMarks,
                         onGameClicked,
                         onGameLongClick,
                     )
@@ -215,6 +221,7 @@ private fun HomeScreen(
                     HomeRow(
                         stringResource(id = R.string.recent),
                         state.recentGames,
+                        saveMarks,
                         onGameClicked,
                         onGameLongClick,
                     )
@@ -227,6 +234,7 @@ private fun HomeScreen(
                 HomeRow(
                     row.title,
                     row.games,
+                    saveMarks,
                     onGameClicked,
                     onGameLongClick,
                 )
@@ -240,6 +248,7 @@ private fun HomeScreen(
 private fun HomeRow(
     title: String,
     games: List<Game>,
+    saveMarks: Map<Int, SaveMarks>,
     onGameClicked: (Game) -> Unit,
     onGameLongClick: (Game) -> Unit,
 ) {
@@ -290,6 +299,7 @@ private fun HomeRow(
                             .widthIn(0.dp, 144.dp)
                             .animateItem(),
                     game = game,
+                    saveMarks = saveMarks[game.id],
                     onClick = { onGameClicked(game) },
                     onLongClick = { onGameLongClick(game) },
                 )

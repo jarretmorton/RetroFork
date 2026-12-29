@@ -34,6 +34,19 @@ object RetroForkIcons {
         lineIcon("Play", "M8 5v14l11-7Z")
     }
 
+    /** An in-game save, on a cover. */
+    val Disk: ImageVector by lazy {
+        lineIcon(
+            "Disk",
+            "M5 4h11l4 4v11a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1ZM8 4v5h7V4M8 20v-6h8v6",
+        )
+    }
+
+    /** A state slot, on a cover. */
+    val Bookmark: ImageVector by lazy {
+        lineIcon("Bookmark", "M7 4h10a1 1 0 0 1 1 1v15l-6-4-6 4V5a1 1 0 0 1 1-1Z")
+    }
+
     val Trash: ImageVector by lazy {
         lineIcon(
             "Trash",

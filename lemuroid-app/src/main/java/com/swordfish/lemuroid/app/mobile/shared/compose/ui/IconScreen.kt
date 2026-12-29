@@ -60,6 +60,11 @@ object IconScreen {
     @Composable
     fun onScreenColour(): Color = ON_SCREEN
 
+    /** Behind the marks on a cover. The same in both themes, because the covers are. */
+    fun badgeColour(): Color = ON_SCREEN.copy(alpha = 0.9f)
+
+    fun onBadgeColour(): Color = LIGHT_TOP
+
     // From the surface's own lightness rather than isSystemInDarkTheme(), because the app has its
     // own Follow system / Light / Dark setting and this has to agree with whichever won.
     @Composable
