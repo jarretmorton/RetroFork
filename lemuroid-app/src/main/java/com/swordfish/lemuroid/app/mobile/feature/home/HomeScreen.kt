@@ -8,6 +8,7 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +33,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -39,11 +41,13 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.input.InputMode
 import androidx.compose.ui.input.key.KeyEvent
 import androidx.compose.ui.input.key.KeyEventType
@@ -51,12 +55,15 @@ import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.nativeKeyCode
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalInputModeManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import com.swordfish.lemuroid.R
@@ -66,6 +73,7 @@ import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LemuroidGameCard
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberClipOnPadAttached
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.rememberEdgeSnapFlingBehavior
 import com.swordfish.lemuroid.app.utils.android.ComposableLifecycle
+import com.swordfish.lemuroid.app.utils.android.settings.FocusMargin
 import com.swordfish.lemuroid.common.displayDetailsSettingsScreen
 import com.swordfish.lemuroid.lib.library.db.entity.Game
 import com.swordfish.lemuroid.lib.saves.SaveMarks
@@ -73,6 +81,7 @@ import kotlinx.coroutines.launch
 import android.view.KeyEvent as AndroidKeyEvent
 
 private val CARD_WIDTH = 144.dp
+private val SHELF_MARGIN = 16.dp
 
 /**
  * The part of the space above a heading that belongs to its own item. The first heading does
@@ -313,7 +322,8 @@ internal fun HomeScreen(
                                         Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
                                     )
                                 else ->
-                                    ResultCards(resultLines.first(), saveMarks, openGame, onGameLongClick, top = 4.dp)
+                                    // Further down than a shelf, or the highlighted game would grow over the search bar.
+                                    ResultCards(resultLines.first(), saveMarks, openGame, onGameLongClick, top = 12.dp)
                             }
                         }
                     }
@@ -382,7 +392,11 @@ private fun LibraryItem(content: @Composable ColumnScope.() -> Unit) {
     // so arriving at a row from below parked its title just above the fold, which is why a flick
     // with a finger showed the heading and the same move on the pad did not. Asking for the whole
     // row instead brings the title along with the cards.
+    //
+    // And a little above it, where the highlighted card of a line of results grows into.
     val bringRowIntoView = remember { BringIntoViewRequester() }
+    var size by remember { mutableStateOf(IntSize.Zero) }
+    val above = with(LocalDensity.current) { HEADING_GAP.toPx() }
     val scope = rememberCoroutineScope()
 
     Column(
@@ -390,7 +404,11 @@ private fun LibraryItem(content: @Composable ColumnScope.() -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .bringIntoViewRequester(bringRowIntoView)
-                .onFocusChanged { if (it.hasFocus) scope.launch { bringRowIntoView.bringIntoView() } },
+                .onSizeChanged { size = it }
+                .onFocusChanged {
+                    val row = Rect(0f, -above, size.width.toFloat(), size.height.toFloat())
+                    if (it.hasFocus) scope.launch { bringRowIntoView.bringIntoView(row) }
+                },
         content = content,
     )
 }
@@ -404,30 +422,29 @@ private fun ShelfCards(
     onGameLongClick: (Game) -> Unit,
     top: Dp = 16.dp,
 ) {
-    // Margin as layout padding rather than contentPadding. Focus-driven scrolling brings a
-    // card's bounds to the edge of the *viewport*, which ate the content padding and left the
-    // first card flush against the screen after D-pad navigation. Padding the row instead
-    // makes the margin part of the viewport, so nothing can scroll into it.
-    LazyRow(
-        modifier =
-            Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(16.dp),
-        contentPadding = PaddingValues(top = top, bottom = 16.dp),
-    ) {
-        items(games.size, key = { games[it].id }) { index ->
-            val game = games[index]
-            LemuroidGameCard(
-                modifier =
-                    Modifier
-                        .widthIn(0.dp, CARD_WIDTH)
-                        .animateItem(),
-                game = game,
-                saveMarks = saveMarks[game.id],
-                onClick = { onGameClicked(game) },
-                onLongClick = { onGameLongClick(game) },
-            )
+    // The margin is inside the row, because a row cuts off what sticks out at its ends, and the
+    // highlighted card grows into the margin. Scrolling to a card would go to the card's own edge
+    // and so use up that margin; FocusMargin keeps it.
+    val margin = with(LocalDensity.current) { SHELF_MARGIN.toPx() }
+    CompositionLocalProvider(LocalBringIntoViewSpec provides remember(margin) { FocusMargin(margin) }) {
+        LazyRow(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            contentPadding = PaddingValues(start = SHELF_MARGIN, top = top, end = SHELF_MARGIN, bottom = 16.dp),
+        ) {
+            items(games.size, key = { games[it].id }) { index ->
+                val game = games[index]
+                LemuroidGameCard(
+                    modifier =
+                        Modifier
+                            .widthIn(0.dp, CARD_WIDTH)
+                            .animateItem(),
+                    game = game,
+                    saveMarks = saveMarks[game.id],
+                    onClick = { onGameClicked(game) },
+                    onLongClick = { onGameLongClick(game) },
+                )
+            }
         }
     }
 }
