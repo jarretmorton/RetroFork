@@ -31,6 +31,8 @@
     <string name="pad_keyboard_done">Done</string>
 
     <string name="app_tagline">Retro games with over screen control</string>
+    <string name="banner_see_latest_version">See the latest version</string>
+    <string name="banner_no_browser">No browser here can open that</string>
 
     <string name="settings_category_appearance">Appearance</string>
     <string name="settings_category_picture">Picture</string>

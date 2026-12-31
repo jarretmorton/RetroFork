@@ -294,7 +294,7 @@ linted without publishing anything. The same commands run anywhere with JDK 17 a
   than bundled, keeping the install at ~32 MB instead of several hundred.
 - **Targets:** minSdk 23, compile/target SDK 35, ABIs `arm64-v8a` and `x86_64`.
 - **Version:** `0.<build number>`, stamped by CI and shown in the app so the installed build can
-  always be identified.
+  always be identified. Tapping the icon, name or version opens the latest release, to compare.
 - **Signing:** debug and release share one signing config and one `applicationId`, so they install
   over each other without wiping data.
 

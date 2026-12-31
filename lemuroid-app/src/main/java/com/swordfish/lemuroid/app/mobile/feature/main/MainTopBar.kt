@@ -1,13 +1,20 @@
 package com.swordfish.lemuroid.app.mobile.feature.main
 
+import android.app.Activity
+import android.content.ActivityNotFoundException
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
@@ -54,10 +61,14 @@ import com.swordfish.lemuroid.BuildConfig
 import com.swordfish.lemuroid.R
 import com.swordfish.lemuroid.app.mobile.feature.settings.savesync.tokenExpiryText
 import com.swordfish.lemuroid.app.mobile.shared.compose.ui.LauncherIcon
+import com.swordfish.lemuroid.common.displayToast
+import timber.log.Timber
 import kotlin.math.roundToInt
 
 /** The banner's height, which the splash also needs to know. */
 const val BANNER_HEIGHT_DP = 58
+
+private const val LATEST_RELEASE_URL = "https://github.com/jarretmorton/RetroFork/releases/tag/latest"
 
 private val ICON_SIZE = 36.dp
 private val BUTTON_SIZE = 44.dp
@@ -159,9 +170,7 @@ internal fun Banner(
                     .padding(start = 16.dp, end = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            BannerIcon(currentRoute)
-            Spacer(modifier = Modifier.width(10.dp))
-            BannerWords(modifier = Modifier.weight(1f).padding(end = 2.dp))
+            Brand(currentRoute, modifier = Modifier.weight(1f).padding(end = 2.dp))
             MainNavigationRoutes.entries.forEach { page ->
                 BannerButton(
                     page = page,
@@ -170,6 +179,51 @@ internal fun Banner(
                 )
             }
         }
+    }
+}
+
+/** Tapping the icon, name or version opens the latest release, as in DroidWidgets. */
+@Composable
+private fun Brand(
+    currentRoute: MainRoute,
+    modifier: Modifier = Modifier,
+) {
+    val context = LocalContext.current
+
+    Box(modifier = modifier) {
+        Row(
+            modifier =
+                Modifier
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(
+                        onClickLabel = stringResource(R.string.banner_see_latest_version),
+                        role = Role.Button,
+                        onClick = { openLatestRelease(context) },
+                    )
+                    .fillMaxHeight(),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            BannerIcon(currentRoute)
+            Spacer(modifier = Modifier.width(10.dp))
+            BannerWords()
+        }
+    }
+}
+
+/** The release's title has the latest build number, to compare with the version in the banner. */
+private fun openLatestRelease(context: Context) {
+    val view =
+        Intent(Intent.ACTION_VIEW, Uri.parse(LATEST_RELEASE_URL))
+            .addCategory(Intent.CATEGORY_BROWSABLE)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+    // Only a browser opens a web link with no site in it. Without this, the GitHub app could take it.
+    view.selector = Intent(Intent.ACTION_VIEW, Uri.parse("https://")).addCategory(Intent.CATEGORY_BROWSABLE)
+
+    try {
+        context.startActivity(view)
+    } catch (e: ActivityNotFoundException) {
+        Timber.w(e, "Nothing on this device opens %s", LATEST_RELEASE_URL)
+        (context as? Activity)?.displayToast(R.string.banner_no_browser)
     }
 }
 
@@ -267,7 +321,13 @@ private fun BannerWords(
         val showVersion = name.width + gap + version.width <= constraints.maxWidth
         val nameBaseline = if (showTagline) capitals else (height + capitals) / 2
 
-        layout(constraints.maxWidth, height) {
+        val width =
+            maxOf(
+                if (showVersion) name.width + gap + version.width else name.width,
+                if (showTagline) tagline.width else 0,
+            ).coerceAtMost(constraints.maxWidth)
+
+        layout(width, height) {
             name.place(0, nameBaseline - name[FirstBaseline])
             if (showVersion) {
                 version.place(name.width + gap, nameBaseline - version[FirstBaseline])
