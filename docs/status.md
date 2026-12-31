@@ -2614,7 +2614,8 @@ What is easy to undo by accident:
 
 - **The banner is at the top and there is no bottom bar.** The controller-face bar went because it
   took 80dp out of what a clip-on pad leaves of the screen. The banner's sizes and the three line
-  icons are shared with the other apps.
+  icons are shared with the other apps. Tapping the icon, name or version opens the `latest` release
+  in the browser, to compare its build number with the version (2026-12-31).
 - **Changed wording has a new string key**, so no locale shows a translation of the old text. The
   new strings exist in English only.
 - **`displayToast` shows an in-app message** on a screen that has an `AppMessageHost`, and a toast
